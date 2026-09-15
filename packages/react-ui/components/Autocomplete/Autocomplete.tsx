@@ -84,7 +84,9 @@ export interface AutocompleteProps
         /** Максимальная высота выпадающего списка. */
         menuMaxHeight?: number | string;
 
-        /** Ширина выпадающего списка. */
+        /** Ширина выпадающего списка. На ширину поля не влияет.
+         * Начиная с темы 6.5 список не уже поля: если задать меньшую ширину, сработает минимум по ширине поля.
+         * В мобильном режиме не ограничивает попап. */
         menuWidth?: number | string;
 
         /** Отключает скролл окна, когда выпадающий список раскрыт. */
@@ -257,6 +259,7 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
       hasShadow,
       menuAlign,
       menuMaxHeight,
+      menuWidth: _menuWidth,
       preventWindowScroll,
       source,
       menuPos,
@@ -324,15 +327,15 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
 
   private renderMenu(): React.ReactNode {
     const items = this.state.items;
-    const { menuPos, menuAlign, menuMaxHeight, hasShadow, menuWidth, width, preventWindowScroll, disablePortal } =
+    const { menuPos, menuAlign, menuMaxHeight, hasShadow, menuWidth, preventWindowScroll, disablePortal } =
       this.getProps();
-    const calculatedMenuWidth = menuWidth ? '100%' : width && getDOMRect(this.rootSpan).width;
+    const themeGTE6_5 = isThemeGTE(this.theme, '6.5');
     const menuProps = {
       ref: this.refMenu,
       maxHeight: menuMaxHeight,
       hasShadow: false,
       hasMargin: false,
-      width: calculatedMenuWidth,
+      width: themeGTE6_5 ? undefined : this.getMenuWidth(),
       preventWindowScroll,
       ...(this.featureFlags.enableDropdownsA11y ? { role: 'listbox' } : {}),
       onHighlight: this.handleHighlight,
@@ -351,7 +354,7 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
         anchorElement={this.getAnchor()}
         disablePortal={disablePortal}
         width={menuWidth}
-        minWidth={menuWidth === undefined ? '100%' : undefined}
+        minWidth={themeGTE6_5 || menuWidth === undefined ? '100%' : undefined}
         positions={getMenuPositions(menuPos, menuAlign)}
         margin={parseInt(this.theme.menuOffsetY) - 1}
       >
@@ -361,6 +364,12 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
       </Popup>
     );
   }
+
+  private getMenuWidth = () => {
+    const { menuWidth, width } = this.getProps();
+
+    return menuWidth ? '100%' : width && getDOMRect(this.rootSpan).width;
+  };
 
   private getInput = (inputProps: InputProps) => {
     return this.props.mask ? (
