@@ -133,8 +133,8 @@ export const ExampleSize: Story = () => {
 };
 ExampleSize.storyName = 'Размер';
 
-/** Проп `width` задаёт ширину комбобокса. Может быть в пикселях, процентах или других конкретных единицах.
- * Заданная ширина применяется к полю и выпадающему списку.
+/** Проп `width` задаёт ширину поля комбобокса. Может быть в пикселях, процентах или других конкретных единицах.
+ * На ширину выпадающего списка не влияет: список не уже поля, длинные пункты могут сделать его шире.
  */
 export const ExampleWidth: Story = () => {
   const getItems = (q: string) => {
@@ -173,6 +173,49 @@ export const ExampleWidth: Story = () => {
   );
 };
 ExampleWidth.storyName = 'Ширина комбобокса';
+
+/** Проп `menuWidth` задаёт ширину выпадающего списка и не влияет на ширину поля.
+ * Список не уже поля: если задать меньшую ширину, сработает минимум по ширине поля.
+ * В мобильном режиме проп не ограничивает попап.
+ */
+export const ExampleMenuWidth: Story = () => {
+  const getItems = (q: string) => {
+    return Promise.resolve(
+      [
+        { value: 1, label: 'Абакан' },
+        { value: 2, label: 'Алексин' },
+        { value: 3, label: 'Алматы' },
+        { value: 4, label: 'Альметьевск' },
+        { value: 5, label: 'Алтайский край' },
+        { value: 6, label: 'Амурская область' },
+      ].filter((x) => x.label.toLowerCase().includes(q.toLowerCase()) || x.value.toString(10) === q),
+    );
+  };
+
+  const [valuePercent, setValuePercent] = React.useState({ value: 1, label: 'Абакан' });
+  const [valueNumber, setValueNumber] = React.useState({ value: 2, label: 'Амурская область' });
+
+  return (
+    <Gapped vertical>
+      <ComboBox
+        getItems={getItems}
+        onValueChange={setValuePercent}
+        placeholder="Выберите значение"
+        value={valuePercent}
+        width={'120px'}
+      />
+      <ComboBox
+        getItems={getItems}
+        onValueChange={setValueNumber}
+        placeholder="Выберите значение"
+        value={valueNumber}
+        width={'120px'}
+        menuWidth={'100%'}
+      />
+    </Gapped>
+  );
+};
+ExampleMenuWidth.storyName = 'Ширина выпадающего списка';
 
 /** Проп `viewMode` позволяет сделать поле многострочным.
  *

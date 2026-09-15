@@ -52,6 +52,7 @@ export interface CustomComboBoxProps<T>
    */
   menuPos?: 'top' | 'bottom';
   menuAlign?: 'left' | 'right';
+  menuWidth?: string | number;
   drawArrow?: boolean;
   leftIcon?: InputIconType;
   rightIcon?: InputIconType;
@@ -301,6 +302,7 @@ export class CustomComboBox<T> extends React.PureComponent<CustomComboBoxProps<T
       drawArrow: this.props.drawArrow,
       menuPos: this.props.menuPos,
       menuAlign: this.props.menuAlign,
+      menuWidth: this.props.menuWidth,
       placeholder: this.props.placeholder,
       size: this.size,
       textValue: this.state.textValue,

@@ -69,6 +69,7 @@ interface ComboBoxViewProps<T>
    */
   menuPos?: 'top' | 'bottom';
   menuAlign?: 'left' | 'right';
+  menuWidth?: string | number;
   opened?: boolean;
   drawArrow?: boolean;
   placeholder?: string;
@@ -337,7 +338,7 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
   };
 
   private renderMenu = () => {
-    const { opened, menuPos, menuAlign } = this.getProps();
+    const { opened, menuPos, menuAlign, menuWidth } = this.getProps();
     const { anchorElement } = this.state;
 
     return (
@@ -347,6 +348,7 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
           opened
           hasShadow
           tryBestFallbackPosition
+          width={menuWidth}
           minWidth="100%"
           anchorElement={anchorElement}
           priority={ZIndex.priorities.PopupMenu}
