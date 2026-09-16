@@ -172,6 +172,31 @@ export const WithMaxMenuHeight = () => <TestComboBox onSearch={search} renderIte
 WithMaxMenuHeight.storyName = 'with maxMenuHeight';
 WithMaxMenuHeight.parameters = { creevey: { skip: true } };
 
+const getShortMenuItems = (q: string) =>
+  Promise.resolve(
+    [
+      { value: 1, label: 'One' },
+      { value: 2, label: 'Two' },
+      { value: 3, label: 'Three' },
+    ].filter((x) => x.label.toLowerCase().includes(q.toLowerCase())),
+  );
+
+const ComboBoxWithMenuWidth = ({ menuWidth }: { menuWidth: string }) => {
+  const [value, setValue] = React.useState<{ value: number; label: string } | null>(null);
+
+  return (
+    <div style={{ paddingBottom: 230, paddingRight: 80 }}>
+      <ComboBox width={200} menuWidth={menuWidth} getItems={getShortMenuItems} value={value} onValueChange={setValue} />
+    </div>
+  );
+};
+
+export const WithWideMenuWidth: Story = () => <ComboBoxWithMenuWidth menuWidth="120%" />;
+WithWideMenuWidth.storyName = 'with wide menuWidth';
+
+export const WithNarrowMenuWidth: Story = () => <ComboBoxWithMenuWidth menuWidth="80%" />;
+WithNarrowMenuWidth.storyName = 'with narrow menuWidth';
+
 export const WithBorderless = () => (
   <TestComboBox onSearch={search} renderItem={renderValue} onUnexpectedInput={nullStrategy} borderless />
 );

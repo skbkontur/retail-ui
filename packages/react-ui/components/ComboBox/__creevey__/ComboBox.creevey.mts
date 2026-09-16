@@ -27,6 +27,15 @@ const keyboardSelectionTest = () => {
   });
 };
 
+const menuWidthOpenedTest = () => {
+  test('opened', async (context) => {
+    const page = context.webdriver;
+    await page.locator(tid('InputLikeText__root')).click();
+    await page.locator(tid('ComboBoxMenu__item')).first().waitFor();
+    await context.matchImage(await context.takeScreenshot(), 'opened');
+  });
+};
+
 const multilineTest = () => {
   test('plain', async (context) => {
     const page = context.webdriver;
@@ -490,5 +499,27 @@ kind('ComboBox', () => {
       await page.keyboard.type('Новый');
       await context.matchImage(await context.takeScreenshot());
     });
+  });
+
+  story('WithWideMenuWidth', ({ setStoryParameters }) => {
+    setStoryParameters({
+      skip: {
+        'chrome only': {
+          in: /^(?!\bchrome2022\b)/,
+        },
+      },
+    });
+    menuWidthOpenedTest();
+  });
+
+  story('WithNarrowMenuWidth', ({ setStoryParameters }) => {
+    setStoryParameters({
+      skip: {
+        'chrome only': {
+          in: /^(?!\bchrome2022\b)/,
+        },
+      },
+    });
+    menuWidthOpenedTest();
   });
 });
