@@ -411,6 +411,35 @@ VerticalMedium.storyName = 'vertical (size=medium)';
 export const VerticalSmall: Story = () => <UncTabs vertical size="small" />;
 VerticalSmall.storyName = 'vertical (size=small)';
 
+export const InitiallyHidden: Story = ({ vertical }: Pick<TabsProps, 'vertical'>) => {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [value, setValue] = useState(Mountain.alps);
+
+  const toggleVisibility = () => {
+    const container = containerRef.current;
+    if (container) {
+      container.style.display = container.style.display === 'none' ? 'block' : 'none';
+    }
+  };
+
+  return (
+    <div>
+      <Button onClick={toggleVisibility}>Show / hide tabs</Button>
+      <div ref={containerRef} style={{ display: 'none', marginTop: 20 }}>
+        <Tabs value={value} onValueChange={setValue} vertical={vertical}>
+          <Tab id={Mountain.fuji}>{Mountain.fuji}</Tab>
+          <Tab id={Mountain.tahat}>{Mountain.tahat}</Tab>
+          <Tab id={Mountain.alps}>{Mountain.alps}</Tab>
+        </Tabs>
+      </div>
+    </div>
+  );
+};
+
+InitiallyHidden.args = { vertical: false };
+InitiallyHidden.argTypes = { vertical: { control: 'boolean' } };
+InitiallyHidden.parameters = { creevey: { skip: true } };
+
 export const WithLink = () => <TabsWithLink />;
 WithLink.parameters = { creevey: { skip: true } };
 

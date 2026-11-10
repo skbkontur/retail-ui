@@ -28,6 +28,7 @@ export interface IndicatorProps {
 
 export interface IndicatorState {
   styles: React.CSSProperties;
+  animate: boolean;
 }
 
 @withRenderEnvironment
@@ -38,6 +39,7 @@ export class Indicator extends React.Component<IndicatorProps, IndicatorState> {
 
   public state: IndicatorState = {
     styles: {},
+    animate: false,
   };
 
   private globalObject!: GlobalObject;
@@ -72,7 +74,7 @@ export class Indicator extends React.Component<IndicatorProps, IndicatorState> {
   }
 
   public componentDidUpdate() {
-    this.reflow();
+    this.updatePosition();
   }
 
   public render(): React.JSX.Element {
@@ -103,19 +105,22 @@ export class Indicator extends React.Component<IndicatorProps, IndicatorState> {
         data-tid={TabsDataTids.indicatorRoot}
         className={this.cx(
           this.styles.root(this.theme),
+          this.state.animate && this.styles.animate(),
           indicators.primary && this.styles.primary(this.theme),
           indicators.success && this.styles.success(this.theme),
           indicators.warning && this.styles.warning(this.theme),
           indicators.error && this.styles.error(this.theme),
           this.props.className,
         )}
-        style={this.state.styles}
+        style={{ ...this.state.styles, visibility: this.state.styles.left === undefined ? 'hidden' : undefined }}
         ref={this.setRootNode}
       />
     );
   }
 
-  private reflow = throttle(() => {
+  private reflow = throttle(() => this.updatePosition(), 100);
+
+  private updatePosition() {
     const { getTab, activeTab } = this.context;
     const node = getTab(activeTab);
     const nodeStyles = this.getStyles(node);
@@ -123,14 +128,17 @@ export class Indicator extends React.Component<IndicatorProps, IndicatorState> {
       (prop) => nodeStyles[prop as keyof React.CSSProperties] !== this.state.styles[prop as keyof React.CSSProperties],
     );
     if (stylesUpdated) {
-      this.setState({ styles: nodeStyles });
+      this.setState({
+        styles: nodeStyles,
+        animate: this.state.styles.left !== undefined && nodeStyles.left !== undefined,
+      });
     }
-  }, 100);
+  }
 
   private getStyles(node: any): React.CSSProperties {
     const htmlNode = getRootNode(node);
 
-    if (isInstanceOf(htmlNode, this.globalObject.HTMLElement)) {
+    if (isInstanceOf(htmlNode, this.globalObject.HTMLElement) && htmlNode.getClientRects().length > 0) {
       const rect = getDOMRect(htmlNode);
       if (this.props.vertical) {
         return {

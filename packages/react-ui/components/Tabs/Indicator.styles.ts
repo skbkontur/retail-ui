@@ -9,8 +9,14 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
       background: ${t.tabColorFocus};
       height: ${t.tabBorderWidth};
       position: absolute;
-      transition: all 0.2s ease-out;
+      transition: background-color 0.2s ease-out;
       border-radius: ${t.tabIndicatorBorderRadius};
+    `;
+  },
+
+  animate() {
+    return css`
+      transition-property: all;
     `;
   },
 
