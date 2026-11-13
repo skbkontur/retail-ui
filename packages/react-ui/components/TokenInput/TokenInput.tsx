@@ -368,7 +368,10 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
   }
 
   public componentDidUpdate(prevProps: TokenInputProps<T> & DefaultProps<T>, prevState: TokenInputInternalState<T>) {
-    if (prevState.inputValue !== this.state.inputValue) {
+    if (
+      prevState.inputValue !== this.state.inputValue ||
+      prevState.editingTokenIndex !== this.state.editingTokenIndex
+    ) {
       this.updateInputTextWidth();
     }
     if (prevState.activeTokens.length === 0 && this.state.activeTokens.length > 0) {
@@ -542,6 +545,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
       height: inputValueHeight,
       // в ie не работает, но альтернативный способ --- дать tabindex для label --- предположительно ещё сложнее
       caretColor: this.isCursorVisible && interactive ? undefined : 'transparent',
+      minWidth: this.isEditingMode ? 'auto' : '24px',
     };
 
     const labelClassName = this.cx(this.styles.label(theme), this.getLabelSizeClassName(), {
@@ -557,16 +561,18 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
     });
 
     const placeholder = selectedItems.length === 0 && !inputValue ? this.props.placeholder : '';
+    const hideCloseButton = Boolean(placeholder) || !this.isEditingMode;
 
     const inputNode = (
       <TokenView
         size={this.size}
         className={this.cx({
+          [this.styles.inputWrapper()]: !this.isEditingMode,
           [this.styles.inputWrapperDisabled()]: !!disabled,
           // input растягивается на всю ширину чтобы placeholder не обрезался
           [this.styles.inputPlaceholderWrapper()]: Boolean(placeholder),
         })}
-        hideCloseButton={Boolean(placeholder)}
+        hideCloseButton={hideCloseButton}
       >
         <textarea
           id={isMobileFooter || interactive ? this.textareaId : undefined}
@@ -597,7 +603,13 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
     const inner = (
       <>
         {isMobileFooter ? null : (
-          <TextWidthHelper ref={this.textHelperRef} text={inputValue} theme={this.theme} size={this.size} />
+          <TextWidthHelper
+            ref={this.textHelperRef}
+            text={inputValue}
+            theme={this.theme}
+            size={this.size}
+            hideCloseButton={hideCloseButton}
+          />
         )}
         {this.renderTokensStart(interactive)}
         {inputNode}

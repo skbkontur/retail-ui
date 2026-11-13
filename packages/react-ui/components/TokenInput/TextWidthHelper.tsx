@@ -21,6 +21,9 @@ export interface TextWidthHelperProps {
 
   /** Задает размер контрола. */
   size: TokenSize;
+
+  /** Определяет, скрывать ли место под крестик, как в измеряемом поле. */
+  hideCloseButton: boolean;
 }
 /**
  * Херпер позволяет вычислить размеры блока с текстом
@@ -52,6 +55,7 @@ export class TextWidthHelper extends React.Component<TextWidthHelperProps> {
       <TokenView
         size={this.props.size}
         className={this.cx(this.styles.helperContainer(), this.getSizeClassName(this.props.size))}
+        hideCloseButton={this.props.hideCloseButton}
       >
         <div className={this.styles.helperText()} ref={this.elementRef}>
           {this.props.text || THIN_SPACE}

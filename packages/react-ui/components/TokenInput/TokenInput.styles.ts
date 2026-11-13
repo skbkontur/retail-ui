@@ -153,6 +153,12 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
     `;
   },
 
+  inputWrapper() {
+    return css`
+      flex-grow: 1;
+    `;
+  },
+
   inputWrapperDisabled() {
     return css`
       &,

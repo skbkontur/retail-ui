@@ -16,6 +16,7 @@ import { delay } from '../../../lib/utils.js';
 import { MenuItemDataTids } from '../../MenuItem/index.js';
 import { ScrollContainer } from '../../ScrollContainer/index.js';
 import { Token, TokenDataTids } from '../../Token/index.js';
+import { globalClasses } from '../../Token/Token.styles.js';
 import { TokenInputLocaleHelper } from '../locale/index.js';
 import { TokenInput, TokenInputDataTids, TokenInputType } from '../TokenInput.js';
 import type { TokenInputProps } from '../TokenInput.js';
@@ -274,6 +275,31 @@ describe('<TokenInput />', () => {
 
     expect(token).not.toBeInTheDocument();
     expect(screen.getByRole('textbox')).toHaveTextContent('xxx');
+  });
+
+  it('should synchronize close button space in the input and helper during token editing', async () => {
+    render(<TokenInputWithSelectedItem />);
+    const input = screen.getByRole('textbox');
+    const label = screen.getByTestId(TokenInputDataTids.label);
+    const closeButtonSelector = `.${globalClasses.removeIcon}`;
+
+    await userEvent.dblClick(screen.getByTestId(TokenDataTids.root));
+    expect(input).toHaveValue('xxx');
+    const helper = within(label).getByText('xxx', { selector: 'div' }).parentElement;
+
+    expect(input.parentElement?.querySelector(closeButtonSelector)).toBeInTheDocument();
+    expect(helper?.querySelector(closeButtonSelector)).toBeInTheDocument();
+
+    await userEvent.clear(input);
+    expect(input).toHaveValue('');
+    expect(input.parentElement?.querySelector(closeButtonSelector)).toBeInTheDocument();
+    expect(helper?.querySelector(closeButtonSelector)).toBeInTheDocument();
+
+    act(() => {
+      input.blur();
+    });
+    expect(input.parentElement?.querySelector(closeButtonSelector)).not.toBeInTheDocument();
+    expect(helper?.querySelector(closeButtonSelector)).not.toBeInTheDocument();
   });
 
   it('should delete token if value was deleted in editing token mode', async () => {
