@@ -10,6 +10,7 @@ import { Gapped } from '../../Gapped/index.js';
 import { Group } from '../../Group/index.js';
 import { Tooltip } from '../../Tooltip/index.js';
 import { DateRangePicker } from '../DateRangePicker.js';
+import { getRelativeDate } from '../helpers/getRelativeDate.js';
 
 const meta: Meta = {
   title: 'DateRangePicker',
@@ -158,6 +159,163 @@ export const MinMax: StoryFn = () => {
   );
 };
 MinMax.parameters = { customSpacing: 'bottom' };
+
+/** У каждого поля собственные минимальная и максимальная даты. */
+export const IndependentMinMax: StoryFn = () => {
+  const [valueStart, setValueStart] = React.useState('');
+  const [valueEnd, setValueEnd] = React.useState('');
+
+  const [limits] = React.useState(() => ({
+    minStart: getRelativeDate(-10),
+    maxStart: getRelativeDate(-1),
+    minEnd: getRelativeDate(1),
+    maxEnd: getRelativeDate(10),
+  }));
+
+  return (
+    <Gapped vertical gap={12}>
+      <div>
+        Start: {limits.minStart} — {limits.maxStart}. End: {limits.minEnd} — {limits.maxEnd}.
+      </div>
+      <DateRangePicker>
+        <DateRangePicker.Start
+          value={valueStart}
+          onValueChange={setValueStart}
+          minDate={limits.minStart}
+          maxDate={limits.maxStart}
+        />
+        <DateRangePicker.Separator />
+        <DateRangePicker.End
+          value={valueEnd}
+          onValueChange={setValueEnd}
+          minDate={limits.minEnd}
+          maxDate={limits.maxEnd}
+        />
+      </DateRangePicker>
+    </Gapped>
+  );
+};
+IndependentMinMax.parameters = { creevey: { skip: true }, customSpacing: 'bottom' };
+
+export const ScrollToEndMonth: StoryFn = () => {
+  const [start, setStart] = React.useState('');
+  const [end, setEnd] = React.useState('');
+
+  return (
+    <Gapped vertical gap={12}>
+      <div>
+        Выберите дату начала в январе 2025 года. Календарь автоматически покажет июнь для выбора даты окончания.
+      </div>
+      <DateRangePicker>
+        <DateRangePicker.Start value={start} onValueChange={setStart} minDate="01.01.2025" maxDate="31.01.2025" />
+        <DateRangePicker.Separator />
+        <DateRangePicker.End value={end} onValueChange={setEnd} minDate="01.06.2025" maxDate="30.06.2025" />
+      </DateRangePicker>
+    </Gapped>
+  );
+};
+ScrollToEndMonth.parameters = { creevey: { skip: true }, customSpacing: 'bottom' };
+
+/** Для начала периода задана только максимальная дата, для конца — только минимальная. */
+export const StartMaxEndMin: StoryFn = () => {
+  const [valueStart, setValueStart] = React.useState('');
+  const [valueEnd, setValueEnd] = React.useState('');
+
+  const [limits] = React.useState(() => ({
+    maxStart: getRelativeDate(-1),
+    minEnd: getRelativeDate(1),
+  }));
+
+  return (
+    <Gapped vertical gap={12}>
+      <div>
+        Start: ... — {limits.maxStart}. End: {limits.minEnd} — ...
+      </div>
+      <DateRangePicker>
+        <DateRangePicker.Start value={valueStart} onValueChange={setValueStart} maxDate={limits.maxStart} />
+        <DateRangePicker.Separator />
+        <DateRangePicker.End value={valueEnd} onValueChange={setValueEnd} minDate={limits.minEnd} />
+      </DateRangePicker>
+    </Gapped>
+  );
+};
+StartMaxEndMin.parameters = { creevey: { skip: true }, customSpacing: 'bottom' };
+
+/** Более ранняя дата, выбранная в End, становится новым Start; выбор End продолжается. */
+export const EndSelectionOutsideStartRange: StoryFn = () => {
+  const [limits] = React.useState(() => ({
+    start: '',
+    end: '',
+    minStart: getRelativeDate(-5),
+    maxStart: getRelativeDate(5),
+    minEnd: getRelativeDate(-14),
+    maxEnd: getRelativeDate(15),
+  }));
+  const [valueStart, setValueStart] = React.useState(limits.start);
+  const [valueEnd, setValueEnd] = React.useState(limits.end);
+
+  return (
+    <Gapped vertical gap={12}>
+      <div>
+        Start: {limits.minStart} — {limits.maxStart}. End: {limits.minEnd} — {limits.maxEnd}.
+      </div>
+      <DateRangePicker>
+        <DateRangePicker.Start
+          value={valueStart}
+          onValueChange={setValueStart}
+          minDate={limits.minStart}
+          maxDate={limits.maxStart}
+        />
+        <DateRangePicker.Separator />
+        <DateRangePicker.End
+          value={valueEnd}
+          onValueChange={setValueEnd}
+          minDate={limits.minEnd}
+          maxDate={limits.maxEnd}
+        />
+      </DateRangePicker>
+    </Gapped>
+  );
+};
+EndSelectionOutsideStartRange.parameters = { creevey: { skip: true }, customSpacing: 'bottom' };
+
+/** Дата допустима для Start, но при переносе в End оказывается раньше его minDate. */
+export const StartSelectionOutsideEndRange: StoryFn = () => {
+  const [limits] = React.useState(() => ({
+    start: '',
+    end: '',
+    minStart: getRelativeDate(-14),
+    maxStart: getRelativeDate(15),
+    minEnd: getRelativeDate(-5),
+    maxEnd: getRelativeDate(5),
+  }));
+  const [valueStart, setValueStart] = React.useState(limits.start);
+  const [valueEnd, setValueEnd] = React.useState(limits.end);
+
+  return (
+    <Gapped vertical gap={12}>
+      <div>
+        Start: {limits.minStart} — {limits.maxStart}. End: {limits.minEnd} — {limits.maxEnd}.
+      </div>
+      <DateRangePicker>
+        <DateRangePicker.Start
+          value={valueStart}
+          onValueChange={setValueStart}
+          minDate={limits.minStart}
+          maxDate={limits.maxStart}
+        />
+        <DateRangePicker.Separator />
+        <DateRangePicker.End
+          value={valueEnd}
+          onValueChange={setValueEnd}
+          minDate={limits.minEnd}
+          maxDate={limits.maxEnd}
+        />
+      </DateRangePicker>
+    </Gapped>
+  );
+};
+StartSelectionOutsideEndRange.parameters = { creevey: { skip: true }, customSpacing: 'bottom' };
 
 export const Autofocus: StoryFn = () => {
   const [valueStart, setValueStart] = React.useState('');
@@ -353,14 +511,18 @@ export const Validations: StoryFn = () => {
   const [errorStart, setErrorStart] = React.useState(false);
   const [errorEnd, setErrorEnd] = React.useState(false);
 
-  const minDate = '10.10.2018';
-  const maxDate = '13.11.2024';
+  const [limits] = React.useState(() => ({
+    startMinDate: getRelativeDate(-10),
+    startMaxDate: getRelativeDate(5),
+    endMinDate: getRelativeDate(-5),
+    endMaxDate: getRelativeDate(10),
+  }));
 
   const validate = () => {
     if (!valueStart || !valueEnd) {
       return;
     }
-    const [isStartValid, isEndValid] = DateRangePicker.validate(valueStart, valueEnd, { minDate, maxDate });
+    const [isStartValid, isEndValid] = DateRangePicker.validate(valueStart, valueEnd, limits);
     setErrorStart(!isStartValid);
     setErrorEnd(!isEndValid);
   };
@@ -370,43 +532,59 @@ export const Validations: StoryFn = () => {
     setErrorEnd(false);
   };
 
-  const tooltipProps = {
-    render: () => (
-      <>
-        Укажите даты в промежутке
-        <br />
-        {minDate}—{maxDate}
-        <br />в формате ДД.ММ.ГГГГ
-      </>
-    ),
-    pos: 'top left' as const,
-    closeButton: false,
-  };
-
   return (
-    <DateRangePicker>
-      <Tooltip trigger={errorStart && !errorEnd ? 'opened' : 'closed'} {...tooltipProps}>
-        <DateRangePicker.Start
-          value={valueStart}
-          minDate={minDate}
-          error={errorStart}
-          onValueChange={setValueStart}
-          onFocus={unvalidate}
-          onBlur={validate}
-        />
-      </Tooltip>
-      <DateRangePicker.Separator />
-      <Tooltip trigger={errorEnd ? 'opened' : 'closed'} {...tooltipProps}>
-        <DateRangePicker.End
-          value={valueEnd}
-          maxDate={maxDate}
-          error={errorEnd}
-          onValueChange={setValueEnd}
-          onFocus={unvalidate}
-          onBlur={validate}
-        />
-      </Tooltip>
-    </DateRangePicker>
+    <Gapped vertical gap={12}>
+      <div>
+        Start: {limits.startMinDate} — {limits.startMaxDate}. End: {limits.endMinDate} — {limits.endMaxDate}.
+      </div>
+      <DateRangePicker>
+        <Tooltip
+          trigger={errorStart && !errorEnd ? 'opened' : 'closed'}
+          pos="top left"
+          closeButton={false}
+          render={() => (
+            <div style={{ maxWidth: '200px' }}>
+              Укажите дату начала от {limits.startMinDate} до {limits.startMaxDate} в формате ДД.ММ.ГГГГ.
+              <br />
+              Начало периода не должно быть позже конца.
+            </div>
+          )}
+        >
+          <DateRangePicker.Start
+            value={valueStart}
+            minDate={limits.startMinDate}
+            maxDate={limits.startMaxDate}
+            error={errorStart}
+            onValueChange={setValueStart}
+            onFocus={unvalidate}
+            onBlur={validate}
+          />
+        </Tooltip>
+        <DateRangePicker.Separator />
+        <Tooltip
+          trigger={errorEnd ? 'opened' : 'closed'}
+          pos="bottom left"
+          closeButton={false}
+          render={() => (
+            <div style={{ maxWidth: '200px' }}>
+              Укажите дату конца от {limits.endMinDate} до {limits.endMaxDate} в формате ДД.ММ.ГГГГ.
+              <br />
+              Конец периода не должен быть раньше начала.
+            </div>
+          )}
+        >
+          <DateRangePicker.End
+            value={valueEnd}
+            minDate={limits.endMinDate}
+            maxDate={limits.endMaxDate}
+            error={errorEnd}
+            onValueChange={setValueEnd}
+            onFocus={unvalidate}
+            onBlur={validate}
+          />
+        </Tooltip>
+      </DateRangePicker>
+    </Gapped>
   );
 };
 Validations.parameters = { creevey: { skip: true } };

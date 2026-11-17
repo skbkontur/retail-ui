@@ -43,7 +43,23 @@ import { DateRangePicker } from '@skbkontur/react-ui';
 Для валидаций используйте `DateRangePicker.validate(startValue, endValue, options)`, который принимает:
 
 - `startValue` и `endValue` — проверяемые значения `'dd.mm.yyyy'`
-- `options` — объект с настройками `{ startOptional, endOptional, minDate, maxDate }`
+- `options` — объект с настройками `startOptional`, `endOptional`, `startMinDate`, `startMaxDate`, `endMinDate`, `endMaxDate`.
+
+Передавайте в `validate` те же границы, что и в компонент. `startMinDate` и `startMaxDate` задают границы начала,
+а `endMinDate` и `endMaxDate` — конца.
+
+`minDate` и `maxDate` устарели, но поддерживаются для совместимости: они задают минимум и максимум обоих полей, если соответствующая новая граница не передана. Явно заданные новые границы имеют приоритет.
+
+```tsx
+const [isStartValid, isEndValid] = DateRangePicker.validate(valueStart, valueEnd, {
+  startMinDate,
+  startMaxDate,
+  endMinDate,
+  endMaxDate,
+});
+```
+
+Помимо границ, проверяются формат и существование дат, обязательность полей и порядок `startValue ≤ endValue`.
 
 Возвращается валидация полей `Start` и `End` в формате `[true, false]`.
 

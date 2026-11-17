@@ -70,6 +70,10 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
       [data-tid=${CalendarDataTids.dayCell}] {
         color: ${t.rangeCalendarCellEndColor};
 
+        &:disabled {
+          opacity: 1;
+        }
+
         @media (hover: hover) {
           &:hover {
             color: ${t.rangeCalendarCellEndColor};

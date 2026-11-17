@@ -6,6 +6,7 @@ import type { DateInput } from '../../../components/DateInput/index.js';
 import { componentsLocales as DateSelectLocalesRu } from '../../../internal/DateSelect/locale/locales/ru.js';
 import { MASK_CHAR_EXEMPLAR } from '../../../internal/MaskCharLowLine/index.js';
 import { InternalDate } from '../../../lib/date/InternalDate.js';
+import { InternalDateGetter } from '../../../lib/date/InternalDateGetter.js';
 import { defaultLangCode } from '../../../lib/locale/constants.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
 import { CalendarDataTids, CalendarDay } from '../../Calendar/index.js';
@@ -29,6 +30,283 @@ describe('DateRangePicker', () => {
     expect(screen.getByTestId(DateRangePickerDataTids.end)).toBeInTheDocument();
   });
 
+  it('disables Today when the date is unavailable in the calendar', async () => {
+    const today = vi
+      .spyOn(InternalDateGetter, 'getTodayComponents')
+      .mockReturnValue({ date: 15, month: 6, year: 2025 });
+    try {
+      const onStartChange = vi.fn();
+      const renderPicker = (startMaxDate: string, endMinDate?: string) => (
+        <DateRangePicker enableTodayLink>
+          <DateRangePicker.Start value="25.06.2025" maxDate={startMaxDate} onValueChange={onStartChange} />
+          <DateRangePicker.End minDate={endMinDate} maxDate="30.06.2025" />
+        </DateRangePicker>
+      );
+      const { rerender } = render(renderPicker('10.06.2025'));
+      await userEvent.click(screen.getByTestId(DateRangePickerDataTids.end));
+
+      const getTodayButton = () =>
+        screen.getByRole('button', { name: DateRangePickerLocaleHelper.get().todayAriaLabel });
+      expect(getTodayButton()).toBeDisabled();
+
+      rerender(renderPicker('20.06.2025', '16.06.2025'));
+      expect(getTodayButton()).toBeDisabled();
+
+      rerender(renderPicker('20.06.2025'));
+      expect(getTodayButton()).toBeEnabled();
+      await userEvent.click(getTodayButton());
+      expect(onStartChange).toHaveBeenCalledWith('15.06.2025');
+    } finally {
+      today.mockRestore();
+    }
+  });
+
+  it('applies field limits when switching inputs and removes them when props are cleared', async () => {
+    const renderPicker = (withLimits = true) => (
+      <DateRangePicker renderDay={(props) => <CalendarDay {...props} data-tid={`day-${props.date}`} />}>
+        <DateRangePicker.Start
+          value="15.06.2025"
+          minDate={withLimits ? '10.06.2025' : undefined}
+          maxDate={withLimits ? '15.06.2025' : undefined}
+        />
+        <DateRangePicker.End
+          value="16.06.2025"
+          minDate={withLimits ? '12.06.2025' : undefined}
+          maxDate={withLimits ? '18.06.2025' : undefined}
+        />
+      </DateRangePicker>
+    );
+    const { rerender } = render(renderPicker());
+    const getDay = (day: string) => screen.getByTestId(`day-${day}.06.2025`);
+
+    await userEvent.click(screen.getByTestId(DateRangePickerDataTids.start));
+    expect(getDay('09')).toBeDisabled();
+    expect(getDay('10')).toBeEnabled();
+    expect(getDay('15')).toBeEnabled();
+    expect(getDay('16')).toBeDisabled();
+
+    await userEvent.click(screen.getByTestId(DateRangePickerDataTids.end));
+    expect(getDay('11')).toBeDisabled();
+    expect(getDay('12')).toBeEnabled();
+    expect(getDay('18')).toBeEnabled();
+    expect(getDay('19')).toBeDisabled();
+
+    rerender(renderPicker(false));
+    expect(getDay('11')).toBeEnabled();
+    expect(getDay('19')).toBeEnabled();
+
+    await userEvent.click(screen.getByTestId(DateRangePickerDataTids.start));
+    expect(getDay('09')).toBeEnabled();
+    expect(getDay('16')).toBeEnabled();
+  });
+
+  it('clears the range preview when hovering over a disabled day in the selected period', async () => {
+    render(
+      <DateRangePicker renderDay={(props) => <CalendarDay {...props} data-tid={`day-${props.date}`} />}>
+        <DateRangePicker.Start value="10.06.2025" />
+        <DateRangePicker.End value="20.06.2025" minDate="15.06.2025" />
+      </DateRangePicker>,
+    );
+    await userEvent.click(screen.getByTestId(DateRangePickerDataTids.end));
+
+    const rangeDay = screen.getByTestId('day-16.06.2025').parentElement;
+    const classWithoutPreview = rangeDay?.className;
+    fireEvent.mouseMove(screen.getByTestId('day-18.06.2025'));
+    expect(rangeDay?.className).not.toBe(classWithoutPreview);
+
+    const disabledDay = screen.getByTestId('day-12.06.2025');
+    expect(disabledDay).toBeDisabled();
+    expect(disabledDay).toHaveAttribute('data-date-range-picker-day', '12.06.2025');
+    fireEvent.mouseMove(disabledDay);
+    expect(rangeDay?.className).toBe(classWithoutPreview);
+  });
+
+  it('scrolls to an available End month after choosing Start in a separate month', async () => {
+    const onEndChange = vi.fn();
+    const Example = () => {
+      const [start, setStart] = useState('');
+      return (
+        <DateRangePicker renderDay={(props) => <CalendarDay {...props} data-tid={`day-${props.date}`} />}>
+          <DateRangePicker.Start value={start} onValueChange={setStart} minDate="01.01.2025" maxDate="31.01.2025" />
+          <DateRangePicker.End onValueChange={onEndChange} minDate="01.06.2025" maxDate="30.06.2025" />
+        </DateRangePicker>
+      );
+    };
+    render(<Example />);
+
+    const startInput = screen.getByTestId(DateRangePickerDataTids.start);
+    const endInput = screen.getByTestId(DateRangePickerDataTids.end);
+    await userEvent.click(startInput);
+    await userEvent.click(await screen.findByTestId('day-15.01.2025'));
+    await waitFor(() => expect(endInput).toHaveFocus());
+
+    await userEvent.click(await screen.findByTestId('day-15.06.2025'));
+    expect(onEndChange).toHaveBeenCalledWith('15.06.2025');
+  });
+
+  it('preserves the displayed month when a boundary changes within the target month', async () => {
+    vi.useFakeTimers();
+    const renderPicker = (minDate: string) => (
+      <DateRangePicker>
+        <DateRangePicker.Start value="15.01.2025" />
+        <DateRangePicker.End minDate={minDate} maxDate="31.12.2025" />
+      </DateRangePicker>
+    );
+    const getMonthButton = () => within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole('button');
+    const months = DateRangePickerLocaleHelper.get().months!;
+
+    try {
+      const { rerender, unmount } = render(renderPicker('01.06.2025'));
+      fireEvent.click(screen.getByTestId(DateRangePickerDataTids.end));
+      await act(() => vi.runAllTimersAsync());
+      expect(getMonthButton()).toHaveTextContent(months[5]);
+
+      fireEvent.click(getMonthButton());
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: `${DateSelectLocalesRu.selectChooseAriaLabel} ${DateSelectLocalesRu.selectMonthAriaLabel} ${months[7]}`,
+        }),
+      );
+      await act(() => vi.runAllTimersAsync());
+      expect(getMonthButton()).toHaveTextContent(months[7]);
+
+      rerender(renderPicker('02.06.2025'));
+      await act(() => vi.runAllTimersAsync());
+      expect(getMonthButton()).toHaveTextContent(months[7]);
+
+      rerender(renderPicker('01.07.2025'));
+      await act(() => vi.runAllTimersAsync());
+      expect(getMonthButton()).toHaveTextContent(months[6]);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('inherits missing field limits from the opposite input before Start is selected', async () => {
+    render(
+      <DateRangePicker renderDay={(props) => <CalendarDay {...props} data-tid={`day-${props.date}`} />}>
+        <DateRangePicker.Start minDate="10.06.2025" />
+        <DateRangePicker.End value="15.06.2025" maxDate="20.06.2025" />
+      </DateRangePicker>,
+    );
+    for (const input of [DateRangePickerDataTids.end, DateRangePickerDataTids.start]) {
+      await userEvent.click(screen.getByTestId(input));
+      expect(screen.getByTestId('day-09.06.2025')).toBeDisabled();
+      expect(screen.getByTestId('day-10.06.2025')).toBeEnabled();
+      expect(screen.getByTestId('day-20.06.2025')).toBeEnabled();
+      expect(screen.getByTestId('day-21.06.2025')).toBeDisabled();
+    }
+  });
+
+  it.each([false, true])(
+    'applies limits from empty optional fields (with explicit limits: %s)',
+    async (withExplicitLimits) => {
+      render(
+        <DateRangePicker renderDay={(props) => <CalendarDay {...props} data-tid={`day-${props.date}`} />}>
+          <DateRangePicker.Start
+            minDate="10.06.2025"
+            maxDate={withExplicitLimits ? '28.06.2025' : undefined}
+            optional
+          />
+          <DateRangePicker.End minDate={withExplicitLimits ? '03.06.2025' : undefined} maxDate="20.06.2025" optional />
+        </DateRangePicker>,
+      );
+
+      for (const field of [DateRangePickerDataTids.start, DateRangePickerDataTids.end]) {
+        await userEvent.click(screen.getByTestId(field));
+        expect(screen.getByTestId('day-09.06.2025')).toBeDisabled();
+        expect(screen.getByTestId('day-10.06.2025')).toBeEnabled();
+        expect(screen.getByTestId('day-20.06.2025')).toBeEnabled();
+        expect(screen.getByTestId('day-21.06.2025')).toBeDisabled();
+      }
+    },
+  );
+
+  it('updates Start maximum when End maximum changes or is removed', async () => {
+    const renderPicker = (maxEnd?: string) => (
+      <DateRangePicker renderDay={(props) => <CalendarDay {...props} data-tid={`day-${props.date}`} />}>
+        <DateRangePicker.Start value="10.06.2025" maxDate="25.06.2025" />
+        <DateRangePicker.End value="12.06.2025" maxDate={maxEnd} />
+      </DateRangePicker>
+    );
+    const { rerender } = render(renderPicker('20.06.2025'));
+    await userEvent.click(screen.getByTestId(DateRangePickerDataTids.start));
+    expect(screen.getByTestId('day-20.06.2025')).toBeEnabled();
+    expect(screen.getByTestId('day-21.06.2025')).toBeDisabled();
+
+    rerender(renderPicker('15.06.2025'));
+    expect(screen.getByTestId('day-15.06.2025')).toBeEnabled();
+    expect(screen.getByTestId('day-16.06.2025')).toBeDisabled();
+
+    rerender(renderPicker());
+    expect(screen.getByTestId('day-25.06.2025')).toBeEnabled();
+    expect(screen.getByTestId('day-26.06.2025')).toBeDisabled();
+  });
+
+  it('restarts the period when the selected Start is later than the entire End range', async () => {
+    const Example = () => {
+      const [start, setStart] = useState('25.06.2025');
+      const [end, setEnd] = useState('18.06.2025');
+      return (
+        <DateRangePicker renderDay={(props) => <CalendarDay {...props} data-tid={`day-${props.date}`} />}>
+          <DateRangePicker.Start value={start} onValueChange={setStart} minDate="10.06.2025" maxDate="30.06.2025" />
+          <DateRangePicker.End value={end} onValueChange={setEnd} minDate="01.06.2025" maxDate="20.06.2025" />
+        </DateRangePicker>
+      );
+    };
+    render(<Example />);
+
+    await userEvent.click(screen.getByTestId(DateRangePickerDataTids.end));
+    expect(screen.getByTestId('day-09.06.2025')).toBeDisabled();
+    expect(screen.getByTestId('day-20.06.2025')).toBeEnabled();
+    expect(screen.getByTestId('day-21.06.2025')).toBeDisabled();
+
+    await userEvent.click(screen.getByTestId('day-15.06.2025'));
+    expect(screen.getByTestId(DateRangePickerDataTids.start)).toHaveTextContent('15.06.2025');
+    expect(screen.getByTestId(DateRangePickerDataTids.end)).not.toHaveTextContent('18.06.2025');
+    expect(screen.queryByTestId(DateRangePickerDataTids.rangeEnd)).not.toBeInTheDocument();
+    expect(screen.getByTestId(DateRangePickerDataTids.end)).toHaveFocus();
+    expect(screen.getByTestId(DateRangePickerDataTids.popup)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId('day-18.06.2025'));
+    expect(screen.getByTestId(DateRangePickerDataTids.start)).toHaveTextContent('15.06.2025');
+    expect(screen.getByTestId(DateRangePickerDataTids.end)).toHaveTextContent('18.06.2025');
+    expect(screen.queryByTestId(DateRangePickerDataTids.popup)).not.toBeInTheDocument();
+  });
+
+  it('keeps End focused and highlights the new Start after restarting a period', async () => {
+    const Example = () => {
+      const [start, setStart] = useState('');
+      const [end, setEnd] = useState('');
+      return (
+        <DateRangePicker renderDay={(props) => <CalendarDay {...props} data-tid={`day-${props.date}`} />}>
+          <DateRangePicker.Start value={start} onValueChange={setStart} minDate="08.07.2024" />
+          <DateRangePicker.End value={end} onValueChange={setEnd} maxDate="18.08.2024" />
+        </DateRangePicker>
+      );
+    };
+    render(<Example />);
+
+    await userEvent.click(screen.getByTestId(DateRangePickerDataTids.start));
+    await userEvent.click(screen.getByTestId('day-15.08.2024'));
+    await waitFor(() => expect(screen.getByTestId(DateRangePickerDataTids.end)).toHaveFocus());
+
+    await userEvent.click(screen.getByTestId('day-10.08.2024'));
+    expect(screen.getByTestId(DateRangePickerDataTids.start)).toHaveTextContent('10.08.2024');
+    expect(screen.getByTestId(DateRangePickerDataTids.end)).toHaveFocus();
+    expect(screen.getByTestId(DateRangePickerDataTids.rangeStart)).toContainElement(
+      screen.getByTestId('day-10.08.2024'),
+    );
+    expect(screen.queryByTestId(DateRangePickerDataTids.rangeEnd)).not.toBeInTheDocument();
+    expect(screen.getByTestId(DateRangePickerDataTids.popup)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId('day-12.08.2024'));
+    expect(screen.getByTestId(DateRangePickerDataTids.start)).toHaveTextContent('10.08.2024');
+    expect(screen.getByTestId(DateRangePickerDataTids.end)).toHaveTextContent('12.08.2024');
+    expect(screen.queryByTestId(DateRangePickerDataTids.popup)).not.toBeInTheDocument();
+  });
+
   it('has id attribute', () => {
     const dateInputStartId = 'dateInputStartId';
     const dateInputEndId = 'dateInputEndId';
@@ -42,6 +320,76 @@ describe('DateRangePicker', () => {
     expect(result.container.querySelector(`#${dateInputStartId}`)).not.toBeNull();
     expect(result.container.querySelector(`#${dateInputEndId}`)).not.toBeNull();
   });
+
+  it.each([
+    {
+      field: 'start' as const,
+      ownLimit: undefined,
+      limit: '20.06.2025',
+      blockedKey: 'ArrowUp',
+      allowedKey: 'ArrowDown',
+      next: '19.06.2025',
+    },
+    {
+      field: 'end' as const,
+      ownLimit: undefined,
+      limit: '10.06.2025',
+      blockedKey: 'ArrowDown',
+      allowedKey: 'ArrowUp',
+      next: '11.06.2025',
+    },
+    {
+      field: 'start' as const,
+      ownLimit: '17.06.2025',
+      limit: '17.06.2025',
+      blockedKey: 'ArrowUp',
+      allowedKey: 'ArrowDown',
+      next: '16.06.2025',
+    },
+    {
+      field: 'end' as const,
+      ownLimit: '13.06.2025',
+      limit: '13.06.2025',
+      blockedKey: 'ArrowDown',
+      allowedKey: 'ArrowUp',
+      next: '14.06.2025',
+    },
+  ])(
+    'respects the $field limit of $limit when changing the date with the keyboard',
+    async ({ field, ownLimit, limit, blockedKey, allowedKey, next }) => {
+      const onValueChange = vi.fn();
+      const isStart = field === 'start';
+
+      render(
+        <DateRangePicker>
+          <DateRangePicker.Start
+            minDate="10.06.2025"
+            maxDate={isStart ? ownLimit : undefined}
+            value={isStart ? limit : undefined}
+            onValueChange={isStart ? onValueChange : undefined}
+          />
+          <DateRangePicker.End
+            minDate={isStart ? undefined : ownLimit}
+            maxDate="20.06.2025"
+            value={isStart ? undefined : limit}
+            onValueChange={isStart ? undefined : onValueChange}
+          />
+        </DateRangePicker>,
+      );
+
+      await userEvent.tab();
+      if (!isStart) {
+        await userEvent.tab();
+      }
+      expect(screen.getByTestId(DateRangePickerDataTids[field])).toHaveFocus();
+
+      await userEvent.keyboard(`{${blockedKey}}`);
+      expect(onValueChange).not.toHaveBeenCalled();
+
+      await userEvent.keyboard(`{${allowedKey}}`);
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith(next);
+    },
+  );
 
   it('should handle onValueChange event when typing', async () => {
     const onStartValueChange = vi.fn();

@@ -132,20 +132,39 @@ export const ExampleMenuAlign: Story = () => {
 };
 ExampleMenuAlign.storyName = 'Выравнивание календаря';
 
-/** Минимальная дата задаётся в `Start` через `minDate`, максимальная — в `End` через `maxDate`. */
+/** Минимальная и максимальная даты задаются независимо для `Start` и `End` через `minDate` и `maxDate`. */
 export const ExampleMinMax: Story = () => {
   const [valueStart, setValueStart] = React.useState('');
   const [valueEnd, setValueEnd] = React.useState('');
 
-  const minDate = '08.07.2024';
-  const maxDate = '18.08.2024';
+  const limits = {
+    startMinDate: '15.06.2026',
+    startMaxDate: '20.06.2026',
+    endMinDate: '25.06.2026',
+    endMaxDate: '30.06.2026',
+  };
 
   return (
-    <DateRangePicker>
-      <DateRangePicker.Start value={valueStart} onValueChange={setValueStart} minDate={minDate} />
-      <DateRangePicker.Separator />
-      <DateRangePicker.End value={valueEnd} onValueChange={setValueEnd} maxDate={maxDate} />
-    </DateRangePicker>
+    <Gapped vertical gap={12}>
+      <div>
+        Start: {limits.startMinDate} — {limits.startMaxDate}. End: {limits.endMinDate} — {limits.endMaxDate}.
+      </div>
+      <DateRangePicker>
+        <DateRangePicker.Start
+          value={valueStart}
+          onValueChange={setValueStart}
+          minDate={limits.startMinDate}
+          maxDate={limits.startMaxDate}
+        />
+        <DateRangePicker.Separator />
+        <DateRangePicker.End
+          value={valueEnd}
+          onValueChange={setValueEnd}
+          minDate={limits.endMinDate}
+          maxDate={limits.endMaxDate}
+        />
+      </DateRangePicker>
+    </Gapped>
   );
 };
 ExampleMinMax.storyName = 'Минимальная и максимальная даты';

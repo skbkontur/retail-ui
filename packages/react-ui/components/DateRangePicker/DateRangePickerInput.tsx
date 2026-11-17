@@ -1,7 +1,7 @@
 import React, { forwardRef, useContext, useEffect, useImperativeHandle, useRef } from 'react';
 import type { Ref } from 'react';
 
-import { MIN_FULLDATE, MAX_FULLDATE } from '../../lib/date/constants.js';
+import { MAX_FULLDATE, MIN_FULLDATE } from '../../lib/date/constants.js';
 import { forwardRefAndName } from '../../lib/forwardRefAndName.js';
 import { useLocaleForControl } from '../../lib/locale/useLocaleForControl.js';
 import { isNonNullable } from '../../lib/utils.js';
@@ -24,10 +24,12 @@ type DateRangePickerInputWithoutType = Omit<DateRangePickerInputProps, 'type'>;
 
 const DateRangePickerInput = forwardRef((props: DateRangePickerInputProps, ref: Ref<DateInput | null>) => {
   const {
-    minDate,
-    maxDate,
     startValue,
     endValue,
+    startMinDate,
+    startMaxDate,
+    endMinDate,
+    endMaxDate,
     size,
     setStartValue,
     setStartOptional,
@@ -35,8 +37,10 @@ const DateRangePickerInput = forwardRef((props: DateRangePickerInputProps, ref: 
     setEndValue,
     setEndOptional,
     setEndDisabled,
-    setMinDate,
-    setMaxDate,
+    setStartMinDate,
+    setStartMaxDate,
+    setEndMinDate,
+    setEndMaxDate,
     setFocusInput,
     open,
     close,
@@ -66,11 +70,13 @@ const DateRangePickerInput = forwardRef((props: DateRangePickerInputProps, ref: 
     if (isStart) {
       setStartOptional(props.optional || false);
       setStartDisabled(props.disabled || false);
-      setMinDate(props.minDate || MIN_FULLDATE);
+      setStartMinDate(props.minDate || MIN_FULLDATE);
+      setStartMaxDate(props.maxDate || MAX_FULLDATE);
     } else if (isEnd) {
       setEndOptional(props.optional || false);
       setEndDisabled(props.disabled || false);
-      setMaxDate(props.maxDate || MAX_FULLDATE);
+      setEndMinDate(props.minDate || MIN_FULLDATE);
+      setEndMaxDate(props.maxDate || MAX_FULLDATE);
     }
   }, [props.optional, props.disabled, props.minDate, props.maxDate]);
 
@@ -93,8 +99,6 @@ const DateRangePickerInput = forwardRef((props: DateRangePickerInputProps, ref: 
   const commonProps: DateRangePickerInputProps = {
     withIcon: true,
     size,
-    minDate,
-    maxDate,
     ...props,
     onValueChange: (value) => {
       if (isStart) {
@@ -137,6 +141,8 @@ const DateRangePickerInput = forwardRef((props: DateRangePickerInputProps, ref: 
       return (
         <DateInput
           {...commonProps}
+          minDate={startMinDate}
+          maxDate={startMaxDate}
           value={props.value || ''}
           data-tid={props['data-tid'] || DateRangePickerDataTids.start}
           aria-label={props['aria-label'] || locale.startDateLabel}
@@ -147,6 +153,8 @@ const DateRangePickerInput = forwardRef((props: DateRangePickerInputProps, ref: 
       return (
         <DateInput
           {...commonProps}
+          minDate={endMinDate}
+          maxDate={endMaxDate}
           value={props.value || ''}
           data-tid={props['data-tid'] || DateRangePickerDataTids.end}
           aria-label={props['aria-label'] || locale.endDateLabel}

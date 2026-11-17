@@ -33,6 +33,9 @@ import { DateRangePickerEnd, DateRangePickerStart } from './DateRangePickerInput
 import type { DateRangePickerInputType } from './DateRangePickerInput.js';
 import { DateRangePickerSeparator } from './DateRangePickerSeparator.js';
 import { getDateRangePickerTheme, getMobileDateRangePickerTheme } from './DateRangePickerTheme.js';
+import { getCalendarScrollTarget } from './helpers/getCalendarScrollTarget.js';
+import { getEndMinDate } from './helpers/getEndMinDate.js';
+import { getStartMaxDate } from './helpers/getStartMaxDate.js';
 import { getStateForValue } from './helpers/getStateForValue.js';
 import { validateDateRangePicker } from './helpers/validateDateRangePicker.js';
 import { DateRangePickerLocaleHelper } from './locale/index.js';
@@ -53,6 +56,7 @@ export const DateRangePickerDataTids = {
 } as const;
 
 const DayDateAttribute = 'data-date-range-picker-day';
+const DisabledDayAttribute = 'data-date-range-picker-day-disabled';
 
 export interface DateRangePickerProps
   extends
@@ -114,13 +118,21 @@ export const DateRangePicker = Object.assign(
     const [endOptional, setEndOptional] = useState(false);
     const [endDisabled, setEndDisabled] = useState(false);
 
-    const [minDate, setMinDate] = useState('');
-    const [maxDate, setMaxDate] = useState('');
+    const [startMinDate, setStartMinDate] = useState<string>('');
+    const [startMaxDate, setStartMaxDate] = useState<string>('');
+    const [endMinDate, setEndMinDate] = useState<string>('');
+    const [endMaxDate, setEndMaxDate] = useState<string>('');
 
     const [hoveredDay, setHoveredDay] = useState<string | null>(null);
     const [showCalendar, setShowCalendar] = useState<boolean>(false);
     const [focusInput, setFocusInput] = useState<DateRangePickerInputType | null>(null);
 
+    const calendarEndMinDate = getEndMinDate(startMinDate, endMinDate);
+    const calendarStartMaxDate = getStartMaxDate(startMaxDate, endMaxDate);
+    const minDate = focusInput === 'end' ? calendarEndMinDate : startMinDate;
+    const maxDate = focusInput === 'end' ? endMaxDate : calendarStartMaxDate;
+    const calendarValue = focusInput === 'start' ? startValue : endValue;
+    const oppositeValue = focusInput === 'start' ? endValue : startValue;
     const dateRangePickerRef = useRef<HTMLDivElement>(null);
     const calendarRef = useRef<Calendar>(null);
     const startRef = useRef<DateInput>(null);
@@ -131,7 +143,14 @@ export const DateRangePicker = Object.assign(
     const mobileNativeEndRef = useRef<NativeDateInput>(null);
     const isCalendarOpen = !startDisabled && !endDisabled && showCalendar;
 
-    const updateDateRangeValues = (value = '') => {
+    const isEndSelectionOutsideStartRange = (date: string) =>
+      focusInput === 'end' && Boolean(startValue && isLess(date, startValue) && isGreater(date, calendarStartMaxDate));
+
+    const updateDateRangeValues = (value: string) => {
+      if (isEndSelectionOutsideStartRange(value)) {
+        return;
+      }
+
       const currentValues = {
         currentStart: startValue,
         currentEnd: endValue,
@@ -193,6 +212,19 @@ export const DateRangePicker = Object.assign(
       [],
     );
 
+    // Автопрокрутка календаря до доступного месяца при переходе к пустому полю.
+    const canAutoScroll = isCalendarOpen && focusInput !== null && !calendarValue;
+    const scrollTarget =
+      canAutoScroll && oppositeValue ? getCalendarScrollTarget(oppositeValue, minDate, maxDate) : undefined;
+    const scrollMonth = scrollTarget?.month;
+    const scrollYear = scrollTarget?.year;
+
+    useLayoutEffect(() => {
+      if (scrollMonth && scrollYear) {
+        calendarRef.current?.scrollToMonth(scrollMonth, scrollYear);
+      }
+    }, [scrollMonth, scrollYear]);
+
     useLayoutEffect(() => {
       if (!focusInput) {
         return;
@@ -237,8 +269,10 @@ export const DateRangePicker = Object.assign(
       endValue,
       endOptional,
       endDisabled,
-      minDate,
-      maxDate,
+      startMinDate,
+      startMaxDate: calendarStartMaxDate,
+      endMinDate: calendarEndMinDate,
+      endMaxDate,
       size: props.size,
       setStartValue,
       setStartOptional,
@@ -246,8 +280,10 @@ export const DateRangePicker = Object.assign(
       setEndValue,
       setEndOptional,
       setEndDisabled,
-      setMinDate,
-      setMaxDate,
+      setStartMinDate,
+      setStartMaxDate,
+      setEndMinDate,
+      setEndMaxDate,
       setFocusInput,
       open,
       close,
@@ -271,7 +307,7 @@ export const DateRangePicker = Object.assign(
         }}
       >
         <Calendar
-          value={focusInput === 'start' ? startValue : endValue}
+          value={calendarValue}
           minDate={minDate}
           maxDate={maxDate}
           renderDay={(dayProps) => renderCalendarRange(dayProps, theme, props.renderDay)}
@@ -292,6 +328,8 @@ export const DateRangePicker = Object.assign(
             <DateInput
               withIcon
               value={startValue}
+              minDate={startMinDate}
+              maxDate={calendarStartMaxDate}
               width="auto"
               size="medium"
               className={cx({ [styles.inputVisuallyFocus(theme)]: focusInput === 'start' })}
@@ -305,6 +343,8 @@ export const DateRangePicker = Object.assign(
             <DateInput
               withIcon
               value={endValue}
+              minDate={calendarEndMinDate}
+              maxDate={endMaxDate}
               width="auto"
               size="medium"
               className={cx({ [styles.inputVisuallyFocus(theme)]: focusInput === 'end' })}
@@ -399,6 +439,7 @@ export const DateRangePicker = Object.assign(
               icon={<ArrowAUpIcon16Light />}
               aria-label={locale.todayAriaLabel}
               data-tid={DateRangePickerDataTids.todayButton}
+              disabled={!isBetween(today, minDate, maxDate) || isEndSelectionOutsideStartRange(today)}
               onClick={() => updateDateRangeValues(today)}
             >
               {!hasOptionalButtons && locale.today}
@@ -412,16 +453,16 @@ export const DateRangePicker = Object.assign(
       <>
         <NativeDateInput
           value={startValue}
-          minDate={minDate}
-          maxDate={maxDate}
+          minDate={startMinDate}
+          maxDate={calendarStartMaxDate}
           onValueChange={setStartValue}
           disabled={startDisabled}
           ref={mobileNativeStartRef}
         />
         <NativeDateInput
           value={endValue}
-          minDate={minDate}
-          maxDate={maxDate}
+          minDate={calendarEndMinDate}
+          maxDate={endMaxDate}
           onValueChange={setEndValue}
           disabled={endDisabled}
           ref={mobileNativeEndRef}
@@ -471,12 +512,12 @@ export const DateRangePicker = Object.assign(
       }
 
       const hoveredElement = e.target as HTMLElement;
-      if (!hoveredElement.hasAttribute(DayDateAttribute) && hoveredDay === null) {
-        return;
+      const nextHoveredDay = hoveredElement.closest(`[${DisabledDayAttribute}]`)
+        ? null
+        : hoveredElement.getAttribute(DayDateAttribute);
+      if (nextHoveredDay !== hoveredDay) {
+        setHoveredDay(nextHoveredDay);
       }
-
-      const date = hoveredElement.getAttribute(DayDateAttribute);
-      setHoveredDay(date);
     }
 
     function renderCalendarRange(
@@ -485,6 +526,7 @@ export const DateRangePicker = Object.assign(
       renderDayFn: ((props: CalendarDayProps) => React.ReactElement<unknown>) | undefined,
     ) {
       const day = props.date;
+      const isDisabled = props.isDisabled || isEndSelectionOutsideStartRange(day);
 
       const isDayFirst = startValue === day;
       const isDayLast = endValue === day;
@@ -535,7 +577,8 @@ export const DateRangePicker = Object.assign(
 
       const renderDayProps = {
         ...props,
-        [DayDateAttribute]: props.date,
+        isDisabled,
+        [DayDateAttribute]: day,
       };
 
       let dataTid = null;
@@ -558,11 +601,12 @@ export const DateRangePicker = Object.assign(
             `,
             {
               [styles.rangeCalendarDayEnd(t)]: isDayFirst || isDayLast,
-              [styles.rangeCalendarDayHoverInPeriod(t)]: isDayInPeriod,
+              [styles.rangeCalendarDayHoverInPeriod(t)]: isDayInPeriod && !isDisabled,
               [styles.rangeCalendarDayInHoveredPeriod(t)]: isDayInHoveredPeriod,
             },
           )}
           data-tid={dataTid}
+          {...{ [DisabledDayAttribute]: isDisabled || undefined }}
         >
           {renderDayFn ? renderDayFn(renderDayProps) : <CalendarDay {...renderDayProps} />}
         </div>

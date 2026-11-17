@@ -12,8 +12,10 @@ export interface DateRangePickerContextProps {
   endValue?: string;
   endOptional?: boolean;
   endDisabled?: boolean;
-  minDate?: string;
-  maxDate?: string;
+  startMinDate?: string;
+  startMaxDate?: string;
+  endMinDate?: string;
+  endMaxDate?: string;
   size?: SizeProp;
   setStartValue: (value: string) => void;
   setStartOptional: (value: boolean) => void;
@@ -21,8 +23,10 @@ export interface DateRangePickerContextProps {
   setEndValue: (value: string) => void;
   setEndOptional: (value: boolean) => void;
   setEndDisabled: (value: boolean) => void;
-  setMinDate: (value: string) => void;
-  setMaxDate: (value: string) => void;
+  setStartMinDate: (value: string) => void;
+  setStartMaxDate: (value: string) => void;
+  setEndMinDate: (value: string) => void;
+  setEndMaxDate: (value: string) => void;
   setFocusInput: (value: DateRangePickerInputType | null) => void;
   open: (type: DateRangePickerInputType) => void;
   close: () => void;

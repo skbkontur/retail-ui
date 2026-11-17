@@ -110,7 +110,7 @@ export interface DatePickerProps
   onMouseOver?: (e: React.MouseEvent<any>) => void;
 
   /** Позволяет использовать на мобильных устройствах нативный календарь для выбора дат.
-   * На iOS нативный календарь не умеет работать с minDate и maxDate. */
+   * На iOS нативный календарь не умеет работать с minDate и maxDate. */
   useMobileNativeDatePicker?: boolean;
 }
 
