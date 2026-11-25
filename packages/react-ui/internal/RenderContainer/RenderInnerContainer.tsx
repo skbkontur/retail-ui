@@ -6,6 +6,7 @@ import { PORTAL_INLET_ATTR } from './RenderContainer.js';
 import type { PortalProps, RenderContainerProps } from './RenderContainerTypes.js';
 
 const KONTUR_COLORS_ATTRIBUTES = ['data-k-brand', 'data-k-accent', 'data-k-theme'];
+const KONTUR_COLORS_SELECTOR = KONTUR_COLORS_ATTRIBUTES.map((attribute) => `[${attribute}]`).join(',');
 
 interface RenderInnerContainerProps extends RenderContainerProps {
   domContainer: Nullable<HTMLElement>;
@@ -47,26 +48,56 @@ export class RenderInnerContainer extends React.Component<RenderInnerContainerPr
   public static displayName = 'RenderInnerContainer';
 
   private kColorsCheckerRef = React.createRef<HTMLSpanElement>();
+  private colorsSource: Nullable<Element> = null;
+  private colorsObserver: Nullable<MutationObserver> = null;
 
   public componentDidMount() {
-    this.applyKonturColorsAttributes();
+    this.syncKonturColorsAttributes();
   }
 
   public componentDidUpdate() {
-    this.applyKonturColorsAttributes();
+    this.syncKonturColorsAttributes();
   }
 
-  private applyKonturColorsAttributes() {
+  public componentWillUnmount() {
+    this.observeColorsSource(null);
+  }
+
+  private syncKonturColorsAttributes = () => {
     const { domContainer } = this.props;
-    const source = this.kColorsCheckerRef.current?.closest<HTMLElement>(
-      KONTUR_COLORS_ATTRIBUTES.map((x) => `[${x}]`).join(','),
-    );
+    const ancestor = this.kColorsCheckerRef.current?.closest(KONTUR_COLORS_SELECTOR);
+
+    // A shared ancestor already supplies its CSS variables to the portal through inheritance.
+    const source = domContainer && ancestor && !ancestor.contains(domContainer) ? ancestor : null;
+    this.observeColorsSource(source);
+
+    if (!domContainer) {
+      return;
+    }
 
     for (const attribute of KONTUR_COLORS_ATTRIBUTES) {
       const value = source?.getAttribute(attribute);
       if (value) {
-        domContainer?.setAttribute(attribute, value);
+        domContainer.setAttribute(attribute, value);
+      } else {
+        domContainer.removeAttribute(attribute);
       }
+    }
+  };
+
+  private observeColorsSource(source: Nullable<Element>) {
+    if (this.colorsSource === source) {
+      return;
+    }
+
+    this.colorsObserver?.disconnect();
+    this.colorsObserver = null;
+    this.colorsSource = source;
+
+    const Observer = source?.ownerDocument.defaultView?.MutationObserver;
+    if (source && Observer) {
+      this.colorsObserver = new Observer(this.syncKonturColorsAttributes);
+      this.colorsObserver.observe(source, { attributeFilter: KONTUR_COLORS_ATTRIBUTES });
     }
   }
 
