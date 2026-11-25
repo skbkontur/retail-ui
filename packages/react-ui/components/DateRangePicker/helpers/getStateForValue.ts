@@ -6,7 +6,7 @@ interface DateRangeState {
   start: string;
   end: string;
   focus: DateRangePickerInputType | null;
-  isOpen: true;
+  isOpen: boolean;
 }
 
 const defaultContextOptions = {
@@ -14,14 +14,19 @@ const defaultContextOptions = {
   currentEnd: '',
   minDate: MIN_FULLDATE,
   maxDate: MAX_FULLDATE,
+  startDisabled: false,
+  endDisabled: false,
 };
 
 export function getStateForValue(
   currentFocus: DateRangePickerInputType | null,
   value = '',
-  contextOptions = {},
+  contextOptions: Partial<typeof defaultContextOptions> = {},
 ): DateRangeState {
-  const { currentStart, currentEnd, minDate, maxDate } = { ...defaultContextOptions, ...contextOptions };
+  const { currentStart, currentEnd, minDate, maxDate, startDisabled, endDisabled } = {
+    ...defaultContextOptions,
+    ...contextOptions,
+  };
 
   let start = currentStart;
   let end = currentEnd;
@@ -34,6 +39,15 @@ export function getStateForValue(
       end,
       focus,
       isOpen,
+    };
+  }
+
+  if ((currentFocus === 'start' && endDisabled) || (currentFocus === 'end' && startDisabled)) {
+    return {
+      start: currentFocus === 'start' ? value : currentStart,
+      end: currentFocus === 'end' ? value : currentEnd,
+      focus: null,
+      isOpen: false,
     };
   }
 

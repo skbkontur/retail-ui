@@ -219,6 +219,11 @@ export class Calendar extends React.Component<CalendarProps, CalendarState> {
     const minDate = this.getDateInNativeFormat(this.getProps().minDate);
     const maxDate = this.getDateInNativeFormat(this.getProps().maxDate);
 
+    // When minDate is after maxDate, recursive scrolling can alternate between the two bounds.
+    if (minDate && maxDate && isGreater(minDate, maxDate)) {
+      return;
+    }
+
     if (minDate && isGreater(minDate, create(32, monthNative, year))) {
       const minMonth = CalendarUtils.getMonthInHumanFormat(minDate.month);
       this.scrollToMonth(minMonth, minDate.year);

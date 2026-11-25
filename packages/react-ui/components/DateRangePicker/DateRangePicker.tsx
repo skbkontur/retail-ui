@@ -1,4 +1,4 @@
-import React, { type AriaAttributes, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import React, { type AriaAttributes, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 
 import type { CommonProps } from '../../internal/CommonWrapper/index.js';
 import { CommonWrapper } from '../../internal/CommonWrapper/index.js';
@@ -127,8 +127,19 @@ export const DateRangePicker = Object.assign(
     const [showCalendar, setShowCalendar] = useState<boolean>(false);
     const [focusInput, setFocusInput] = useState<DateRangePickerInputType | null>(null);
 
-    const calendarEndMinDate = getEndMinDate(startMinDate, endMinDate);
-    const calendarStartMaxDate = getStartMaxDate(startMaxDate, endMaxDate);
+    // If Start is disabled and contains a valid date, End must be on or after that date.
+    // If End is disabled and contains a valid date, Start must be on or before that date.
+    const fixedStartDate =
+      startDisabled && startValue && new InternalDate().parseValue(startValue).toNativeFormat() ? startValue : '';
+    const fixedEndDate =
+      endDisabled && endValue && new InternalDate().parseValue(endValue).toNativeFormat() ? endValue : '';
+
+    const endMinDateFromLimits = getEndMinDate(startMinDate, endMinDate);
+    const startMaxDateFromLimits = getStartMaxDate(startMaxDate, endMaxDate);
+    const calendarEndMinDate =
+      fixedStartDate && isGreater(fixedStartDate, endMinDateFromLimits) ? fixedStartDate : endMinDateFromLimits;
+    const calendarStartMaxDate =
+      fixedEndDate && isLess(fixedEndDate, startMaxDateFromLimits) ? fixedEndDate : startMaxDateFromLimits;
     const minDate = focusInput === 'end' ? calendarEndMinDate : startMinDate;
     const maxDate = focusInput === 'end' ? endMaxDate : calendarStartMaxDate;
     const calendarValue = focusInput === 'start' ? startValue : endValue;
@@ -141,10 +152,13 @@ export const DateRangePicker = Object.assign(
     const mobileEndRef = useRef<DateInput>(null);
     const mobileNativeStartRef = useRef<NativeDateInput>(null);
     const mobileNativeEndRef = useRef<NativeDateInput>(null);
-    const isCalendarOpen = !startDisabled && !endDisabled && showCalendar;
+    const isFocusedInputDisabled = (focusInput === 'start' && startDisabled) || (focusInput === 'end' && endDisabled);
+    const isCalendarOpen = showCalendar && !isFocusedInputDisabled;
 
     const isEndSelectionOutsideStartRange = (date: string) =>
-      focusInput === 'end' && Boolean(startValue && isLess(date, startValue) && isGreater(date, calendarStartMaxDate));
+      focusInput === 'end' &&
+      !startDisabled &&
+      Boolean(startValue && isLess(date, startValue) && isGreater(date, calendarStartMaxDate));
 
     const updateDateRangeValues = (value: string) => {
       if (isEndSelectionOutsideStartRange(value)) {
@@ -156,6 +170,8 @@ export const DateRangePicker = Object.assign(
         currentEnd: endValue,
         minDate,
         maxDate,
+        startDisabled,
+        endDisabled,
       };
       const updatedState = getStateForValue(focusInput, value, currentValues);
 
@@ -168,6 +184,9 @@ export const DateRangePicker = Object.assign(
 
       if (!updatedState.isOpen) {
         close();
+        if (updatedState.focus === null) {
+          setFocusInput(null);
+        }
       }
     };
 
@@ -176,10 +195,10 @@ export const DateRangePicker = Object.assign(
       setShowCalendar(true);
     };
 
-    const close = () => {
+    const close = useCallback(() => {
       setShowCalendar(false);
       setHoveredDay(null);
-    };
+    }, []);
 
     const focus = (inputType: DateRangePickerInputType = 'start') => {
       setFocusInput(inputType);
@@ -189,7 +208,12 @@ export const DateRangePicker = Object.assign(
       switch (type) {
         case 'start':
           setStartValue('');
-          focus('end');
+          if (endDisabled) {
+            close();
+            setFocusInput(null);
+          } else {
+            focus('end');
+          }
           break;
 
         case 'end':
@@ -230,6 +254,12 @@ export const DateRangePicker = Object.assign(
         return;
       }
 
+      if (isFocusedInputDisabled) {
+        close();
+        setFocusInput(null);
+        return;
+      }
+
       // fix DateInput flushSync warning in React 18
       const timeoutId = setTimeout(() => {
         const isStart = focusInput === 'start';
@@ -260,7 +290,7 @@ export const DateRangePicker = Object.assign(
       });
 
       return () => clearTimeout(timeoutId);
-    }, [focusInput, isMobile, props.useMobileNativeDatePicker]);
+    }, [close, focusInput, isFocusedInputDisabled, isMobile, props.useMobileNativeDatePicker]);
 
     const dateRangePickerContextProps: DateRangePickerContextProps = {
       startValue,

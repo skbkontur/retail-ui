@@ -61,7 +61,121 @@ describe('DateRangePicker', () => {
     }
   });
 
-  it('applies field limits when switching inputs and removes them when props are cleared', async () => {
+  it.each([
+    { disabled: 'start', fixedValue: '15.06.2025', selected: '18.06.2025', unavailable: '14.06.2025' },
+    { disabled: 'end', fixedValue: '15.06.2025', selected: '12.06.2025', unavailable: '16.06.2025' },
+    { disabled: 'start', fixedValue: '15.06.2025', selected: '15.06.2025', unavailable: '14.06.2025' },
+    { disabled: 'end', fixedValue: '15.06.2025', selected: '15.06.2025', unavailable: '16.06.2025' },
+    { disabled: 'start', fixedValue: '', selected: '18.06.2025', unavailable: null },
+    { disabled: 'end', fixedValue: '', selected: '12.06.2025', unavailable: null },
+  ])(
+    'selects $selected and keeps input focus when $disabled is disabled ($fixedValue)',
+    async ({ disabled, fixedValue, selected, unavailable }) => {
+      const onStartValueChange = vi.fn();
+      const onEndValueChange = vi.fn();
+      render(
+        <DateRangePicker renderDay={(props) => <CalendarDay {...props} data-tid={`day-${props.date}`} />}>
+          <DateRangePicker.Start
+            disabled={disabled === 'start'}
+            value={disabled === 'start' ? fixedValue : '10.06.2025'}
+            minDate="05.06.2025"
+            maxDate="25.06.2025"
+            onValueChange={onStartValueChange}
+          />
+          <DateRangePicker.End
+            disabled={disabled === 'end'}
+            value={disabled === 'end' ? fixedValue : '20.06.2025'}
+            minDate="05.06.2025"
+            maxDate="25.06.2025"
+            onValueChange={onEndValueChange}
+          />
+        </DateRangePicker>,
+      );
+
+      const input = screen.getByTestId(
+        disabled === 'start' ? DateRangePickerDataTids.end : DateRangePickerDataTids.start,
+      );
+      await userEvent.click(input);
+      expect(input).toHaveFocus();
+      expect(screen.getByTestId('day-04.06.2025')).toBeDisabled();
+      expect(screen.getByTestId('day-26.06.2025')).toBeDisabled();
+      if (unavailable) {
+        expect(screen.getByTestId(`day-${unavailable}`)).toBeDisabled();
+      }
+      const day = screen.getByTestId(`day-${selected}`);
+      expect(day).toBeEnabled();
+      await userEvent.click(day);
+
+      expect(disabled === 'start' ? onEndValueChange : onStartValueChange).toHaveBeenCalledWith(selected);
+      expect(disabled === 'start' ? onStartValueChange : onEndValueChange).not.toHaveBeenCalled();
+      expect(screen.queryByTestId(DateRangePickerDataTids.popup)).not.toBeInTheDocument();
+      expect(input).toHaveFocus();
+
+      await userEvent.click(input);
+      expect(screen.getByTestId(DateRangePickerDataTids.popup)).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    { disabled: 'start', selected: '06.06.2025', unavailable: '04.06.2025' },
+    { disabled: 'end', selected: '02.07.2025', unavailable: '11.07.2025' },
+  ])(
+    'uses the configured limits when the disabled $disabled date is invalid',
+    async ({ disabled, selected, unavailable }) => {
+      const onValueChange = vi.fn();
+      render(
+        <DateRangePicker renderDay={(props) => <CalendarDay {...props} data-tid={`day-${props.date}`} />}>
+          <DateRangePicker.Start
+            disabled={disabled === 'start'}
+            value={disabled === 'start' ? '31.06.2025' : '10.06.2025'}
+            maxDate={disabled === 'start' ? '05.06.2025' : '10.07.2025'}
+            onValueChange={disabled === 'end' ? onValueChange : undefined}
+          />
+          <DateRangePicker.End
+            disabled={disabled === 'end'}
+            value={disabled === 'end' ? '31.06.2025' : '10.06.2025'}
+            minDate="05.06.2025"
+            onValueChange={disabled === 'start' ? onValueChange : undefined}
+          />
+        </DateRangePicker>,
+      );
+
+      await userEvent.click(
+        screen.getByTestId(disabled === 'start' ? DateRangePickerDataTids.end : DateRangePickerDataTids.start),
+      );
+      const day = screen.getByTestId(`day-${selected}`);
+      expect(day).toBeEnabled();
+      expect(screen.getByTestId(`day-${unavailable}`)).toBeDisabled();
+      await userEvent.click(day);
+
+      expect(onValueChange).toHaveBeenCalledWith(selected);
+      expect(screen.queryByTestId(DateRangePickerDataTids.popup)).not.toBeInTheDocument();
+    },
+  );
+
+  it('clears the optional start and closes the calendar when the end is disabled', async () => {
+    const onStartValueChange = vi.fn();
+    const renderPicker = (endDisabled: boolean) => (
+      <DateRangePicker>
+        <DateRangePicker.Start value="10.06.2025" onValueChange={onStartValueChange} optional />
+        <DateRangePicker.End value="20.06.2025" disabled={endDisabled} />
+      </DateRangePicker>
+    );
+    const { rerender } = render(renderPicker(true));
+    const startInput = screen.getByTestId(DateRangePickerDataTids.start);
+
+    await userEvent.click(startInput);
+    await userEvent.click(screen.getByRole('button', { name: DateRangePickerLocaleHelper.get().startDateEmpty }));
+
+    expect(onStartValueChange).toHaveBeenCalledWith('');
+    expect(startInput).toHaveFocus();
+    expect(screen.queryByTestId(DateRangePickerDataTids.popup)).not.toBeInTheDocument();
+
+    rerender(renderPicker(false));
+    expect(screen.queryByTestId(DateRangePickerDataTids.popup)).not.toBeInTheDocument();
+  });
+
+  it('uses independent date limits when switching inputs and updating props', async () => {
     const renderPicker = (withLimits = true) => (
       <DateRangePicker renderDay={(props) => <CalendarDay {...props} data-tid={`day-${props.date}`} />}>
         <DateRangePicker.Start
@@ -540,45 +654,33 @@ describe('DateRangePicker', () => {
     expect(screen.queryByTestId(CalendarDataTids.root)).not.toBeInTheDocument();
   });
 
-  it('closes when start-input become disabled', async () => {
-    const { rerender } = render(
-      <DateRangePicker>
-        <DateRangePicker.Start />
-        <DateRangePicker.End />
-      </DateRangePicker>,
-    );
-    await userEvent.click(screen.getByTestId(DateRangePickerDataTids.start));
-    expect(screen.getByTestId(CalendarDataTids.root)).toBeInTheDocument();
+  it.each(['start', 'end'] as const)(
+    'stays closed after disabling and re-enabling the active %s input',
+    async (field) => {
+      const renderPicker = (activeDisabled: boolean, otherDisabled = false) => (
+        <DateRangePicker>
+          <DateRangePicker.Start disabled={field === 'start' ? activeDisabled : otherDisabled} />
+          <DateRangePicker.End disabled={field === 'end' ? activeDisabled : otherDisabled} />
+        </DateRangePicker>
+      );
+      const { rerender } = render(renderPicker(false));
+      const input = screen.getByTestId(DateRangePickerDataTids[field]);
+      await userEvent.click(input);
+      expect(screen.getByTestId(DateRangePickerDataTids.popup)).toBeInTheDocument();
 
-    rerender(
-      <DateRangePicker>
-        <DateRangePicker.Start disabled />
-        <DateRangePicker.End />
-      </DateRangePicker>,
-    );
-    expect(screen.queryByTestId(CalendarDataTids.root)).not.toBeInTheDocument();
-  });
+      rerender(renderPicker(true));
+      expect(screen.queryByTestId(DateRangePickerDataTids.popup)).not.toBeInTheDocument();
 
-  it('closes when end-input become disabled', async () => {
-    const { rerender } = render(
-      <DateRangePicker>
-        <DateRangePicker.Start />
-        <DateRangePicker.End />
-      </DateRangePicker>,
-    );
+      rerender(renderPicker(false));
+      expect(screen.queryByTestId(DateRangePickerDataTids.popup)).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByTestId(DateRangePickerDataTids.end));
-    expect(screen.getByTestId(CalendarDataTids.root)).toBeInTheDocument();
+      await userEvent.click(input);
+      expect(screen.getByTestId(DateRangePickerDataTids.popup)).toBeInTheDocument();
 
-    rerender(
-      <DateRangePicker>
-        <DateRangePicker.Start />
-        <DateRangePicker.End disabled />
-      </DateRangePicker>,
-    );
-
-    expect(screen.queryByTestId(CalendarDataTids.root)).not.toBeInTheDocument();
-  });
+      rerender(renderPicker(false, true));
+      expect(screen.getByTestId(DateRangePickerDataTids.popup)).toBeInTheDocument();
+    },
+  );
 
   it('open when autoFocus enabled', () => {
     render(

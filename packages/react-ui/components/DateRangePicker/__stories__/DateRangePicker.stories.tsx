@@ -398,6 +398,62 @@ export const Disabled: StoryFn = () => {
 };
 Disabled.parameters = {};
 
+export const DisabledEmptyStart: StoryFn = () => {
+  const [valueStart, setValueStart] = React.useState('');
+  const [valueEnd, setValueEnd] = React.useState('');
+
+  return (
+    <DateRangePicker>
+      <DateRangePicker.Start value={valueStart} onValueChange={setValueStart} disabled />
+      <DateRangePicker.Separator />
+      <DateRangePicker.End value={valueEnd} onValueChange={setValueEnd} />
+    </DateRangePicker>
+  );
+};
+DisabledEmptyStart.parameters = { creevey: { skip: true }, customSpacing: 'bottom' };
+
+export const DisabledEmptyEnd: StoryFn = () => {
+  const [valueStart, setValueStart] = React.useState('');
+  const [valueEnd, setValueEnd] = React.useState('');
+
+  return (
+    <DateRangePicker>
+      <DateRangePicker.Start value={valueStart} onValueChange={setValueStart} />
+      <DateRangePicker.Separator />
+      <DateRangePicker.End value={valueEnd} onValueChange={setValueEnd} disabled />
+    </DateRangePicker>
+  );
+};
+DisabledEmptyEnd.parameters = { creevey: { skip: true }, customSpacing: 'bottom' };
+
+export const DisabledStart: StoryFn = () => {
+  const [valueStart, setValueStart] = React.useState(getRelativeDate(-10));
+  const [valueEnd, setValueEnd] = React.useState('');
+
+  return (
+    <DateRangePicker>
+      <DateRangePicker.Start value={valueStart} onValueChange={setValueStart} disabled />
+      <DateRangePicker.Separator />
+      <DateRangePicker.End value={valueEnd} onValueChange={setValueEnd} />
+    </DateRangePicker>
+  );
+};
+DisabledStart.parameters = { creevey: { skip: true }, customSpacing: 'bottom' };
+
+export const DisabledEnd: StoryFn = () => {
+  const [valueStart, setValueStart] = React.useState('');
+  const [valueEnd, setValueEnd] = React.useState(getRelativeDate(+10));
+
+  return (
+    <DateRangePicker>
+      <DateRangePicker.Start value={valueStart} onValueChange={setValueStart} />
+      <DateRangePicker.Separator />
+      <DateRangePicker.End value={valueEnd} onValueChange={setValueEnd} disabled />
+    </DateRangePicker>
+  );
+};
+DisabledEnd.parameters = { creevey: { skip: true }, customSpacing: 'bottom' };
+
 export const TodayButton: StoryFn = () => {
   const [valueStart, setValueStart] = React.useState('');
   const [valueEnd, setValueEnd] = React.useState('');

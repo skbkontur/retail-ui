@@ -159,6 +159,22 @@ describe('Calendar', () => {
     await waitFor(() => expect(onMonthChange).toHaveReturnedWith({ month, year }), { timeout: 5000 });
   });
 
+  it('does not retry scrolling to a boundary when minDate is after maxDate', async () => {
+    const ref = React.createRef<Calendar>();
+    render(<Calendar ref={ref} value="15.08.2025" minDate="15.08.2025" maxDate="15.06.2025" />);
+
+    const calendar = ref.current!;
+    const originalScrollToMonth = calendar.scrollToMonth;
+    const scrollToMonth = vi
+      .spyOn(calendar, 'scrollToMonth')
+      .mockImplementationOnce(originalScrollToMonth)
+      .mockResolvedValue(undefined);
+
+    await act(async () => calendar.scrollToMonth(6, 2025));
+
+    expect(scrollToMonth).toHaveBeenCalledTimes(1);
+  });
+
   it('should have correct firstInYear and lastInYear months', async () => {
     const firstInYearMonths = new Set<number>();
     const lastInYearMonths = new Set<number>();
