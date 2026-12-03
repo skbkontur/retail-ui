@@ -6,6 +6,10 @@ export interface ScrollSizeParams {
   scrollActive: boolean;
   scrollSize: number;
   scrollPos: number;
+  /** Scroll offset in pixels, as opposed to `scrollPos` in percentages. */
+  scrollOffset: number;
+  /** How far the content can be scrolled, in pixels. Changes only when the layout changes. */
+  scrollExtent: number;
 }
 
 export const getScrollSizeParams = (inner: HTMLElement, axis: 'x' | 'y'): ScrollSizeParams => {
@@ -33,6 +37,8 @@ export const getScrollSizeParams = (inner: HTMLElement, axis: 'x' | 'y'): Scroll
     scrollActive,
     scrollSize,
     scrollPos,
+    scrollOffset,
+    scrollExtent: contentSize - containerSize,
   };
 };
 

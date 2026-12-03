@@ -34,8 +34,14 @@ export interface ScrollBarProps {
   /** Задает HTML-атрибут class. */
   className?: string;
 
-  /** Задает функцию, которая вызывается при скролле. */
-  onScroll?: (axis: ScrollAxis, state: ScrollBarScrollState, prevState: ScrollBarScrollState) => void;
+  /** Задает функцию, которая вызывается при скролле.
+   * `isUserScroll` — offset сдвинулся при неизменной длине прокрутки. */
+  onScroll?: (
+    axis: ScrollAxis,
+    state: ScrollBarScrollState,
+    prevState: ScrollBarScrollState,
+    isUserScroll: boolean,
+  ) => void;
 
   /** Отступ от края экрана. */
   offset: ScrollContainerProps['offsetY'] | ScrollContainerProps['offsetX'];
@@ -50,6 +56,9 @@ export interface ScrollBarProps {
 @withRenderEnvironment
 export class ScrollBar extends React.Component<ScrollBarProps, ScrollBarState> {
   private inner: Nullable<HTMLElement>;
+  // Scroll offset and scrollable extent seen by the previous reflow; `null` means no baseline yet.
+  private lastScrollOffset: number | null = null;
+  private lastScrollExtent = 0;
   private containerRef = React.createRef<HTMLDivElement>();
   private globalObject!: GlobalObject;
   private emotion!: Emotion;
@@ -124,7 +133,16 @@ export class ScrollBar extends React.Component<ScrollBarProps, ScrollBarState> {
     const props = this.props;
     const state = this.state;
 
-    const { scrollSize, scrollPos, scrollActive } = getScrollSizeParams(this.inner, props.axis);
+    const { scrollSize, scrollPos, scrollActive, scrollOffset, scrollExtent } = getScrollSizeParams(
+      this.inner,
+      props.axis,
+    );
+
+    // Update the baseline before the early returns, so it never goes stale on an inactive scrollbar.
+    const prevScrollOffset = this.lastScrollOffset;
+    const prevScrollExtent = this.lastScrollExtent;
+    this.lastScrollOffset = scrollOffset;
+    this.lastScrollExtent = scrollExtent;
 
     if (!scrollActive && !state.active) {
       return;
@@ -134,7 +152,11 @@ export class ScrollBar extends React.Component<ScrollBarProps, ScrollBarState> {
       const scrollState = this.getImmediateScrollState();
 
       if (state.pos !== scrollPos) {
-        this.props.onScroll?.(props.axis, scrollState, state.scrollState);
+        // Resizing and shrink-clamping move `pos` too; only an offset change on a stable extent is a scroll.
+        const isUserScroll =
+          prevScrollOffset !== null && prevScrollOffset !== scrollOffset && prevScrollExtent === scrollExtent;
+
+        this.props.onScroll?.(props.axis, scrollState, state.scrollState, isUserScroll);
       }
 
       this.setState({

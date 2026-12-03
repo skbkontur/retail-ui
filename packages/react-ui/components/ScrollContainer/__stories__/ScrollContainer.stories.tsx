@@ -187,6 +187,52 @@ export const WithDynamicContent: Story = () => {
   );
 };
 
+/**
+ * Контент растёт мимо React — так же, как при догрузке картинок или шрифтов.
+ * Обработчики кнопок только мутируют DOM и ничего не пишут в стейт, поэтому
+ * `componentDidUpdate` полосы не срабатывает и её пересчёт может прийти только от наблюдателей.
+ */
+export const WithAsyncContentGrowth: Story = () => {
+  const growInPlace = () => {
+    const growable = window.document.querySelector('[data-tid~="growable"]');
+    if (growable instanceof HTMLElement) {
+      growable.style.height = '600px';
+    }
+  };
+
+  const appendNode = () => {
+    const inner = window.document.querySelector('[data-tid~="ScrollContainer__inner"]');
+    if (!inner) {
+      return;
+    }
+    const appended = window.document.createElement('div');
+    appended.style.height = '600px';
+    inner.appendChild(appended);
+  };
+
+  return (
+    <Gapped verticalAlign="top">
+      <div id="test-container" style={{ padding: 10 }}>
+        <div style={wrapperStyle}>
+          <ScrollContainer disableAnimations>
+            <div data-tid="growable" style={{ height: 100 }}>
+              content
+            </div>
+          </ScrollContainer>
+        </div>
+      </div>
+      <button data-tid="grow-in-place" onClick={growInPlace}>
+        Grow in place
+      </button>
+      <button data-tid="append-node" onClick={appendNode}>
+        Append node
+      </button>
+    </Gapped>
+  );
+};
+
+WithAsyncContentGrowth.storyName = 'with async content growth';
+
 export const WithOnlyCustomHorizontalScroll: Story = () => {
   const [state, setState] = React.useState<ScrollContainerScrollStateX>('left');
   const [items, setItems] = React.useState(4);

@@ -14,6 +14,7 @@ import * as LayoutEvents from '../../lib/LayoutEvents.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
 import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode/index.js';
 import { rootNode } from '../../lib/rootNode/index.js';
+import { isElement } from '../../lib/utils.js';
 import type { Nullable } from '../../typings/utility-types.js';
 import type { ScrollAxis, ScrollBarScrollState } from './ScrollBar.js';
 import { ScrollBar } from './ScrollBar.js';
@@ -51,10 +52,12 @@ export interface ScrollContainerProps extends CommonProps {
    * @default 'auto' */
   scrollBehaviour?: ScrollBehaviour;
 
-  /** Событие скролла по горизонтали. */
+  /** Вызывается, когда меняется состояние скролла по горизонтали ('left', 'scroll', 'right').
+   * Это бывает и при прокрутке, и при изменении размеров контента. */
   onScrollStateChangeX?: (scrollState: ScrollContainerScrollStateX) => void;
 
-  /** Событие скролла по вертикали. */
+  /** Вызывается, когда меняется состояние скролла по вертикали ('top', 'scroll', 'bottom').
+   * Это бывает и при прокрутке, и при изменении размеров контента. */
   onScrollStateChangeY?: (scrollState: ScrollContainerScrollStateY) => void;
 
   /** Событие скролла. */
@@ -127,6 +130,9 @@ export class ScrollContainer extends React.Component<ScrollContainerProps, Scrol
   private styles!: ReturnType<typeof getStyles>;
   private scrollX: Nullable<ScrollBar>;
   private scrollY: Nullable<ScrollBar>;
+  private contentResizeObserver: Nullable<ResizeObserver>;
+  private childListObserver: Nullable<MutationObserver>;
+  private reflowFrameId: number | null = null;
   public getRootNode!: TGetRootNode;
   private setRootNode!: TSetRootNode;
   private initialIsScrollBarVisible = this.getProps().showScrollBar === 'always';
@@ -139,6 +145,16 @@ export class ScrollContainer extends React.Component<ScrollContainerProps, Scrol
 
   public componentDidMount() {
     this.updateInnerElement();
+    // `refInner` already observed the viewport, but React 18 StrictMode replays this hook pair
+    // without re-running host refs, so the mount hook has to be able to re-establish them.
+    if (this.inner && !this.contentResizeObserver) {
+      this.observeContent(this.inner);
+    }
+  }
+
+  public componentWillUnmount() {
+    this.unobserveContent();
+    this.hideScrollBar.cancel();
   }
 
   public componentDidUpdate(prevProps: ScrollContainerProps) {
@@ -317,12 +333,14 @@ export class ScrollContainer extends React.Component<ScrollContainerProps, Scrol
     axis: ScrollAxis,
     scrollState: ScrollBarScrollState,
     prevScrollState: ScrollBarScrollState,
+    isUserScroll: boolean,
   ) => {
     if (scrollState !== prevScrollState) {
       this.handleScrollStateChange(scrollState, axis);
     }
     const { showScrollBar } = this.getProps();
-    showScrollBar === 'scroll' && this.showScrollBarOnMouseWheel(axis);
+    // Growing content also moves the scrollbar, but flashing it there would be noise, not feedback.
+    showScrollBar === 'scroll' && isUserScroll && this.showScrollBarOnMouseWheel(axis);
   };
 
   private refScrollBarY = (scrollbar: Nullable<ScrollBar>) => {
@@ -334,13 +352,24 @@ export class ScrollContainer extends React.Component<ScrollContainerProps, Scrol
   };
 
   private refInner = (element: HTMLElement | null) => {
-    if (!this.inner && element && this.getProps().preventWindowScroll) {
-      element.addEventListener('wheel', this.handleInnerScrollWheel, { passive: false });
+    const prevInner = this.inner;
+
+    // Handle replacement, not just attach/detach, so nothing stays bound to the previous node.
+    if (prevInner !== element) {
+      if (prevInner) {
+        prevInner.removeEventListener('wheel', this.handleInnerScrollWheel);
+        this.unobserveContent();
+      }
+
+      this.inner = element;
+
+      if (element) {
+        if (this.getProps().preventWindowScroll) {
+          element.addEventListener('wheel', this.handleInnerScrollWheel, { passive: false });
+        }
+        this.observeContent(element);
+      }
     }
-    if (this.inner && !element) {
-      this.inner.removeEventListener('wheel', this.handleInnerScrollWheel);
-    }
-    this.inner = element;
 
     if (this.props.scrollRef) {
       callChildRef(this.props.scrollRef, element);
@@ -429,5 +458,96 @@ export class ScrollContainer extends React.Component<ScrollContainerProps, Scrol
   private updateInnerElement = () => {
     this.scrollX?.setInnerElement(this.inner);
     this.scrollY?.setInnerElement(this.inner);
+  };
+
+  // The viewport has a fixed size, so watch `inner` and its direct children instead.
+  // No `subtree` on purpose: heavy content like an editor would wake us on every edit,
+  // so growth inside a fixed-size or inline child is missed.
+  private observeContent = (inner: HTMLElement) => {
+    this.unobserveContent();
+
+    const { ResizeObserver, MutationObserver } = this.globalObject;
+
+    if (ResizeObserver) {
+      this.contentResizeObserver = new ResizeObserver(this.scheduleReflow);
+      this.syncObservedContent();
+    }
+
+    if (MutationObserver) {
+      this.childListObserver = new MutationObserver(this.handleContentChildListChange);
+      this.childListObserver.observe(inner, { childList: true });
+    }
+
+    this.scheduleReflow();
+  };
+
+  private unobserveContent = () => {
+    this.contentResizeObserver?.disconnect();
+    this.contentResizeObserver = null;
+    this.childListObserver?.disconnect();
+    this.childListObserver = null;
+
+    if (this.reflowFrameId !== null) {
+      this.globalObject.cancelAnimationFrame?.(this.reflowFrameId);
+      this.reflowFrameId = null;
+    }
+  };
+
+  private handleContentChildListChange = (records: MutationRecord[]) => {
+    const observer = this.contentResizeObserver;
+
+    if (observer) {
+      // Records are chronological, so a node that was moved ends up observed again.
+      // Text nodes come through `addedNodes` too, and `observe` rejects them.
+      for (const record of records) {
+        record.removedNodes.forEach((node) => {
+          isElement(node) && observer.unobserve(node);
+        });
+        record.addedNodes.forEach((node) => {
+          isElement(node) && observer.observe(node);
+        });
+      }
+    }
+
+    this.scheduleReflow();
+  };
+
+  private syncObservedContent = () => {
+    const observer = this.contentResizeObserver;
+    const inner = this.inner;
+    if (!observer || !inner) {
+      return;
+    }
+
+    observer.disconnect();
+    observer.observe(inner);
+    for (const child of Array.from(inner.children)) {
+      observer.observe(child);
+    }
+  };
+
+  // The reflow waits for a frame instead of running inside the observers: it can make consumers
+  // re-render through `onScrollStateChange` and resize the nodes being observed, which inside a
+  // ResizeObserver callback trips its loop limit. The frame also folds a burst into one reflow.
+  private scheduleReflow = () => {
+    if (this.reflowFrameId !== null) {
+      return;
+    }
+
+    const requestFrame = this.globalObject.requestAnimationFrame;
+    if (!requestFrame) {
+      this.reflowScrollBars();
+      return;
+    }
+
+    this.reflowFrameId = requestFrame(() => {
+      this.reflowFrameId = null;
+      this.reflowScrollBars();
+    });
+  };
+
+  private reflowScrollBars = () => {
+    this.scrollX?.reflow();
+    this.scrollY?.reflow();
   };
 }

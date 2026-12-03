@@ -1,7 +1,7 @@
 import 'creevey/playwright';
 import { kind, story, test } from 'creevey';
 
-import { tid } from '../../__creevey__/helpers.mjs';
+import { tid, waitForAnimationFrame } from '../../__creevey__/helpers.mjs';
 
 kind('ScrollContainer', () => {
   story('WithDynamicContent', ({ setStoryParameters }) => {
@@ -19,6 +19,33 @@ kind('ScrollContainer', () => {
       await page.locator('#remove').click();
       const removeContent = await context.takeScreenshot();
       await context.matchImages({ idle, addContent, scroll50, scroll100, removeContent });
+    });
+  });
+
+  // Рост контента здесь идёт мимо React, поэтому полоса появляется только благодаря
+  // наблюдателям в ScrollContainer — без них оба скриншота остались бы без полосы.
+  story('WithAsyncContentGrowth', ({ setStoryParameters }) => {
+    setStoryParameters({
+      captureElement: '#test-container',
+      skip: { 'themes dont affect logic': { in: /^(?!\bchrome2022\b)/ } },
+    });
+
+    test('growInPlace', async (context) => {
+      const page = context.webdriver;
+      const idle = await context.takeScreenshot();
+      await page.locator(tid('grow-in-place')).click();
+      await waitForAnimationFrame(page);
+      await page.waitForTimeout(100);
+      const grownInPlace = await context.takeScreenshot();
+      await context.matchImages({ idle, grownInPlace });
+    });
+
+    test('growByAppend', async (context) => {
+      const page = context.webdriver;
+      await page.locator(tid('append-node')).click();
+      await waitForAnimationFrame(page);
+      await page.waitForTimeout(100);
+      await context.matchImage(await context.takeScreenshot(), 'grownByAppend');
     });
   });
 
