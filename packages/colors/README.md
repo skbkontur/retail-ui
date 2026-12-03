@@ -78,14 +78,14 @@ npm i -D @skbkontur/colors @skbkontur/postcss-plugin-k-colors-fallback
 
 ```ts
 import { getColors } from '@skbkontur/colors/get-colors';
-import fallbackPlugin from '@skbkontur/postcss-plugin-k-colors-fallback';
+import colorsFallbackPlugin from '@skbkontur/postcss-plugin-k-colors-fallback';
 
 export default {
   css: {
     postcss: {
       plugins: [
-        fallbackPlugin({
-          tokens: getColors({ brand: 'red', accent: 'gray', theme: 'light' }),
+        colorsFallbackPlugin({
+          tokens: getColors({ brand: 'red', accent: 'gray', theme: 'all' }),
         }),
       ],
     },

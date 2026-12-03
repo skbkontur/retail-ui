@@ -384,14 +384,14 @@ const Widgets = () => {
 
   const getViteConfigSnippet =
     () => `${kw('import')} { getColors } ${kw('from')} ${val('@skbkontur/colors/get-colors')};
-${kw('import')} fallbackPlugin ${kw('from')} ${val('@skbkontur/postcss-plugin-k-colors-fallback')};
+${kw('import')} colorsFallbackPlugin ${kw('from')} ${val('@skbkontur/postcss-plugin-k-colors-fallback')};
 
 ${kw('export default')} {
   css: {
     postcss: {
       plugins: [
-        ${kw('fallbackPlugin')}({
-          tokens: ${kw('getColors')}({ brand: ${val('red')}, accent: ${val('gray')}, theme: ${val('light')} }),
+        ${kw('colorsFallbackPlugin')}({
+          tokens: ${kw('getColors')}({ brand: ${val('red')}, accent: ${val('gray')}, theme: ${val('all')} }),
         }),
       ],
     },
