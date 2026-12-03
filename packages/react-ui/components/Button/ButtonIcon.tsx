@@ -1,8 +1,7 @@
-import React, { useContext } from 'react';
+import React from 'react';
 
 import { useEmotion, useStyles } from '../../lib/renderEnvironment/index.js';
 import type { Theme } from '../../lib/theming/Theme.js';
-import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import type { SizeProp } from '../../lib/types/props.js';
 import { isKonturIcon } from '../../lib/utils.js';
 import type { ButtonInnerProps } from './Button.js';
@@ -10,6 +9,7 @@ import { getStyles } from './ButtonIcon.styles.js';
 import { LoadingButtonIcon } from './LoadingButtonIcon.js';
 
 export interface ButtonIconProps extends Pick<ButtonInnerProps, 'size' | 'icon' | 'loading' | 'use'> {
+  theme: Theme;
   position: 'right' | 'left';
   hasChildren: boolean;
   hasBothIcons?: boolean;
@@ -23,8 +23,7 @@ export const getButtonIconSizes = (theme: Theme): Record<SizeProp, number> => {
   };
 };
 
-const useIcon = (icon: any, size: SizeProp) => {
-  const theme = useContext(ThemeContext);
+const getIcon = (icon: any, size: SizeProp, theme: Theme) => {
   if (icon && isKonturIcon(icon)) {
     const sizes = getButtonIconSizes(theme);
     return React.cloneElement(icon, { size: icon.props.size ?? sizes[size] });
@@ -34,6 +33,7 @@ const useIcon = (icon: any, size: SizeProp) => {
 };
 
 export const ButtonIcon: React.FunctionComponent<ButtonIconProps> = ({
+  theme,
   icon,
   use,
   position,
@@ -42,7 +42,6 @@ export const ButtonIcon: React.FunctionComponent<ButtonIconProps> = ({
   hasBothIcons = false,
   size = 'small',
 }) => {
-  const theme = useContext(ThemeContext);
   const { cx } = useEmotion();
   const styles = useStyles(getStyles);
   const isLink = use === 'link';
@@ -73,7 +72,7 @@ export const ButtonIcon: React.FunctionComponent<ButtonIconProps> = ({
     alignItems: 'center',
   };
 
-  const _icon = useIcon(icon, size);
+  const _icon = getIcon(icon, size, theme);
 
   return (
     <span

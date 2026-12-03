@@ -176,9 +176,15 @@ export class Link<C extends ButtonLinkAllowedValues = typeof LINK_DEFAULT_COMPON
 
     const isFocused = !disabled && (this.state.focusedByTab || focused);
 
-    const leftIconElement = icon && <LinkIcon icon={icon} loading={loading} position="left" />;
+    const leftIconElement = icon && <LinkIcon theme={this.theme} icon={icon} loading={loading} position="left" />;
     const rightIconElement = rightIcon && (
-      <LinkIcon hasBothIcons={!!icon && !!rightIcon} icon={rightIcon} loading={loading} position="right" />
+      <LinkIcon
+        theme={this.theme}
+        hasBothIcons={!!icon && !!rightIcon}
+        icon={rightIcon}
+        loading={loading}
+        position="right"
+      />
     );
     const nonInteractive = disabled || loading;
     const getUseStyles = () => {

@@ -412,6 +412,7 @@ export class Button<C extends ButtonLinkAllowedValues = typeof BUTTON_DEFAULT_CO
     }
 
     const iconProps: Omit<ButtonIconProps, 'position'> = {
+      theme: this.theme,
       use,
       size: this.size,
       hasChildren: !!children,

@@ -1,9 +1,8 @@
 import type { Emotion } from '@emotion/css/create-instance';
-import React, { useContext } from 'react';
+import React from 'react';
 
 import { useEmotion, useStyles } from '../../lib/renderEnvironment/index.js';
 import type { Theme } from '../../lib/theming/Theme.js';
-import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import { ArrowLeftIcon } from './ArrowLeftIcon.js';
 import { ArrowRightIcon } from './ArrowRightIcon.js';
 import type { ButtonInnerProps } from './Button.js';
@@ -16,8 +15,7 @@ type ButtonArrowProps = Pick<
   isFocused: boolean;
 };
 
-const ButtonArrow: React.FunctionComponent<ButtonArrowProps> = ({ arrow, size }) => {
-  const theme = useContext(ThemeContext);
+const ButtonArrow: React.FunctionComponent<ButtonArrowProps & { theme: Theme }> = ({ arrow, size, theme }) => {
   const { cx } = useEmotion();
   const styles = useStyles(getStyles);
 
@@ -66,7 +64,7 @@ export function useButtonArrow(
       )
     : '';
 
-  const arrowNode = canRender ? <ButtonArrow {...props} /> : null;
+  const arrowNode = canRender ? <ButtonArrow {...props} theme={theme} /> : null;
 
   return [rootClassName, arrowNode];
 }

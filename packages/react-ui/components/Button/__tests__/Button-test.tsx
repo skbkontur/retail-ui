@@ -1,8 +1,10 @@
+import { IconCheckALight16 } from '@skbkontur/icons/IconCheckALight16';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React, { useState } from 'react';
 
 import { ThemeContext } from '../../../lib/theming/ThemeContext.js';
+import { ThemeFactory } from '../../../lib/theming/ThemeFactory.js';
 import { LIGHT_THEME } from '../../../lib/theming/themes/LightTheme.js';
 import { Button, ButtonDataTids } from '../Button.js';
 import type { ButtonType } from '../Button.js';
@@ -326,5 +328,113 @@ describe('Button', () => {
 
       expect(screen.getByRole('button')).toHaveAttribute('disabled');
     });
+  });
+  describe('theme prop', () => {
+    it.each(['small', 'medium', 'large'] as const)('applies %s arrow layout overrides on both sides', (size) => {
+      const suffix = { small: 'Small', medium: 'Medium', large: 'Large' }[size];
+      const { container } = render(
+        <>
+          {([true, 'left'] as const).map((arrow) => (
+            <Button
+              key={String(arrow)}
+              arrow={arrow}
+              size={size}
+              theme={{ [`btnIconSize${suffix}`]: '28px', [`btnWithIconPadding${suffix}`]: '14px' }}
+            >
+              Caption
+            </Button>
+          ))}
+        </>,
+      );
+      const arrows = container.querySelectorAll(`.${globalClasses.arrow}`);
+      expect(arrows).toHaveLength(2);
+      arrows.forEach((arrow) => {
+        expect(arrow).toHaveStyle({ width: '28px', paddingLeft: '14px', paddingRight: '14px' });
+      });
+    });
+
+    it.each(['children', 'icon', 'rightIcon'] as const)('does not pass theme overrides to custom %s', (prop) => {
+      const surroundingTheme = ThemeFactory.create({ linkColor: '#0000ff' });
+      const CustomContent = () => <span data-tid="custom-content">{React.useContext(ThemeContext).linkColor}</span>;
+      render(
+        <ThemeContext.Provider value={surroundingTheme}>
+          <Button theme={{ linkColor: '#ff0000' }} {...{ [prop]: <CustomContent /> }} />
+        </ThemeContext.Provider>,
+      );
+
+      expect(screen.getByTestId('custom-content')).toHaveTextContent('#0000ff');
+    });
+
+    it.each(['small', 'medium', 'large'] as const)('applies %s icon size overrides', (size) => {
+      const suffix = { small: 'Small', medium: 'Medium', large: 'Large' }[size];
+      render(
+        <Button
+          size={size}
+          theme={{ [`btnIconSize${suffix}`]: '28px' }}
+          icon={<IconCheckALight16 align="none" data-tid="left-icon" />}
+          rightIcon={<IconCheckALight16 align="none" data-tid="right-icon" />}
+        >
+          Caption
+        </Button>,
+      );
+
+      const left = screen.getByTestId('left-icon');
+      const right = screen.getByTestId('right-icon');
+      expect(left.parentElement).toHaveStyle({ width: '28px' });
+      expect(right.parentElement).toHaveStyle({ width: '28px' });
+      expect(left).toHaveAttribute('width', '28');
+      expect(right).toHaveAttribute('width', '28');
+    });
+
+    it.each(['small', 'medium', 'large'] as const)('supports distinct %s left and right gaps', (size) => {
+      const suffix = { small: 'Small', medium: 'Medium', large: 'Large' }[size];
+      render(
+        <Button
+          size={size}
+          theme={{ [`btnIconGap${suffix}Left`]: '11px', [`btnIconGap${suffix}Right`]: '17px' }}
+          icon={<span data-tid="left-icon" />}
+          rightIcon={<span data-tid="right-icon" />}
+        >
+          Caption
+        </Button>,
+      );
+
+      expect(screen.getByTestId('left-icon').parentElement).toHaveStyle({ marginRight: '11px' });
+      expect(screen.getByTestId('right-icon').parentElement).toHaveStyle({ marginLeft: '17px' });
+    });
+
+    it('updates icon spacing when theme prop changes', () => {
+      const button = (gap: string) => (
+        <Button theme={{ btnIconGapSmallLeft: gap }} icon={<span data-tid="icon" />}>
+          Caption
+        </Button>
+      );
+      const { rerender } = render(button('13px'));
+      expect(screen.getByTestId('icon').parentElement).toHaveStyle({ marginRight: '13px' });
+
+      rerender(button('19px'));
+      expect(screen.getByTestId('icon').parentElement).toHaveStyle({ marginRight: '19px' });
+    });
+
+    it.each(['none', 'icon', 'rightIcon'] as const)(
+      'preserves the surrounding loading icon theme with %s',
+      (iconProp) => {
+        const surroundingTheme = ThemeFactory.create({ spinnerDimmedColor: 'rgb(12, 34, 56)' });
+        render(
+          <ThemeContext.Provider value={surroundingTheme}>
+            <Button
+              loading
+              theme={{ spinnerDimmedColor: 'rgb(65, 43, 21)' }}
+              {...(iconProp === 'none' ? {} : { [iconProp]: <span /> })}
+            >
+              Caption
+            </Button>
+          </ThemeContext.Provider>,
+        );
+        expect(screen.getByTestId(ButtonDataTids.spinner).querySelector('svg')).toHaveStyle({
+          stroke: 'rgb(12, 34, 56)',
+        });
+      },
+    );
   });
 });

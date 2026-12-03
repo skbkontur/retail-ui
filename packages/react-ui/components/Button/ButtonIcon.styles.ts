@@ -42,7 +42,7 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
 
   iconMediumLeft(t: Theme) {
     return css`
-      margin-right: ${t.btnIconGapMediumRight};
+      margin-right: ${t.btnIconGapMediumLeft};
     `;
   },
 

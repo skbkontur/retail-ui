@@ -2,12 +2,77 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
+import { ThemeContext } from '../../../lib/theming/ThemeContext.js';
+import { ThemeFactory } from '../../../lib/theming/ThemeFactory.js';
+import { SpinnerDataTids } from '../../Spinner/Spinner.js';
 import type { LinkProps } from '../index.js';
 import { Link, LinkDataTids } from '../Link.js';
 
 const renderRTL = (props?: LinkProps) => render(<Link {...props} />);
 
 describe('Link', () => {
+  describe('theme prop', () => {
+    it.each(['children', 'icon', 'rightIcon'] as const)('does not pass theme overrides to custom %s', (prop) => {
+      const surroundingTheme = ThemeFactory.create({ linkColor: '#0000ff' });
+      const CustomContent = () => <span data-tid="custom-content">{React.useContext(ThemeContext).linkColor}</span>;
+      render(
+        <ThemeContext.Provider value={surroundingTheme}>
+          <Link theme={{ linkColor: '#ff0000' }} {...{ [prop]: <CustomContent /> }} />
+        </ThemeContext.Provider>,
+      );
+
+      expect(screen.getByTestId('custom-content')).toHaveTextContent('#0000ff');
+    });
+
+    it('applies left and right icon spacing overrides', () => {
+      render(
+        <Link
+          theme={{ linkIconMarginRight: '13px', linkIconMarginLeft: '17px' }}
+          icon={<span data-tid="left-icon" />}
+          rightIcon={<span data-tid="right-icon" />}
+        >
+          Caption
+        </Link>,
+      );
+
+      expect(screen.getByTestId('left-icon').parentElement).toHaveStyle({ marginRight: '13px' });
+      expect(screen.getByTestId('right-icon').parentElement).toHaveStyle({ marginLeft: '17px' });
+    });
+
+    it('updates icon spacing when theme prop changes', () => {
+      const link = (gap: string) => (
+        <Link theme={{ linkIconMarginRight: gap }} icon={<span data-tid="left-icon" />}>
+          Caption
+        </Link>
+      );
+      const { rerender } = render(link('13px'));
+
+      expect(screen.getByTestId('left-icon').parentElement).toHaveStyle({ marginRight: '13px' });
+
+      rerender(link('19px'));
+
+      expect(screen.getByTestId('left-icon').parentElement).toHaveStyle({ marginRight: '19px' });
+    });
+
+    it.each(['icon', 'rightIcon'] as const)(
+      'preserves the surrounding loading spinner theme when using %s',
+      (iconProp) => {
+        const surroundingTheme = ThemeFactory.create({ spinnerDimmedColor: 'rgb(12, 34, 56)' });
+        render(
+          <ThemeContext.Provider value={surroundingTheme}>
+            <Link loading theme={{ spinnerDimmedColor: 'rgb(65, 43, 21)' }} {...{ [iconProp]: <span /> }}>
+              Caption
+            </Link>
+          </ThemeContext.Provider>,
+        );
+
+        expect(screen.getByTestId(SpinnerDataTids.root).querySelector('svg')).toHaveStyle({
+          stroke: 'rgb(12, 34, 56)',
+        });
+      },
+    );
+  });
+
   it('calls `onClick` when link clicked', async () => {
     const onClick = vi.fn();
 

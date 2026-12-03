@@ -1,18 +1,18 @@
-import React, { useContext } from 'react';
+import React from 'react';
 
 import { useEmotion, useStyles } from '../../lib/renderEnvironment/index.js';
-import { ThemeContext } from '../../lib/theming/ThemeContext.js';
+import type { Theme } from '../../lib/theming/Theme.js';
 import { Spinner } from '../Spinner/index.js';
 import type { LinkProps } from './Link.js';
 import { getStyles } from './Link.styles.js';
 
 export interface LinkIconProps extends Pick<LinkProps, 'icon' | 'loading'> {
+  theme: Theme;
   position?: 'left' | 'right';
   hasBothIcons?: boolean;
 }
 
-export const LinkIcon = ({ icon, loading, hasBothIcons, position }: LinkIconProps): React.JSX.Element => {
-  const theme = useContext(ThemeContext);
+export const LinkIcon = ({ theme, icon, loading, hasBothIcons, position }: LinkIconProps): React.JSX.Element => {
   const { cx } = useEmotion();
   const styles = useStyles(getStyles);
 
