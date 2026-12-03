@@ -63,9 +63,10 @@ export interface FxInputProps
 
 export const FxInputDataTids = {
   root: 'FxInput__root',
+  mathFunctionIcon: 'FxInput__mathFunctionIcon',
 } as const;
 
-type DefaultProps = Required<Pick<FxInputProps, 'width' | 'type' | 'value' | 'auto'>>;
+type DefaultProps = Required<Pick<FxInputProps, 'width' | 'type' | 'value' | 'auto' | 'align'>>;
 type DefaultizedFxInputProps = DefaultizedProps<FxInputProps, DefaultProps>;
 
 /** В автополе можно вывести автоматически рассчитанное цифровое значение. В него можно передавать итог любого вычисления, например, сумму других полей, процент или более сложную функцию.
@@ -79,6 +80,7 @@ export class FxInput extends React.Component<FxInputProps> {
   public static displayName = 'FxInput';
 
   public static defaultProps: DefaultProps = {
+    align: 'right',
     width: 250,
     type: 'text',
     value: '',
@@ -181,7 +183,7 @@ export class FxInput extends React.Component<FxInputProps> {
     };
     const size = this.size;
 
-    return <MathFunctionIcon size={iconSizes[size]} />;
+    return <MathFunctionIcon data-tid={FxInputDataTids.mathFunctionIcon} size={iconSizes[size]} />;
   };
 
   private getInput = (props: FxInputProps) => {
@@ -213,6 +215,7 @@ export class FxInput extends React.Component<FxInputProps> {
       corners,
       size,
       width: '100%',
+      leftIcon: this.getLeftIcon(props),
       ref: this.refInput,
       ...rest,
     };
@@ -234,8 +237,6 @@ export class FxInput extends React.Component<FxInputProps> {
       return (
         <MaskedInput
           {...commonInputProps}
-          leftIcon={this.getLeftIcon(props)}
-          align="right"
           mask={mask}
           maskChar={maskChar}
           formatChars={formatChars}
@@ -248,8 +249,6 @@ export class FxInput extends React.Component<FxInputProps> {
     return (
       <Input
         {...commonInputProps}
-        leftIcon={this.getLeftIcon(props)}
-        align="right"
         type={type}
         value={value as InputProps['value']}
         onValueChange={this.props.onValueChange as InputProps['onValueChange']}

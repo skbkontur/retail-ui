@@ -5,6 +5,39 @@ import React, { useState } from 'react';
 import { FxInput, FxInputDataTids } from '../FxInput.js';
 
 describe('FxInput', () => {
+  const inputVariants = [
+    ['Input', {}],
+    ['MaskedInput', { mask: '99' }],
+    ['CurrencyInput', { type: 'currency', value: 0 }],
+  ] as const;
+
+  describe.each(inputVariants)('%s', (_, props) => {
+    it.each([
+      [undefined, 'right'],
+      ['left', 'left'],
+      ['center', 'center'],
+    ] as const)('align=%s → text-align: %s', (align, expected) => {
+      render(<FxInput {...props} align={align} onValueChange={vi.fn()} />);
+      expect(screen.getByRole('textbox')).toHaveStyle({ textAlign: expected });
+    });
+
+    it('renders math function icon when auto is set', () => {
+      render(<FxInput {...props} auto onValueChange={vi.fn()} />);
+      expect(screen.getByTestId(FxInputDataTids.mathFunctionIcon)).toBeInTheDocument();
+    });
+
+    it('does not render math function icon when auto is not set', () => {
+      render(<FxInput {...props} onValueChange={vi.fn()} />);
+      expect(screen.queryByTestId(FxInputDataTids.mathFunctionIcon)).not.toBeInTheDocument();
+    });
+
+    it('prefers the provided leftIcon when auto is set', () => {
+      render(<FxInput {...props} auto leftIcon={<svg data-tid="custom-icon" />} onValueChange={vi.fn()} />);
+      expect(screen.getByTestId('custom-icon')).toBeInTheDocument();
+      expect(screen.queryByTestId(FxInputDataTids.mathFunctionIcon)).not.toBeInTheDocument();
+    });
+  });
+
   it('render without crash', () => {
     const onValueChange = vi.fn();
     render(<FxInput onValueChange={onValueChange} />);
