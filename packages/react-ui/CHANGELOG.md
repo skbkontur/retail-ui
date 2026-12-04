@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.6.1](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.6.0...@skbkontur/react-ui@6.6.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **Button, Link:** apply theme prop to icons and loading spinner ([93ec5c2](https://github.com/skbkontur/retail-ui/commit/93ec5c28c66d9af2b18023e15aff74a6d46ad1d9))
+* **FxInput:** restore leftIcon and align props behavior ([e09952b](https://github.com/skbkontur/retail-ui/commit/e09952b31cb5ff4a4146f3ad0a1b1810fd6ffa2d))
+* **ScrollContainer:** show scrollbar when content grows after mount ([74848ad](https://github.com/skbkontur/retail-ui/commit/74848adee9a759e12aea80c979871befb5b1c3d7))
+
+
+
+
+
 # [6.6.0](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.5.8...@skbkontur/react-ui@6.6.0) (2026-11-30)
 
 
