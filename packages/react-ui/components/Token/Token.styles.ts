@@ -2,6 +2,7 @@ import type { Emotion } from '@emotion/css/create-instance';
 
 import { memoizeGetStyles, prefix } from '../../lib/theming/Emotion.js';
 import type { Theme } from '../../lib/theming/Theme.js';
+import { isThemeGTE } from '../../lib/theming/ThemeHelpers.js';
 import { tokenSizeMixin } from './Token.mixins.js';
 
 export const globalClasses = prefix('token')({
@@ -12,7 +13,7 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
   token(t: Theme) {
     return css`
       display: inline-flex;
-      align-items: center;
+      align-items: ${isThemeGTE(t, '6.7') ? 'baseline' : 'center'};
       border-radius: ${t.tokenBorderRadius};
       border: solid ${t.tokenBorderWidth} transparent;
       min-width: 0;
@@ -145,8 +146,25 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
       transition: none;
       fill: currentColor;
       opacity: 0.5;
-      line-height: 0;
-      display: inline-block;
+      ${isThemeGTE(t, '6.7')
+        ? css`
+            display: inline-flex;
+            align-items: center;
+            line-height: inherit;
+
+            // An invisible character gives the icon container the same baseline as the token text.
+            &::before {
+              content: '\\200b';
+            }
+
+            & > span {
+              line-height: 0;
+            }
+          `
+        : css`
+            display: inline-block;
+            line-height: 0;
+          `};
 
       &:hover {
         opacity: 1;

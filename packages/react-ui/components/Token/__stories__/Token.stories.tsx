@@ -60,6 +60,29 @@ export const LongText = () => {
 };
 LongText.storyName = 'long text';
 
+export const Multiline = () => {
+  return (
+    <Gapped vertical>
+      {(['small', 'medium', 'large'] as const).map((size) => (
+        <Gapped key={size}>
+          <Token size={size}>First line</Token>
+          <Token size={size}>
+            First line
+            <br />
+            Second line
+          </Token>
+        </Gapped>
+      ))}
+    </Gapped>
+  );
+};
+Multiline.storyName = 'multiline';
+Multiline.parameters = {
+  creevey: {
+    skip: { in: /Dark$/ },
+  },
+};
+
 export const Validations = () => {
   return (
     <Gapped>
