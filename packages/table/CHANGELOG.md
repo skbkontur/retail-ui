@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [1.5.0](/compare/@skbkontur/table@1.4.0...@skbkontur/table@1.5.0) (2026-12-07)
+
+
+### Features
+
+* **Table:** add empty cells around FilterResultRow d7f6709
+* **Table:** add sticky offset to Header and Footer 3666610
+
+
+
+
+
 # [1.4.0](/compare/@skbkontur/table@1.3.2...@skbkontur/table@1.4.0) (2026-11-30)
 
 
