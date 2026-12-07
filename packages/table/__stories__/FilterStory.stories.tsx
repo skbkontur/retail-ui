@@ -748,6 +748,38 @@ export const FilterWithHookAndTable = () => {
   );
 };
 
+export const FilterResultRowEmptyCells = () => (
+  <div style={{ width: 640 }}>
+    <Table size="small">
+      <Table.Header>
+        <Table.Row>
+          <Table.HeaderCell width={32} />
+          <Table.HeaderCell>Клиент</Table.HeaderCell>
+          <Table.HeaderCell>Регион</Table.HeaderCell>
+          <Table.HeaderCell width={32} />
+        </Table.Row>
+      </Table.Header>
+      <Table.Body>
+        <Table.FilterResultRow
+          emptyCellsBefore={1}
+          colSpan={2}
+          emptyCellsAfter={1}
+          tokens={[{ key: 'city', caption: 'Город: Москва', onRemove: () => undefined }]}
+          onResetAll={() => undefined}
+        />
+        {initialData.slice(0, 2).map((row) => (
+          <Table.Row key={row.id}>
+            <Table.Cell>▸</Table.Cell>
+            <Table.Cell>{row.client}</Table.Cell>
+            <Table.Cell>{row.region}</Table.Cell>
+            <Table.Cell>⋯</Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table>
+  </div>
+);
+
 export default {
   title: 'Table/Filter',
   component: CustomDropdownFilter,

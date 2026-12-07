@@ -644,6 +644,7 @@
 .FilterResultCell {
   background: var(--table-row-hover);
   padding: 0;
+  border-radius: var(--table-base-size);
 }
 
 .TableCell[scope='col'] {

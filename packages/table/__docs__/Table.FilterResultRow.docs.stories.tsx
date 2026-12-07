@@ -40,3 +40,35 @@ export const Basic = () => {
     </Table>
   );
 };
+
+export const EmptyCells = () => {
+  const rows = initialData.slice(0, 2);
+  const tokens = [{ key: 'city', caption: 'Город: Москва', onRemove: () => console.log('remove city') }];
+
+  return (
+    <Table size="small">
+      <Table.Header>
+        <Table.Row>
+          <Table.HeaderCell width={32} />
+          <Table.HeaderCell>Клиент</Table.HeaderCell>
+          <Table.HeaderCell>Регион</Table.HeaderCell>
+        </Table.Row>
+      </Table.Header>
+      <Table.Body>
+        <Table.FilterResultRow
+          emptyCellsBefore={1}
+          colSpan={2}
+          tokens={tokens}
+          onResetAll={() => console.log('reset filters')}
+        />
+        {rows.map((row) => (
+          <Table.Row key={row.id}>
+            <Table.Cell>▸</Table.Cell>
+            <Table.Cell>{row.client}</Table.Cell>
+            <Table.Cell>{row.region}</Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table>
+  );
+};

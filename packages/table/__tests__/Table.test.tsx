@@ -801,6 +801,20 @@ describe('Table.FilterResultRow', () => {
 
     expect(container.querySelector('tr')).toBeInTheDocument();
   });
+
+  it('renders empty cells before and after the filter cell', () => {
+    const { container } = render(
+      <Table>
+        <Table.Body>
+          <Table.FilterResultRow tokens={[]} onResetAll={vi.fn()} emptyCellsBefore={1} emptyCellsAfter={2} />
+        </Table.Body>
+      </Table>,
+    );
+
+    const cells = Array.from(container.querySelectorAll('tr > td'));
+    expect(cells).toHaveLength(4);
+    expect(cells.findIndex((cell) => cell.getAttribute('data-tid') === 'Table__filterResultCell')).toBe(1);
+  });
 });
 
 describe('Table.FilterResultCell', () => {

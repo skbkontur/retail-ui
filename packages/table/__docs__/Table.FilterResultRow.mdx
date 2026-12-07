@@ -13,6 +13,12 @@ import * as TableFilterResultRowStories from './Table.FilterResultRow.docs.stori
 
 <Story of={TableFilterResultRowStories.Basic} />
 
+## Пустые ячейки до и после
+
+`emptyCellsBefore` и `emptyCellsAfter` оставляют пустые ячейки вокруг результатов фильтрации, например под колонку с иконками-раскрывашками. С `emptyCellsAfter` задайте и `colSpan`: без него результаты растягиваются до конца строки.
+
+<Story of={TableFilterResultRowStories.EmptyCells} />
+
 ## Пропсы
 
 <ArgTypes of={Table.FilterResultRow} />
