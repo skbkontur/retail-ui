@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.6.2](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.6.1...@skbkontur/react-ui@6.6.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **Button:** keep disabled styles while hover sticks on touch devices ([7d10d21](https://github.com/skbkontur/retail-ui/commit/7d10d214a10388284eab9baee00bbaec07c17521))
+
+
+
+
+
 ## [6.6.1](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.6.0...@skbkontur/react-ui@6.6.1) (2026-12-04)
 
 
