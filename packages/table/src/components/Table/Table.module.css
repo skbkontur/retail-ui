@@ -90,7 +90,7 @@
 
 .StickyTableHeader {
   position: sticky;
-  top: 0;
+  top: var(--table-sticky-offset, 0);
   z-index: 2;
   background: var(--table-sticky-background);
 }
@@ -743,7 +743,7 @@
 
 .StickyTableFooter {
   position: sticky;
-  bottom: 0;
+  bottom: var(--table-sticky-offset, 0);
   z-index: 1;
   text-align: center;
   background: var(--table-sticky-background);

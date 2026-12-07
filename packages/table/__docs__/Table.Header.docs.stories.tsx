@@ -41,3 +41,28 @@ export const Basic = () => {
     </div>
   );
 };
+
+export const Offset = () => {
+  const rows = initialData.slice(0, 12);
+  return (
+    <div style={{ width: 720, height: 240, overflow: 'auto' }}>
+      <div style={{ position: 'sticky', top: 0, zIndex: 3, height: 40, background: '#ddd' }}>Шапка страницы</div>
+      <Table size="small">
+        <Table.Header sticky offset={40}>
+          <Table.Row>
+            <Table.HeaderCell>Клиент</Table.HeaderCell>
+            <Table.HeaderCell>Регион</Table.HeaderCell>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {rows.map((row) => (
+            <Table.Row key={row.id}>
+              <Table.Cell>{row.client}</Table.Cell>
+              <Table.Cell>{row.region}</Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </Table>
+    </div>
+  );
+};

@@ -731,6 +731,18 @@ describe('Table.Header', () => {
 
     expect(container.querySelector('thead')).toBeInTheDocument();
   });
+
+  it('passes a numeric offset in px and keeps the user style', () => {
+    const { container } = render(
+      <Table>
+        <Table.Header sticky offset={40} style={{ color: 'red' }} />
+      </Table>,
+    );
+
+    const thead = container.querySelector('thead')!;
+    expect(thead.style.getPropertyValue('--table-sticky-offset')).toBe('40px');
+    expect(thead.style.color).toBe('red');
+  });
 });
 
 describe('Table.Body', () => {
@@ -762,6 +774,16 @@ describe('Table.Footer', () => {
     );
 
     expect(container.querySelector('tfoot')).toBeInTheDocument();
+  });
+
+  it('passes a string offset as is', () => {
+    const { container } = render(
+      <Table>
+        <Table.Footer sticky offset="2rem" />
+      </Table>,
+    );
+
+    expect(container.querySelector('tfoot')!.style.getPropertyValue('--table-sticky-offset')).toBe('2rem');
   });
 });
 

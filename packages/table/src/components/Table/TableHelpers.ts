@@ -17,6 +17,9 @@ export const transformWidth = (width: string | number | undefined): string | num
   });
 };
 
+export const toCssLength = (value?: number | string): string | undefined =>
+  typeof value === 'number' ? `${value}px` : value;
+
 export const getTypographyClass = (size: SizeProp): string => {
   if (size === 'small') {
     return textStyles.bodyS;

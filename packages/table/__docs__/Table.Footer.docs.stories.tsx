@@ -47,3 +47,33 @@ export const Basic = () => {
     </div>
   );
 };
+
+export const Offset = () => {
+  const rows = initialData.slice(0, 16);
+  const total = rows.reduce((sum, row) => sum + row.amount, 0);
+  return (
+    <div style={{ width: 720, height: 260, overflow: 'auto' }}>
+      <Table size="small">
+        <Table.Body>
+          {rows.map((row) => (
+            <Table.Row key={row.id}>
+              <Table.Cell>{row.client}</Table.Cell>
+              <Table.Cell currency>{row.amount.toLocaleString('ru-RU')}</Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+        <Table.Footer sticky offset={40}>
+          <Table.Row>
+            <Table.Cell>
+              <strong>Итого</strong>
+            </Table.Cell>
+            <Table.Cell currency>
+              <strong>{total.toLocaleString('ru-RU')}</strong>
+            </Table.Cell>
+          </Table.Row>
+        </Table.Footer>
+      </Table>
+      <div style={{ position: 'sticky', bottom: 0, zIndex: 3, height: 40, background: '#ddd' }}>Панель действий</div>
+    </div>
+  );
+};
