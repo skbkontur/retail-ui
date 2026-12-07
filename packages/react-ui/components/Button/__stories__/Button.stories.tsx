@@ -375,6 +375,8 @@ export const Disabled: Story = () => (
   />
 );
 
+export const DisabledHover: Story = Disabled.bind({});
+
 export const ArrowDisabled: Story = () => (
   <ComponentTable
     Component={Button}

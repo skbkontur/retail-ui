@@ -393,7 +393,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
           t.btnBorderWidth,
         )};
 
-        &:hover {
+        &:hover:not(.${globalClasses.disabled}) {
           ${buttonHoverMixin(
             t.btnDefaultHoverBg,
             t.btnDefaultHoverBgStart,
@@ -421,7 +421,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
           t.btnBorderWidth,
         )};
 
-        &:hover {
+        &:hover:not(.${globalClasses.disabled}) {
           ${buttonHoverMixin(
             t.btnPrimaryHoverBg,
             t.btnPrimaryHoverBgStart,
@@ -449,7 +449,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
           t.btnBorderWidth,
         )};
 
-        &:hover {
+        &:hover:not(.${globalClasses.disabled}) {
           ${buttonHoverMixin(
             t.btnSuccessHoverBg,
             t.btnSuccessHoverBgStart,
@@ -477,7 +477,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
           t.btnBorderWidth,
         )};
 
-        &:hover {
+        &:hover:not(.${globalClasses.disabled}) {
           ${buttonHoverMixin(
             t.btnDangerHoverBg,
             t.btnDangerHoverBgStart,
@@ -505,7 +505,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
           t.btnBorderWidth,
         )};
 
-        &:hover {
+        &:hover:not(.${globalClasses.disabled}) {
           ${buttonHoverMixin(
             t.btnPayHoverBg,
             t.btnPayHoverBgStart,
@@ -532,7 +532,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
 
         ${buttonUseMixin(t.btnTextBg, '', '', t.btnTextTextColor, t.btnTextBorderColor, t.btnBorderWidth)};
 
-        &:hover {
+        &:hover:not(.${globalClasses.disabled}) {
           ${buttonHoverMixin(
             t.btnTextHoverBg,
             '',
@@ -553,7 +553,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       return emotion.css`
         ${buttonUseMixin(t.btnBacklessBg, '', '', t.btnBacklessTextColor, t.btnBacklessBorderColor, t.btnBorderWidth)};
 
-        &:hover {
+        &:hover:not(.${globalClasses.disabled}) {
           ${buttonHoverMixin(
             t.btnBacklessHoverBg,
             '',
@@ -574,7 +574,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       return emotion.css`
         ${buttonUseMixin(t.btnFillBg, '', '', t.btnDefaultTextColor, '', '')};
 
-        &:hover {
+        &:hover:not(.${globalClasses.disabled}) {
           ${buttonHoverMixin(t.btnFillHoverBg, '', '', t.btnDefaultHoverTextColor, '', '')};
         }
 

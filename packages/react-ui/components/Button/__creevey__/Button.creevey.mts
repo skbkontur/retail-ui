@@ -68,6 +68,41 @@ kind('Button', () => {
     buttonTests();
   });
 
+  story('DisabledHover', ({ setStoryParameters }) => {
+    setStoryParameters({
+      skip: {
+        'forcePseudoState is chromium only': { in: /^(?!\bchrome2022(Dark)?\b)/, tests: 'forced hover' },
+        'hover does not work in chrome': { in: /^(?!\bfirefox2022(Dark)?\b)/, tests: 'hover' },
+      },
+    });
+
+    test('hover', async (context) => {
+      const page = context.webdriver;
+      const button = page.getByRole('button', { name: 'Button' }).first();
+      await button.evaluate((el) => {
+        el.style.pointerEvents = 'auto';
+      });
+      await button.hover({ force: true });
+      if (!(await button.evaluate((el) => el.matches(':disabled:hover')))) {
+        throw new Error('disabled button is not hovered');
+      }
+      await context.matchImage(await context.takeScreenshot(), 'hover');
+    });
+
+    test('forced hover', async (context) => {
+      const page = context.webdriver;
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument');
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: 'button' });
+      for (const nodeId of nodeIds) {
+        await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['hover'] });
+      }
+      await context.matchImage(await context.takeScreenshot(), 'forced hover');
+    });
+  });
+
   story('ButtonAsLinkIconColor', ({ setStoryParameters }) => {
     setStoryParameters({
       skip: {
