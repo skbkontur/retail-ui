@@ -4,6 +4,7 @@ import { ComboBox } from '../../../components/ComboBox/ComboBox.js';
 import { MaskedInput } from '../../../components/MaskedInput/MaskedInput.js';
 import { MaskedInputMasks } from '../../../components/MaskedInputV2/MaskedInputV2.phone.js';
 import { Select } from '../../../components/Select/Select.js';
+import { Textarea } from '../../../components/Textarea/Textarea.js';
 import { ReactUIFeatureFlagsContext } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { Meta, Story } from '../../../typings/stories.js';
 import { FeatureFlagToggle } from '../../FeatureFlagToggle.js';
@@ -26,6 +27,22 @@ export const SelectAutoScrollToSelectedItem: Story = () => {
           value={value}
           onValueChange={setValue}
           items={['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']}
+        />
+      </ReactUIFeatureFlagsContext.Provider>
+    </>
+  );
+};
+
+export const TextareaAutoresizePlaceholder: Story = () => {
+  const [isFlagEnabled, setIsFlagEnabled] = React.useState(true);
+  return (
+    <>
+      <FeatureFlagToggle {...{ isFlagEnabled, setIsFlagEnabled }} />
+      <ReactUIFeatureFlagsContext.Provider value={{ textareaAutoresizePlaceholder: isFlagEnabled }}>
+        <Textarea
+          autoResize
+          rows={1}
+          placeholder="Длинный плейсхолдер, который не помещается в одну строку и должен увеличивать высоту поля при автоматическом ресайзе"
         />
       </ReactUIFeatureFlagsContext.Provider>
     </>

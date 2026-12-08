@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { ReactUIFeatureFlagsContext } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { Story } from '../../../typings/stories.js';
 import { Button } from '../../Button/index.js';
 import { Gapped } from '../../Gapped/index.js';
@@ -163,6 +164,16 @@ TextareaInInlineFlexAndText.parameters = { creevey: { skip: true } };
 
 export const AutoresizableTextareaStory: Story = () => <AutoresizableTextarea />;
 AutoresizableTextareaStory.storyName = 'Autoresizable textarea';
+
+export const AutoresizeLongPlaceholder: Story = () => (
+  <ReactUIFeatureFlagsContext.Provider value={{ textareaAutoresizePlaceholder: true }}>
+    <Gapped gap={16} vertical>
+      <Textarea autoResize rows={1} width={250} placeholder={TEXT_SAMPLE} />
+      <Textarea autoResize rows={1} width={250} placeholder={TEXT_SAMPLE} defaultValue="Short value" />
+    </Gapped>
+  </ReactUIFeatureFlagsContext.Provider>
+);
+AutoresizeLongPlaceholder.storyName = 'Autoresize long placeholder';
 
 export const TextareaWithCustomWidth = () => (
   <Gapped gap={16} vertical>

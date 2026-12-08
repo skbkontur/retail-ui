@@ -53,6 +53,12 @@ import { ReactUIFeatureFlagsContext } from '@skbkontur/react-ui';
 
 <Story of={FeatureFlagsStories.SelectAutoScrollToSelectedItem} />
 
+### textareaAutoresizePlaceholder
+
+Флаг включает учёт `placeholder` при автоматическом ресайзе `Textarea` (`autoResize`). Без флага высота рассчитывается только по значению поля, из-за чего длинный плейсхолдер обрезается.
+
+<Story of={FeatureFlagsStories.TextareaAutoresizePlaceholder} />
+
 ### maskedInputUseLegacyBehavior
 
 По умолчанию `MaskedInput` и `ComboBox` с маской используют исправленную реализацию MaskedInputV2. Флаг включает legacy-поведение прежней реализации.

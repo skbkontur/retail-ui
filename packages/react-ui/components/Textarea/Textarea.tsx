@@ -13,6 +13,9 @@ import { isSafariWithTextareaBug } from '../../lib/client.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import { isTestEnv } from '../../lib/currentEnvironment.js';
 import { isKeyEnter } from '../../lib/events/keyboard/identifiers.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
 import * as LayoutEvents from '../../lib/LayoutEvents.js';
 import { needsPolyfillPlaceholder } from '../../lib/needsPolyfillPlaceholder.js';
@@ -185,6 +188,7 @@ export class Textarea extends React.Component<TextareaProps, TextareaState> {
   private cx!: Emotion['cx'];
   private globalObject!: GlobalObject;
   private theme!: Theme;
+  private featureFlags!: ReactUIFeatureFlags;
   private selectAllId: number | null = null;
   private node: Nullable<HTMLTextAreaElement>;
   private fakeNode: Nullable<HTMLTextAreaElement>;
@@ -234,7 +238,10 @@ export class Textarea extends React.Component<TextareaProps, TextareaState> {
     const { rows, maxRows } = this.getProps();
     if (
       this.props.autoResize &&
-      (rows !== prevProps.rows || maxRows !== prevProps.maxRows || this.props.value !== prevProps.value)
+      (rows !== prevProps.rows ||
+        maxRows !== prevProps.maxRows ||
+        this.props.value !== prevProps.value ||
+        (this.featureFlags.textareaAutoresizePlaceholder && this.props.placeholder !== prevProps.placeholder))
     ) {
       this.autoResize();
     }
@@ -244,16 +251,23 @@ export class Textarea extends React.Component<TextareaProps, TextareaState> {
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
           return (
-            <CommonWrapper rootNodeRef={this.setRootNode} {...this.getProps()}>
-              {this.renderMain}
-            </CommonWrapper>
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+                return (
+                  <CommonWrapper rootNodeRef={this.setRootNode} {...this.getProps()}>
+                    {this.renderMain}
+                  </CommonWrapper>
+                );
+              }}
+            </ThemeContext.Consumer>
           );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -377,6 +391,7 @@ export class Textarea extends React.Component<TextareaProps, TextareaState> {
       const fakeProps = {
         value: this.props.value,
         defaultValue: this.props.defaultValue,
+        placeholder: this.featureFlags.textareaAutoresizePlaceholder ? placeholder : undefined,
         className: this.cx(textareaClassNames, this.styles.fake()),
         readOnly: true,
       };
@@ -518,7 +533,13 @@ export class Textarea extends React.Component<TextareaProps, TextareaState> {
       return;
     }
     if (this.props.value === undefined) {
-      fakeNode.value = node.value;
+      if (this.featureFlags.textareaAutoresizePlaceholder) {
+        // Measure the placeholder as text because Firefox < 151 excludes it from scrollHeight.
+        // https://bugzilla.mozilla.org/show_bug.cgi?id=1239595
+        fakeNode.value = node.value || this.props.placeholder || '';
+      } else {
+        fakeNode.value = node.value;
+      }
     }
 
     const { rows, maxRows } = this.getProps();
