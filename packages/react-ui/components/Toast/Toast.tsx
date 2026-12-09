@@ -60,7 +60,7 @@ export interface ToastProps extends Pick<AriaAttributes, 'aria-label'>, CommonPr
 export interface ToastPushConfig {
   /** Добавляет кнопку действия в тост. */
   action?: Nullable<Action>;
-  /** Длительность показа в миллисекундах. */
+  /** Длительность показа в миллисекундах. При `showTime: Infinity` тост не закрывается сам. */
   showTime?: number;
   /** Показывает кнопку закрытия рядом с текстом. */
   showCloseIcon?: boolean;
@@ -235,9 +235,11 @@ export class Toast extends React.Component<ToastProps, ToastState> {
   private _setTimer = () => {
     this._clearTimer();
 
-    let showTime = this.state.action ? 7000 : 3000;
-    showTime = this.state.showTime ?? showTime;
-    this._timeout = setTimeout(this.close, showTime);
+    const showTime = this.state.showTime;
+    if (showTime === Infinity) {
+      return;
+    }
+    this._timeout = setTimeout(this.close, showTime ?? (this.state.action ? 7000 : 3000));
   };
 
   private _refToast = (element: ToastView) => {

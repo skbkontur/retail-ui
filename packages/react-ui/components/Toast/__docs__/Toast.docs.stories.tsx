@@ -39,6 +39,28 @@ export const PushShowTimeExample: Story = () => {
 PushShowTimeExample.storyName = 'Длительность показа тоста';
 
 /**
+ * С `showTime: Infinity` тост не закрывается сам — убрать его можно методом `close` или крестиком.
+ */
+export const PushWithInfinityShowTimeExample: Story = () => {
+  const toastRef = React.useRef<Toast>(null);
+
+  return (
+    <>
+      <Toast ref={toastRef} />
+      <Gapped>
+        <Button
+          onClick={() => toastRef.current?.push('Тост без автозакрытия', { showTime: Infinity, showCloseIcon: true })}
+        >
+          Показать тост
+        </Button>
+        <Button onClick={() => toastRef.current?.close()}>Закрыть</Button>
+      </Gapped>
+    </>
+  );
+};
+PushWithInfinityShowTimeExample.storyName = 'Тост без автозакрытия';
+
+/**
  * Поле `use` из второго аргумента метода `push` задаёт стиль оформления тоста: он будет выглядеть как предупреждение, а не как обычное нейтральное сообщение.
  */
 export const PushWithUseErrorExample: Story = () => {

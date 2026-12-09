@@ -49,6 +49,19 @@ describe('Toast', () => {
     expect(screen.queryByTestId(ToastDataTids.toastView)).not.toBeInTheDocument();
   });
 
+  it('does not hide message with showTime Infinity', () => {
+    const toastRef = React.createRef<Toast>();
+    render(<Toast ref={toastRef} />);
+    act(() => {
+      toastRef.current?.push('message', { showTime: Infinity });
+    });
+    act(() => {
+      // При `Infinity` таймер не ставится вовсе, поэтому тост должен пережить прогон всех таймеров.
+      vi.runAllTimers();
+    });
+    expect(screen.getByTestId(ToastDataTids.toastView)).toBeInTheDocument();
+  });
+
   it('calls onPush at push', () => {
     const toastRef = React.createRef<Toast>();
     const onPush = vi.fn();
