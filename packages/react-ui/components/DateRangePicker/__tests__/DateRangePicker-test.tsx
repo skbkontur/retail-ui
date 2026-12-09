@@ -505,6 +505,63 @@ describe('DateRangePicker', () => {
     },
   );
 
+  it('updates the end on the first arrow press when the disabled start has the same day of month', async () => {
+    const onValueChange = vi.fn();
+    render(
+      <DateRangePicker>
+        <DateRangePicker.Start value="03.07.2025" disabled />
+        <DateRangePicker.End value="03.06.2025" onValueChange={onValueChange} />
+      </DateRangePicker>,
+    );
+
+    await userEvent.tab();
+    const end = screen.getByTestId(DateRangePickerDataTids.end);
+    expect(end).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowUp}');
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('03.07.2025');
+    expect(end).toHaveTextContent('03.07.2025');
+  });
+
+  it.each([
+    { field: 'end', value: '03.06.2025', fixed: '10.06.2025', limit: '05.06.2025', key: 'ArrowUp' },
+    { field: 'start', value: '12.06.2025', fixed: '05.06.2025', limit: '10.06.2025', key: 'ArrowDown' },
+  ] as const)(
+    'blinks without changing $field when the disabled date conflicts with its limit',
+    async ({ field, value, fixed, limit, key }) => {
+      const onValueChange = vi.fn();
+      const ref = React.createRef<DateInput>();
+      const isStart = field === 'start';
+
+      render(
+        <DateRangePicker>
+          {isStart ? (
+            <DateRangePicker.Start ref={ref} value={value} minDate={limit} onValueChange={onValueChange} />
+          ) : (
+            <DateRangePicker.Start value={fixed} disabled />
+          )}
+          {isStart ? (
+            <DateRangePicker.End value={fixed} disabled />
+          ) : (
+            <DateRangePicker.End ref={ref} value={value} maxDate={limit} onValueChange={onValueChange} />
+          )}
+        </DateRangePicker>,
+      );
+
+      const input = screen.getByTestId(DateRangePickerDataTids[field]);
+      await userEvent.tab();
+      expect(input).toHaveFocus();
+      const blink = vi.spyOn(ref.current!, 'blink');
+
+      await userEvent.keyboard(`{${key}}`);
+
+      expect(blink).toHaveBeenCalledTimes(1);
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(input).toHaveTextContent(value);
+    },
+  );
+
   it('should handle onValueChange event when typing', async () => {
     const onStartValueChange = vi.fn();
     const onEndValueChange = vi.fn();

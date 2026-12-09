@@ -91,22 +91,27 @@ export class InternalDateMediator {
     const start = iDate.getRangeStart();
     const end = iDate.getRangeEnd();
 
-    const isValidRange = iDate.validate({ checks: [InternalDateValidateCheck.Range] });
+    const rangeValidation = { checks: [InternalDateValidateCheck.Range] };
+    const isValidRange = iDate.validate(rangeValidation);
     if (!isValidRange) {
-      // Удерживаем дату в заданном диапазоне
+      // Если дата уже вне диапазона, пробуем подставить ближайшую границу.
       if (start && InternalDateGetter.max([iDate, start]) === start) {
         iDate.duplicateOf(start);
       } else if (end && InternalDateGetter.min([iDate, end]) === end) {
         iDate.duplicateOf(end);
       }
     } else {
-      const clone = iDate.clone().shift(calculatedType, step, { isRange: false, isLoop: true, isCutFeb: true });
-      if (clone.validate({ checks: [InternalDateValidateCheck.Range] })) {
-        iDate.duplicateOf(clone);
-      }
+      // Стрелка меняет выбранный день, месяц или год на единицу.
+      iDate.shift(calculatedType, step, { isRange: false, isLoop: true, isCutFeb: true });
     }
 
-    const changed = !this.iDate.isEqualComponentDate(calculatedType, iDate);
+    // Проверяем, что дата не раньше minDate и не позже maxDate.
+    // Если результат вне диапазона, оставляем прежнюю дату.
+    if (!iDate.validate(rangeValidation)) {
+      return false;
+    }
+
+    const changed = !this.iDate.isEqual(iDate);
     this.iDate = iDate;
     return changed;
   }
