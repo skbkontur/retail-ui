@@ -19,18 +19,22 @@ const getAliasFromSize = (size: number) =>
     Math.abs(size - a) > Math.abs(size - b) ? 1 : -1,
   )[0][0] as IconSizeAliases;
 
-export const iconSizer = <T extends IconSizingProps>(sizes: Sizes, iconName: string) =>
-  forwardRefAndIconName<SVGSVGElement, IconSizingProps & T>(
+export const iconSizer = <T extends IconSizingProps>(sizes: Sizes | (() => Sizes), iconName: string) => {
+  const useSizes = typeof sizes === 'function' ? sizes : () => sizes;
+
+  return forwardRefAndIconName<SVGSVGElement, IconSizingProps & T>(
     iconName,
     ({ size = DEFAULT_ICON_ALIAS, ...props }, ref) => {
+      const icons = useSizes();
       let alias: IconSizeAliases = DEFAULT_ICON_ALIAS;
       if (size !== alias && isAlias(size)) {
         alias = size;
       } else if (typeof size === 'number') {
         alias = getAliasFromSize(size);
       }
-      const Icon = sizes[alias]();
+      const Icon = icons[alias]();
 
       return React.cloneElement(Icon, { ref, ...props });
     },
   );
+};
