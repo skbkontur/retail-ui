@@ -574,6 +574,19 @@ describe('Popup fallback position logic', () => {
     expect(getLocation).toHaveBeenLastCalledWith(popupElement, popup.state.location, false);
   });
 
+  it('measures an anchor offset once per position in each update', () => {
+    const getAnchorOffsetY = vi.fn().mockReturnValueOnce(undefined).mockReturnValue(10);
+    const { popup } = mountPopup({ positions: ['right top'], getAnchorOffsetY });
+    (popup as any).lastPopupContentElement = document.createElement('div');
+    vi.spyOn(PopupHelper, 'isFullyVisible').mockReturnValue(false);
+
+    act(() => popup['updateLocation']());
+    expect(getAnchorOffsetY).toHaveBeenCalledTimes(1);
+
+    act(() => popup['updateLocation']());
+    expect(getAnchorOffsetY).toHaveBeenCalledTimes(2);
+  });
+
   it('picks first fully visible position before fallback heuristic', () => {
     const popupElement = document.createElement('div');
     const { popup, anchorElement } = mountPopup({

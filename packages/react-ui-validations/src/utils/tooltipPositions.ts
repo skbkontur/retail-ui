@@ -1,6 +1,6 @@
 import type { TooltipExtendedPosition, TooltipPosition } from '../ValidationTooltip.js';
 
-const STANDARD_TOOLTIP_POSITIONS: readonly TooltipPosition[] = [
+export const STANDARD_TOOLTIP_POSITIONS: readonly TooltipPosition[] = [
   'top left',
   'top center',
   'top right',

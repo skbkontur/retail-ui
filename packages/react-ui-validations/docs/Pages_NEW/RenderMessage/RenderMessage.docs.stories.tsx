@@ -1,5 +1,5 @@
 import { IconWarningCircleRegular16 } from '@skbkontur/icons/IconWarningCircleRegular16';
-import { Gapped, Input, Select, Switcher, ThemeContext } from '@skbkontur/react-ui';
+import { Button, Checkbox, Gapped, Input, Select, Switcher, ThemeContext, Tooltip } from '@skbkontur/react-ui';
 import {
   ValidationContainer,
   ValidationsFeatureFlagsContext,
@@ -56,6 +56,83 @@ export const ExampleTooltip: Story = () => {
   );
 };
 ExampleTooltip.storyName = 'Тултип';
+
+/** Пример тултипа по гайдам у группы чекбоксов. */
+export const ExampleTooltipAtGroupTitle: Story = () => {
+  interface CheckboxGroupProps {
+    value: string[];
+    onSelectionChange: (value: string[]) => void;
+    error?: boolean;
+  }
+
+  const CheckboxGroup = React.useMemo(
+    () =>
+      React.forwardRef<HTMLDivElement, CheckboxGroupProps>(function CheckboxGroup(
+        { value, onSelectionChange, error },
+        ref,
+      ) {
+        return (
+          <div ref={ref} tabIndex={-1} role="group" aria-label="Виды отчётности">
+            <Gapped vertical>
+              {['Бухгалтерская', 'Налоговая', 'Статистическая'].map((item) => (
+                <Checkbox
+                  key={item}
+                  checked={value.includes(item)}
+                  error={error}
+                  onValueChange={(checked) =>
+                    onSelectionChange(checked ? [...value, item] : value.filter((value) => value !== item))
+                  }
+                >
+                  {item}
+                </Checkbox>
+              ))}
+            </Gapped>
+          </div>
+        );
+      }),
+    [],
+  );
+  const container = React.useRef<ValidationContainer>(null);
+  const theme = React.useContext(ThemeContext);
+  const [value, setValue] = React.useState<string[]>([]);
+
+  const renderMessage: RenderErrorMessage = (control, hasError, validation) => (
+    <Gapped vertical>
+      <Tooltip
+        pos="right top"
+        trigger={hasError ? 'opened' : 'closed'}
+        render={() => validation?.message}
+        closeButton={false}
+      >
+        <strong
+          style={{
+            display: 'inline-block',
+            paddingRight: theme.tooltipPinSizeSmall,
+            lineHeight: theme.tooltipLineHeightSmall,
+          }}
+        >
+          Виды отчётности
+        </strong>
+      </Tooltip>
+      {control}
+    </Gapped>
+  );
+
+  return (
+    <ValidationContainer ref={container}>
+      <Gapped vertical gap={16}>
+        <ValidationWrapper
+          validationInfo={value.length ? null : { message: 'Выберите хотя бы один вид отчётности', type: 'submit' }}
+          renderMessage={renderMessage}
+        >
+          <CheckboxGroup value={value} onSelectionChange={setValue} />
+        </ValidationWrapper>
+        <Button onClick={() => container.current?.validate()}>Проверить</Button>
+      </Gapped>
+    </ValidationContainer>
+  );
+};
+ExampleTooltipAtGroupTitle.storyName = 'Тултип у заголовка группы';
 
 /** Функция `text(pos)` показывает сообщение текстом справа или снизу от контрола. */
 export const ExampleText: Story = () => {

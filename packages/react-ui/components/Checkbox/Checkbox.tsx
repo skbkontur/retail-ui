@@ -16,6 +16,7 @@ import { withSize } from '../../lib/size/SizeDecorator.js';
 import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import type { SizeProp } from '../../lib/types/props.js';
+import { VALIDATION_TOOLTIP_ANCHOR_ATTRIBUTE } from '../../lib/validationAnchor.js';
 import type { Override } from '../../typings/utility-types.js';
 import { getStyles, globalClasses } from './Checkbox.styles.js';
 import { CheckedIcon } from './CheckedIcon.js';
@@ -295,6 +296,7 @@ export class Checkbox extends React.PureComponent<CheckboxProps, CheckboxState> 
 
     const box = (
       <div
+        {...{ [VALIDATION_TOOLTIP_ANCHOR_ATTRIBUTE]: 'checkbox' }}
         className={this.cx(this.getBoxWrapperSizeClassName(), {
           [this.styles.boxWrapper(this.theme)]: true,
         })}

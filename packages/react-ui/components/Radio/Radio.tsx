@@ -16,6 +16,7 @@ import { withSize } from '../../lib/size/SizeDecorator.js';
 import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import type { SizeProp } from '../../lib/types/props.js';
+import { VALIDATION_TOOLTIP_ANCHOR_ATTRIBUTE } from '../../lib/validationAnchor.js';
 import type { Override } from '../../typings/utility-types.js';
 import { RadioGroupContext } from '../RadioGroup/RadioGroupContext.js';
 import type { RadioGroupContextType } from '../RadioGroup/RadioGroupContext.js';
@@ -254,7 +255,7 @@ export class Radio<T> extends React.Component<RadioProps<T>, RadioState> {
         <FocusControlWrapper onBlurWhenDisabled={this.resetFocus}>
           <input {...inputProps} />
         </FocusControlWrapper>
-        <span {...radioProps}>
+        <span {...{ [VALIDATION_TOOLTIP_ANCHOR_ATTRIBUTE]: 'radio' }} {...radioProps}>
           <span className={this.styles.placeholder()} />
         </span>
         {this.props.children && (

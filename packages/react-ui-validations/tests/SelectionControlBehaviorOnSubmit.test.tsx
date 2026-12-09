@@ -33,6 +33,11 @@ const renderValidationContainer = (input: React.ReactElement): React.RefObject<V
 };
 
 describe('validation tooltip hides after value change', () => {
+  beforeAll(() => {
+    /** jsdom does not provide text geometry. */
+    Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
+  });
+
   it('in RadioGroup', async () => {
     renderValidationContainer(<RadioGroup items={['one', 'two']} />);
     await userEvent.click(screen.getByRole('button', { name: `submit` }));

@@ -1,7 +1,7 @@
 import 'creevey/playwright';
 import { kind, story, test } from 'creevey';
 
-import { tid, waitForByTid } from './helpers.mjs';
+import { checkSideAlignment, tid, waitForByTid } from './helpers.mjs';
 
 kind('Radiogroup', () => {
   story('RadioGroupWithItemsProp', () => {
@@ -19,6 +19,12 @@ kind('Radiogroup', () => {
       await page.locator(tid('button')).click();
       await waitForByTid(page, 'PopupContent');
       await context.matchImage(await context.takeScreenshot());
+    });
+  });
+
+  story('TooltipWithMultilineCaption', () => {
+    test('first line', async (context) => {
+      await checkSideAlignment(context, 'tooltip-radio-group');
     });
   });
 });

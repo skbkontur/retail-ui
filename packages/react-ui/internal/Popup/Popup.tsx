@@ -1,4 +1,4 @@
-﻿import type { Emotion } from '@emotion/css/create-instance';
+import type { Emotion } from '@emotion/css/create-instance';
 import type { HTMLAttributes, Ref } from 'react';
 import React from 'react';
 import { flushSync } from 'react-dom';
@@ -97,6 +97,23 @@ export interface PopupProps
    */
   anchorElement: React.ReactNode | Element;
   /**
+   * Возвращает элемент для расчёта положения попапа.
+   * Для RadioGroup и Checkbox привязывает клювик к первому видимому
+   * контролу в top left и последнему в bottom left.
+   * Наведение и фокус отслеживаются на исходном anchorElement.
+   * Отступ до отдельного якоря отсчитывается от кончика клювика.
+   * @ignore
+   */
+  getPositionAnchor?: (position: PopupPositionsType) => Element | undefined;
+  /**
+   * Возвращает вертикальное смещение попапа относительно исходного элемента.
+   * Для RadioGroup и Checkbox совмещает базовые линии первых строк
+   * сообщения и подписи: в right top / left top — первого измеряемого
+   * пункта, в right bottom / left bottom — последнего.
+   * @ignore
+   */
+  getAnchorOffsetY?: (popupElement: Element, position: PopupPositionsType) => number | undefined;
+  /**
    * Фон попапа и пина
    */
   backgroundColor?: React.CSSProperties['backgroundColor'];
@@ -186,7 +203,11 @@ interface PopupLocation {
   position: PopupPositionsType;
   isFullyVisible: boolean;
   pinOffset: number;
+  anchorOffsetY?: number;
+  anchorMargin?: number;
 }
+
+type PopupPositionResult = PopupLocation['coordinates'] & Pick<PopupLocation, 'anchorOffsetY' | 'anchorMargin'>;
 
 export interface PopupState {
   location: Nullable<PopupLocation>;
@@ -264,6 +285,7 @@ export class Popup extends React.Component<PopupProps, PopupState> {
   private locationUpdateId: Nullable<number> = null;
   private viewportSize: Nullable<{ width: number; height: number }> = null;
   private lastPopupContentElement: Nullable<Element>;
+  private anchorOffsetsY?: Map<PopupPositionsType, number | undefined>;
   private isMobileLayout!: boolean;
   public getRootNode!: TGetRootNode;
   private setRootNode!: TSetRootNode;
@@ -534,7 +556,7 @@ export class Popup extends React.Component<PopupProps, PopupState> {
 
     const relativeShift = this.getRelativeShift();
     const { direction } = PopupHelper.getPositionObject(location.position);
-    const margin = this.getMargin();
+    const margin = location.anchorMargin ?? this.getMargin();
     const rootStyle: React.CSSProperties = {
       maxWidth: this.getMobileMaxWidth(maxWidth),
       top: location.coordinates.top + relativeShift.top,
@@ -584,7 +606,7 @@ export class Popup extends React.Component<PopupProps, PopupState> {
               {location !== DUMMY_LOCATION && this.renderHoverBridge(direction, margin)}
               {location !== DUMMY_LOCATION &&
                 (!this.isMobileLayout || this.props.withoutMobile) &&
-                this.renderPin(location.position)}
+                this.renderPin(location)}
             </ZIndex>
           </CommonWrapper>
         )}
@@ -629,19 +651,20 @@ export class Popup extends React.Component<PopupProps, PopupState> {
     }
   };
 
-  private renderPin(positionName: PopupPositionsType): React.ReactNode {
+  private renderPin({ position: positionName, anchorOffsetY }: PopupLocation): React.ReactNode {
     const { pinSize, backgroundColor } = this.props;
     const { hasPin } = this.getProps();
     const position = PopupHelper.getPositionObject(positionName);
+    const pinAlign = position.align === 'bottom' && anchorOffsetY !== undefined ? 'top' : position.align;
 
     return (
       hasPin &&
       !isPopupNonPinnablePosition(positionName) && (
         <PopupPin
           popupElement={this.lastPopupContentElement}
-          popupPosition={positionName}
+          popupPosition={`${position.direction} ${pinAlign}`}
           size={pinSize || parseInt(this.theme.popupPinSize)}
-          offset={this.getPinOffset(position.align)}
+          offset={this.getPinOffset(pinAlign)}
           backgroundColor={backgroundColor || this.theme.popupBackground}
         />
       )
@@ -682,11 +705,15 @@ export class Popup extends React.Component<PopupProps, PopupState> {
     );
   }
 
-  private getMargin(): number {
+  private getMargin(hasPositionAnchor = false): number {
     const { margin: marginFromProps } = this.props;
-    return isNonNullable(marginFromProps) && !isNaN(marginFromProps)
-      ? marginFromProps
-      : parseInt(this.theme.popupMargin) || 0;
+    const margin =
+      isNonNullable(marginFromProps) && !isNaN(marginFromProps)
+        ? marginFromProps
+        : parseInt(this.theme.popupMargin) || 0;
+    const pinSize =
+      hasPositionAnchor && this.getProps().hasPin ? this.props.pinSize || parseInt(this.theme.popupPinSize) : 0;
+    return margin + pinSize;
   }
 
   private handleLayoutEvent = () => {
@@ -720,7 +747,13 @@ export class Popup extends React.Component<PopupProps, PopupState> {
       return;
     }
 
-    const location = this.getLocation(popupContentElement, this.state.location, viewportResized);
+    let location: Nullable<PopupLocation>;
+    this.anchorOffsetsY = this.props.getAnchorOffsetY ? new Map() : undefined;
+    try {
+      location = this.getLocation(popupContentElement, this.state.location, viewportResized);
+    } finally {
+      this.anchorOffsetsY = undefined;
+    }
     if (location) {
       this.props.onPositionChange?.(location.position, location.isFullyVisible);
     }
@@ -761,7 +794,9 @@ export class Popup extends React.Component<PopupProps, PopupState> {
       x.coordinates.left === y.coordinates.left &&
       x.coordinates.top === y.coordinates.top &&
       x.position === y.position &&
-      x.pinOffset === y.pinOffset
+      x.pinOffset === y.pinOffset &&
+      x.anchorOffsetY === y.anchorOffsetY &&
+      x.anchorMargin === y.anchorMargin
     );
   }
 
@@ -844,13 +879,9 @@ export class Popup extends React.Component<PopupProps, PopupState> {
     }
 
     const coordinates = this.getCoordinates(anchorRect, popupRect, position);
+    const fitsViewport = PopupHelper.isFullyVisible(coordinates, popupRect, this.globalObject);
     const locationAfterPadding = this.applyMobileViewportPadding(
-      {
-        coordinates,
-        position,
-        isFullyVisible: PopupHelper.isFullyVisible(coordinates, popupRect, this.globalObject),
-        pinOffset: 0,
-      },
+      this.createLocation(position, coordinates, fitsViewport),
       popupRect,
     );
     const isFullyVisible = locationAfterPadding.isFullyVisible;
@@ -884,7 +915,7 @@ export class Popup extends React.Component<PopupProps, PopupState> {
       const isFullyVisible = PopupHelper.isFullyVisible(coordinates, popupRect, this.globalObject);
 
       if (!this.isMobileLayout && isFullyVisible) {
-        return { coordinates, position, isFullyVisible: true, pinOffset: 0 };
+        return this.createLocation(position, coordinates, true);
       }
 
       if (this.isMobileLayout) {
@@ -916,16 +947,9 @@ export class Popup extends React.Component<PopupProps, PopupState> {
       ? this.pickBestFallbackPosition(positions, anchorRect, popupRect)
       : positions[0];
     const coordinates = this.getCoordinates(anchorRect, popupRect, position);
+    const isFullyVisible = PopupHelper.isFullyVisible(coordinates, popupRect, this.globalObject);
 
-    return this.applyMobileViewportPadding(
-      {
-        coordinates,
-        position,
-        isFullyVisible: PopupHelper.isFullyVisible(coordinates, popupRect, this.globalObject),
-        pinOffset: 0,
-      },
-      popupRect,
-    );
+    return this.applyMobileViewportPadding(this.createLocation(position, coordinates, isFullyVisible), popupRect);
   }
 
   private getMobileVerticalFallbackLocation(
@@ -962,15 +986,22 @@ export class Popup extends React.Component<PopupProps, PopupState> {
   private buildLocationForPosition(position: PopupPositionsType, anchorRect: Rect, popupRect: Rect): PopupLocation {
     const coordinates = this.getCoordinates(anchorRect, popupRect, position);
 
-    return this.applyMobileViewportPadding(
-      {
-        coordinates,
-        position,
-        isFullyVisible: false,
-        pinOffset: 0,
-      },
-      popupRect,
-    );
+    return this.applyMobileViewportPadding(this.createLocation(position, coordinates, false), popupRect);
+  }
+
+  private createLocation(
+    position: PopupPositionsType,
+    { top, left, anchorOffsetY, anchorMargin }: PopupPositionResult,
+    isFullyVisible: boolean,
+  ): PopupLocation {
+    return {
+      coordinates: { top, left },
+      position,
+      isFullyVisible,
+      pinOffset: 0,
+      anchorOffsetY,
+      anchorMargin,
+    };
   }
 
   private getViewportSidePadding(): number {
@@ -1183,44 +1214,67 @@ export class Popup extends React.Component<PopupProps, PopupState> {
     };
   };
 
-  private getCoordinates(anchorRect: Rect, popupRect: Rect, positionName: string) {
-    const margin = this.getMargin();
+  /** Reuses measurements when several candidates check the same position in one update. */
+  private measureAnchorOffsetY(position: PopupPositionsType) {
+    const { getAnchorOffsetY } = this.props;
+    const { anchorOffsetsY, lastPopupContentElement } = this;
+    if (!getAnchorOffsetY || !lastPopupContentElement) {
+      return;
+    }
+    if (anchorOffsetsY?.has(position)) {
+      return anchorOffsetsY.get(position);
+    }
+    const offset = getAnchorOffsetY(lastPopupContentElement, position);
+    anchorOffsetsY?.set(position, offset);
+    return offset;
+  }
+
+  private getCoordinates(
+    defaultAnchorRect: Rect,
+    popupRect: Rect,
+    positionName: PopupPositionsType,
+  ): PopupPositionResult {
+    const positionAnchor = this.props.getPositionAnchor?.(positionName);
+    const anchorRect = positionAnchor ? PopupHelper.getElementAbsoluteRect(positionAnchor) : defaultAnchorRect;
+    const margin = this.getMargin(Boolean(positionAnchor));
+    const anchorMargin = positionAnchor ? margin : undefined;
     const position = PopupHelper.getPositionObject(positionName);
     const popupOffset = this.getProps().popupOffset + this.getPinnedPopupOffset(anchorRect, position);
+    const getSideCoordinates = (left: number) => {
+      const anchorOffsetY = this.measureAnchorOffsetY(positionName);
+      return {
+        top:
+          anchorOffsetY === undefined
+            ? PopupHelper.getVerticalPosition(anchorRect, popupRect, position.align, popupOffset)
+            : anchorRect.top + anchorOffsetY,
+        left,
+        anchorOffsetY,
+        anchorMargin,
+      };
+    };
 
-    const getDefaultCoordinates = () => ({
-      top: anchorRect.top - popupRect.height - margin,
+    const getVerticalCoordinates = (top: number) => ({
+      top,
       left: PopupHelper.getHorizontalPosition(anchorRect, popupRect, position.align, popupOffset),
+      anchorMargin,
     });
     switch (position.direction) {
       case 'top':
-        return getDefaultCoordinates();
+        return getVerticalCoordinates(anchorRect.top - popupRect.height - margin);
       case 'middle':
-        return {
-          top: anchorRect.top + anchorRect.height / 2 - popupRect.height / 2,
-          left: PopupHelper.getHorizontalPosition(anchorRect, popupRect, position.align, popupOffset),
-        };
+        return getVerticalCoordinates(anchorRect.top + anchorRect.height / 2 - popupRect.height / 2);
       case 'bottom':
-        return {
-          top: anchorRect.top + anchorRect.height + margin,
-          left: PopupHelper.getHorizontalPosition(anchorRect, popupRect, position.align, popupOffset),
-        };
+        return getVerticalCoordinates(defaultAnchorRect.top + defaultAnchorRect.height + margin);
       case 'left':
-        return {
-          top: PopupHelper.getVerticalPosition(anchorRect, popupRect, position.align, popupOffset),
-          left: anchorRect.left - popupRect.width - margin,
-        };
+        return getSideCoordinates(anchorRect.left - popupRect.width - margin);
       case 'right':
-        return {
-          top: PopupHelper.getVerticalPosition(anchorRect, popupRect, position.align, popupOffset),
-          left: anchorRect.left + anchorRect.width + margin,
-        };
+        return getSideCoordinates(anchorRect.left + anchorRect.width + margin);
       default:
         warning(
           false,
           `Unexpected align '${position.direction}'. Must be one of - 'top', 'bottom', 'left', 'right', 'center', 'middle'. Returning default value.`,
         );
-        return getDefaultCoordinates();
+        return getVerticalCoordinates(anchorRect.top - popupRect.height - margin);
     }
   }
 

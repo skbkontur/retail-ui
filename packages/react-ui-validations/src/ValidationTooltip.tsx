@@ -8,6 +8,7 @@ import type { Nullable } from '../typings/Types.js';
 import { getRootNode, Tooltip } from './ReactUiDetection.js';
 import { getFullValidationsFlagsContext } from './utils/featureFlagsContext/FeatureFlagsHelpers.js';
 import { ValidationsFeatureFlagsContext } from './utils/featureFlagsContext/ValidationsFeatureFlagsContext.js';
+import { getFirstLineBaseline } from './utils/getFirstLineBaseline.js';
 import { isStandardTooltipPosition } from './utils/tooltipPositions.js';
 import { getWin } from './utils/utils.js';
 
@@ -26,6 +27,15 @@ export type TooltipPosition =
   | 'right top'
   | 'right middle'
   | 'right bottom';
+
+/**
+ * Side positions that align the first message line with the first caption line.
+ * Top positions use the first option; bottom positions use the last.
+ */
+const BASELINE_ALIGNED_POSITIONS: readonly string[] = ['right top', 'left top', 'right bottom', 'left bottom'];
+
+/** Marks the checkbox or radio indicator used to position the validation tooltip. */
+const VALIDATION_TOOLTIP_ANCHOR_ATTRIBUTE = 'data-validation-tooltip-anchor';
 
 export interface ValidationTooltipProps {
   children: React.ReactElement<any>;
@@ -95,6 +105,8 @@ export class ValidationTooltip extends React.Component<ValidationTooltipProps, V
                 <Tooltip
                   useWrapper={false}
                   anchorElement={this.state.anchorElement}
+                  getAnchorOffsetY={this.getAnchorOffsetY}
+                  getPositionAnchor={this.getCheckboxOrRadioGroupAnchor}
                   pos={pos}
                   render={error ? render : undefined}
                   trigger={'hover&focus'}
@@ -120,6 +132,79 @@ export class ValidationTooltip extends React.Component<ValidationTooltipProps, V
     const HTMLElement = anchorElement && getWin(anchorElement)?.HTMLElement;
     if (HTMLElement && anchorElement instanceof HTMLElement && anchorElement !== this.state.anchorElement) {
       this.setState({ anchorElement });
+    }
+  };
+
+  /** Finds indicators for RadioGroup, a single Checkbox or a group of direct Checkbox children. */
+  private getValidationAnchors(last: boolean): Element[] {
+    const anchor = this.state.anchorElement;
+    if (!anchor) {
+      return [];
+    }
+
+    const isRadioGroup = anchor.getAttribute('role') === 'radiogroup';
+    const kind = isRadioGroup ? 'radio' : 'checkbox';
+    const markers = Array.from(anchor.querySelectorAll(`[${VALIDATION_TOOLTIP_ANCHOR_ATTRIBUTE}="${kind}"]`));
+
+    if (markers.length && !isRadioGroup) {
+      const labels = new Set<Element | null>(markers.map((marker) => marker.closest('label')));
+      if (!labels.has(anchor) && Array.from(anchor.children).some((child) => !labels.has(child))) {
+        return [];
+      }
+    }
+
+    return last ? markers.reverse() : markers;
+  }
+
+  /** Uses the first visible control for top left and the last for bottom left, skipping elements without geometry. */
+  private getCheckboxOrRadioGroupAnchor: TooltipProps['getPositionAnchor'] = (position) => {
+    if (position !== 'top left' && position !== 'bottom left') {
+      return;
+    }
+
+    for (const marker of this.getValidationAnchors(position === 'bottom left')) {
+      if (
+        marker.getBoundingClientRect().width > 0 &&
+        getWin(marker)?.getComputedStyle(marker).visibility !== 'hidden'
+      ) {
+        return marker;
+      }
+    }
+  };
+
+  /**
+   * Aligns validation tooltips for RadioGroup, Checkbox and custom checkbox groups.
+   * For side top/bottom positions, aligns the first message line with the first
+   * caption line of the first/last measurable option. Other cases keep default positioning.
+   * Returns the popup top relative to the anchor, or undefined for default positioning.
+   */
+  private getAnchorOffsetY: TooltipProps['getAnchorOffsetY'] = (popupElement, position) => {
+    const anchor = this.state.anchorElement;
+    if (!anchor || !BASELINE_ALIGNED_POSITIONS.includes(position)) {
+      return;
+    }
+
+    const popupRoot = popupElement.parentElement;
+    if (!popupRoot) {
+      return;
+    }
+
+    for (const marker of this.getValidationAnchors(position.endsWith('bottom'))) {
+      const caption = marker.closest('label');
+      if (!caption) {
+        continue;
+      }
+      const anchorBaseline = getFirstLineBaseline(caption);
+      if (anchorBaseline === undefined) {
+        continue;
+      }
+      const popupBaseline = getFirstLineBaseline(popupElement);
+      if (popupBaseline === undefined) {
+        return;
+      }
+      const captionOffset = anchorBaseline - anchor.getBoundingClientRect().top;
+      const messageOffset = popupBaseline - popupRoot.getBoundingClientRect().top;
+      return captionOffset - messageOffset;
     }
   };
 }

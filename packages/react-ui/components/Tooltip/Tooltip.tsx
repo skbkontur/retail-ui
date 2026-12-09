@@ -74,6 +74,24 @@ export interface TooltipProps extends CommonProps {
   /** Элемент, относительно которого позиционируется тултип. */
   anchorElement?: HTMLElement;
 
+  /**
+   * Возвращает элемент для расчёта положения тултипа.
+   * Для RadioGroup и Checkbox привязывает клювик к первому видимому
+   * контролу в top left и последнему в bottom left.
+   * Наведение и фокус отслеживаются на исходном элементе.
+   * @ignore
+   */
+  getPositionAnchor?: PopupProps['getPositionAnchor'];
+
+  /**
+   * Возвращает вертикальное смещение тултипа относительно исходного элемента.
+   * Для RadioGroup и Checkbox совмещает базовые линии первых строк
+   * сообщения и подписи: в right top / left top — первого измеряемого
+   * пункта, в right bottom / left bottom — последнего.
+   * @ignore
+   */
+  getAnchorOffsetY?: PopupProps['getAnchorOffsetY'];
+
   /** Отключает анимацию.
    * @default false */
   disableAnimations?: boolean;
@@ -367,6 +385,8 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
         <Popup
           data-tid={TooltipDataTids.root}
           anchorElement={anchorElement}
+          getAnchorOffsetY={this.props.getAnchorOffsetY}
+          getPositionAnchor={this.props.getPositionAnchor}
           hasPin
           hasShadow
           {...(this.isMobileLayout ? {} : { maxWidth: 'none' })}
