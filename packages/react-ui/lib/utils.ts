@@ -15,7 +15,7 @@ import type { SelectProps } from '../components/Select/index.js';
 import type { TimePickerProps } from '../components/TimePicker/index.js';
 import type { TooltipProps } from '../components/Tooltip/index.js';
 import type { GlobalObject } from '../lib/globalObject.js';
-import { isBrowser } from '../lib/globalObject.js';
+import { getSafeWindow, isBrowser } from '../lib/globalObject.js';
 import { defaultLangCode } from './locale/constants.js';
 import type { LangCodes } from './locale/types.js';
 import { isForwardRef, isMemo } from './react-is.js';
@@ -241,10 +241,17 @@ export const isKonturIcon = (icon: React.ReactElement): boolean => {
   return Object.prototype.hasOwnProperty.call(icon?.type, '__KONTUR_ICON__');
 };
 
-export function clickOutside(eventType: 'touchstart' | 'mousedown' | 'pointerup' = 'mousedown'): void {
-  const event = document.createEvent('HTMLEvents');
+export function clickOutside(
+  eventType: 'touchstart' | 'mousedown' | 'pointerup' = 'mousedown',
+  globalObject: GlobalObject = getSafeWindow(),
+): void {
+  if (!globalObject.document) {
+    return;
+  }
+
+  const event = globalObject.document.createEvent('HTMLEvents');
   event.initEvent(eventType, true, true);
-  document.body.dispatchEvent(event);
+  globalObject.document.body.dispatchEvent(event);
 }
 
 export function isElement(el: unknown): el is Element {

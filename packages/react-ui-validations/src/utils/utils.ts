@@ -8,6 +8,8 @@ const isReactUITestEnv =
 
 export const isTestEnv = NODE_ENV === 'test' || isReactUITestEnv;
 
+// TODO: переехать на react-ui >=6
+// oxlint-disable-next-line no-restricted-globals
 export const isBrowser = typeof window !== 'undefined';
 
 export function isElement(el: unknown): el is Element {

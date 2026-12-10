@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "typescript", "import", "jsx-a11y", "vitest"],
+  "jsPlugins": ["./scripts/oxlint/iframe-safety.cjs"],
   "rules": {
     "no-did-mount-set-state": "off",
     "no-self-compare": "warn",
@@ -41,6 +42,22 @@
     "no-sequences": "error",
     "no-useless-constructor": "error",
     "no-bitwise": "error",
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "document",
+        "message": "Use useGlobal(), this.globalObject, or getOwnerGlobalObject(element)."
+      },
+      {
+        "name": "window",
+        "message": "Use useGlobal(), this.globalObject, or getSafeWindow()."
+      },
+      {
+        "name": "requestAnimationFrame",
+        "message": "Use globalObject.requestAnimationFrame()."
+      }
+    ],
+    "iframe-safety/no-cross-realm-instanceof": "error",
     "no-restricted-imports": [
       "error",
       {
@@ -48,12 +65,20 @@
           {
             "name": "react-ui",
             "message": "Use a relative import inside packages/react-ui, or @skbkontur/react-ui from other packages. Do not import the bare \"react-ui\" name."
+          },
+          {
+            "name": "@skbkontur/global-object",
+            "message": "Use getOwnerGlobalObject(element), useGlobal(), or getSafeWindow() from @skbkontur/react-ui/lib/globalObject."
           }
         ],
         "patterns": [
           {
             "group": ["react-ui/*", "react-ui/**"],
             "message": "The \"react-ui/…\" path alias only matches a single path segment, so deep imports (e.g. react-ui/lib/..., react-ui/typings/...) are wrong here. Use a relative path inside packages/react-ui, or @skbkontur/react-ui from other packages."
+          },
+          {
+            "group": ["@skbkontur/global-object/*", "@skbkontur/global-object/**"],
+            "message": "Use getOwnerGlobalObject(element), useGlobal(), or getSafeWindow() from @skbkontur/react-ui/lib/globalObject."
           }
         ]
       }
@@ -149,6 +174,22 @@
     {
       "files": ["**/*.docs.stories.tsx"],
       "rules": {}
+    },
+    {
+      "files": [
+        "**/{__tests__,__stories__,stories,__creevey__,__docs__,__mocks__}/**",
+        "**/*.test.{ts,tsx}",
+        "**/test-setup.ts",
+        "**/.storybook*/**",
+        "**/internal/react-focus-lock/**",
+        "**/components/MaskedInputV2/react-imask/**",
+        "**/internal/ThemePlayground/**",
+        "**/lib/globalObject.ts"
+      ],
+      "rules": {
+        "no-restricted-globals": "off",
+        "iframe-safety/no-cross-realm-instanceof": "off"
+      }
     }
   ],
   "ignorePatterns": [

@@ -13,6 +13,7 @@ import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../lib/theming/ThemeFactory.js';
 import { isThemeGTE } from '../../lib/theming/ThemeHelpers.js';
+import { isElement } from '../../lib/utils.js';
 import type { HTMLProps } from '../../typings/html.js';
 import type { TokenSize } from '../Token/index.js';
 import type { TokenInputMenuAlign, TokenInputProps } from './TokenInput.js';
@@ -141,7 +142,7 @@ export class TokenInputMenu<T = string> extends React.Component<TokenInputMenuPr
 
   private getAnchorRects() {
     const { anchorElementRoot, anchorElementForCursor } = this.props;
-    if (!(anchorElementRoot instanceof HTMLElement) || !(anchorElementForCursor instanceof HTMLElement)) {
+    if (!isElement(anchorElementRoot) || !isElement(anchorElementForCursor)) {
       return null;
     }
 

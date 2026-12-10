@@ -233,19 +233,21 @@ export const MaskedCore = forwardRefAndName(
       }
 
       const el = coreInputRef.current;
-      if (!el) {
+      if (!el || !globalObject.document) {
         return;
       }
 
       const handleSelectionChange = () => {
-        if (document.activeElement === el) {
+        if (globalObject.document?.activeElement === el) {
           handleSelect();
         }
       };
 
-      document.addEventListener('selectionchange', handleSelectionChange);
-      return () => document.removeEventListener('selectionchange', handleSelectionChange);
-    }, [focused, handleSelect]);
+      globalObject.document.addEventListener('selectionchange', handleSelectionChange);
+      return () => {
+        globalObject.document?.removeEventListener('selectionchange', handleSelectionChange);
+      };
+    }, [focused, handleSelect, globalObject]);
 
     const alignPadding = useMaskAlignPadding(
       coreInputRef,

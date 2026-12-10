@@ -24,7 +24,7 @@ const getCandidateTableRoots = (anchor: HTMLElement): ParentNode[] => {
     roots.push(directTableRoot);
   }
 
-  const searchRoot = anchor.closest('[data-role="preview"]') ?? document;
+  const searchRoot = anchor.closest('[data-role="preview"]') ?? anchor.ownerDocument;
   const tableRoots = Array.from(searchRoot.querySelectorAll<HTMLElement>(dataTidSelector(TableDataTids.root)));
 
   const following = tableRoots.find(

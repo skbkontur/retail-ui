@@ -12,7 +12,7 @@ import type { Ref } from 'react';
 import warning from 'warning';
 
 import { forwardRefAndName } from '../../lib/forwardRefAndName.js';
-import { useEmotion, useStyles } from '../../lib/renderEnvironment/index.js';
+import { useEmotion, useGlobal, useStyles } from '../../lib/renderEnvironment/index.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import type { InputProps, InputType } from '../Input/index.js';
 import { Input, selectionAllowedTypes } from '../Input/index.js';
@@ -166,6 +166,7 @@ export const MaskedInputV2 = forwardRefAndName(
     const theme = useContext(ThemeContext);
     const { cx } = useEmotion();
     const styles = useStyles(getStyles);
+    const globalObject = useGlobal();
 
     const inputRef = useRef<Input>(null);
     const coreInputRef = useRef<HTMLInputElement>(null);
@@ -283,19 +284,21 @@ export const MaskedInputV2 = forwardRefAndName(
       }
 
       const el = coreInputRef.current;
-      if (!el) {
+      if (!el || !globalObject.document) {
         return;
       }
 
       const syncCaret = () => {
-        if (document.activeElement === el) {
+        if (globalObject.document?.activeElement === el) {
           lastCaretRef.current = el.selectionStart ?? 0;
         }
       };
 
-      document.addEventListener('selectionchange', syncCaret);
-      return () => document.removeEventListener('selectionchange', syncCaret);
-    }, [focused]);
+      globalObject.document.addEventListener('selectionchange', syncCaret);
+      return () => {
+        globalObject.document?.removeEventListener('selectionchange', syncCaret);
+      };
+    }, [focused, globalObject]);
 
     return (
       <Input

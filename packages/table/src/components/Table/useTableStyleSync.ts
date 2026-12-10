@@ -1,3 +1,5 @@
+// TODO: переехать на react-ui >=6
+// oxlint-disable-next-line no-restricted-imports
 import { globalObject } from '@skbkontur/global-object';
 import { useCallback, useRef, type ForwardedRef, type MutableRefObject } from 'react';
 

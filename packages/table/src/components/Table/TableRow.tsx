@@ -1,3 +1,5 @@
+// TODO: переехать на react-ui >=6
+// oxlint-disable-next-line no-restricted-imports
 import { globalObject } from '@skbkontur/global-object';
 import cx from 'classnames';
 import React, {
@@ -62,6 +64,8 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
       const stepKey = key === 'ArrowUp' ? 'previousElementSibling' : 'nextElementSibling';
       let sibling: Element | null = currentRow[stepKey];
       while (sibling) {
+        // TODO: переехать на react-ui >=6
+        // oxlint-disable-next-line iframe-safety/no-cross-realm-instanceof
         if (sibling instanceof HTMLTableRowElement && sibling.tabIndex >= 0) {
           sibling.focus({ preventScroll: true });
           sibling.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });

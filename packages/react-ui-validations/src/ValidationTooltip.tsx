@@ -130,6 +130,8 @@ export class ValidationTooltip extends React.Component<ValidationTooltipProps, V
     const anchorElement = wrapper?.firstElementChild ?? wrapper;
     // Live examples can render controls into another window's document.
     const HTMLElement = anchorElement && getWin(anchorElement)?.HTMLElement;
+    // TODO: переехать на react-ui >=6
+    // oxlint-disable-next-line iframe-safety/no-cross-realm-instanceof
     if (HTMLElement && anchorElement instanceof HTMLElement && anchorElement !== this.state.anchorElement) {
       this.setState({ anchorElement });
     }
