@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
 import { MenuItem } from '../../../components/MenuItem/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { Menu } from '../Menu.js';
 
@@ -64,6 +65,7 @@ describe('Menu', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks();
     it('sets role="listbox", tabIndex="-1", id, and handles keyboard navigation', async () => {
       renderWithReactUIFeatureFlags(
         <Menu id={'id'} role="listbox" aria-label="Menu">

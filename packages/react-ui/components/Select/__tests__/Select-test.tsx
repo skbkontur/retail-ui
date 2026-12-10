@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import React, { useState } from 'react';
 
 import { MenuDataTids } from '../../../internal/Menu/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import * as scrollDom from '../../../lib/dom/scrollYCenterIntoNearestScrollable.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import {
@@ -159,6 +160,7 @@ describe('Select', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks();
     it('should change value of aria-expanded when opening and closing', async () => {
       render(<Select />);
 

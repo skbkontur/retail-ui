@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { MenuDataTids } from '../../Menu/index.js';
 import { ComboBoxMenu, ComboBoxMenuDataTids } from '../ComboBoxMenu.js';
@@ -12,6 +13,7 @@ interface ItemType {
 }
 
 describe('a11y', () => {
+  setupAxeChecks();
   it.each([true, false])('role="listbox" on Menu in items state (enableDropdownsA11y=%s)', (enabled) => {
     renderWithReactUIFeatureFlags(
       <ComboBoxMenu<ItemType>

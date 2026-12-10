@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
 import { PopupDataTids, PopupIds } from '../../../internal/Popup/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { delay } from '../../../lib/utils.js';
 import { MenuItem } from '../../MenuItem/index.js';
@@ -69,6 +70,7 @@ describe('Kebab', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks();
     it('passes value to aria-describedby prop', () => {
       const id = 'id';
       const description = 'description';

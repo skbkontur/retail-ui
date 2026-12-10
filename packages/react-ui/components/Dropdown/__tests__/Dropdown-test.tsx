@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { MenuItem, MenuItemDataTids } from '../../MenuItem/index.js';
 import { Dropdown, DropdownDataTids } from '../Dropdown.js';
@@ -61,6 +62,7 @@ describe('Dropdown', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks();
     it('passes role="button", id, aria-label, aria-describedby, disabled to Select', () => {
       render(
         <>

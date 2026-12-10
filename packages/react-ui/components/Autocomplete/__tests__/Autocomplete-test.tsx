@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import React, { useState } from 'react';
 
 import { MobilePopupDataTids } from '../../../internal/MobilePopup/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { reactUIFeatureFlagsDefault } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import * as listenFocusOutside from '../../../lib/listenFocusOutside.js';
@@ -15,6 +16,23 @@ import type { AutocompleteProps } from '../Autocomplete.js';
 
 const getInputRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'combobox' : 'textbox');
 
+const autocompleteA11yExceptions = [
+  {
+    reason: 'With enableDropdownsA11y=false, aria-controls remains on a closed menu.',
+    rule: 'aria-valid-attr-value',
+    html: /^<input(?![^>]*aria-expanded)[^>]*aria-controls="Autocomplete__menu/,
+  },
+  {
+    reason: 'With enableDropdownsA11y=false, label[aria-controls] points to a closed menu.',
+    rule: 'aria-valid-attr-value',
+    html: /^<label[^>]*aria-controls="Autocomplete__menu/,
+  },
+  {
+    reason: 'With enableDropdownsA11y=true, role="textbox" is invalid for this control; combobox attributes remain.',
+    rule: 'aria-allowed-attr',
+    html: /^<input(?=[^>]*role="textbox")(?=[^>]*aria-expanded)/,
+  },
+];
 
 describe('<Autocomplete />', () => {
   it('renders with given value', () => {
@@ -475,6 +493,7 @@ describe('<Autocomplete />', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks({ exceptions: autocompleteA11yExceptions });
     it.each([true, false])(
       'should connect dropdown with input through aria-controls (enableDropdownsA11y=%s)',
       async (enabled) => {
@@ -742,6 +761,7 @@ describe('mobile Autocomplete', () => {
     window.matchMedia = oldMatchMedia;
   });
   describe('a11y', () => {
+    setupAxeChecks({ exceptions: autocompleteA11yExceptions });
     it.each([true, false])(
       'sets aria-expanded on mobile input when popup is opened (enableDropdownsA11y=%s)',
       async (enabled) => {

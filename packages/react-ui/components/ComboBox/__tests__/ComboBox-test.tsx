@@ -14,6 +14,7 @@ import { MenuDataTids } from '../../../internal/Menu/index.js';
 import { MenuMessageDataTids } from '../../../internal/MenuMessage/index.js';
 import { MobilePopupDataTids } from '../../../internal/MobilePopup/index.js';
 import { FocusLock } from '../../../internal/react-focus-lock/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { reactUIFeatureFlagsDefault } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { defaultLangCode } from '../../../lib/locale/constants.js';
@@ -55,6 +56,23 @@ function searchFactory<T = string[]>(promise: Promise<T>): [ReturnType<typeof vi
   return [search, searchPromise];
 }
 
+const comboBoxA11yExceptions = [
+  {
+    reason: 'With enableDropdownsA11y=false, aria-controls remains on a closed menu.',
+    rule: 'aria-valid-attr-value',
+    html: /^<input(?![^>]*aria-expanded)[^>]*aria-controls="ComboBoxView__menu/,
+  },
+  {
+    reason: 'With enableDropdownsA11y=false, label[aria-controls] points to a closed menu.',
+    rule: 'aria-valid-attr-value',
+    html: /^<label[^>]*aria-controls="ComboBoxView__menu/,
+  },
+  {
+    reason: 'With enableDropdownsA11y=false, aria-controls remains on a closed menu.',
+    rule: 'aria-valid-attr-value',
+    html: /^<span(?![^>]*aria-expanded)[^>]*aria-controls="ComboBoxView__menu/,
+  },
+];
 
 describe('ComboBox', () => {
   const comboboxRef = React.createRef<ComboBox>();
@@ -1619,6 +1637,7 @@ describe('ComboBox', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks({ exceptions: comboBoxA11yExceptions });
     it.each([true, false])('props aria-describedby applied correctly on Input (enableDropdownsA11y=%s)', (enabled) => {
       const getItems = () => {
         return Promise.resolve([{ value: 1, label: 'First' }]);
@@ -2348,6 +2367,7 @@ describe('mobile comboBox', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks({ exceptions: comboBoxA11yExceptions });
     it('sets accessible attributes on mobile input when popup is opened', async () => {
       const ariaLabel = 'Mobile Label';
       const ariaDescribedby = 'descId';

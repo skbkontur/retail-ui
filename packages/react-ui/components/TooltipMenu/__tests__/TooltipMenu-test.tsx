@@ -5,6 +5,7 @@ import React from 'react';
 
 import { MenuDataTids } from '../../../internal/Menu/index.js';
 import { PopupDataTids } from '../../../internal/Popup/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { MenuItem, MenuItemDataTids } from '../../MenuItem/index.js';
 import { TooltipMenuDataTids } from '../index.js';
@@ -116,6 +117,7 @@ describe('<TooltipMenu />', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks();
     it('sets value for aria-label attribute', () => {
       const ariaLabel = 'aria-label';
       render(<TooltipMenu aria-label={ariaLabel} caption={<button>test</button>} />);

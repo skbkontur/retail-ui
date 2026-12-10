@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
 import { PopupDataTids } from '../../../internal/Popup/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { defaultLangCode } from '../../../lib/locale/constants.js';
 import { LIGHT_THEME } from '../../../lib/theming/themes/LightTheme.js';
@@ -796,6 +797,7 @@ describe('Tooltip', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks();
     it.each([true, false])(
       'aria-describedby on the anchor linking to tooltip content (enableDropdownsA11y=%s)',
       (enabled) => {

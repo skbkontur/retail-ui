@@ -18,6 +18,7 @@ export default defineConfig({
     testTimeout: 30000,
     hookTimeout: 30000,
     teardownTimeout: 30000,
+    includeTaskLocation: true,
     server: {
       deps: {
         // Inline @skbkontur/icons so Vite applies the `react/jsx-runtime`

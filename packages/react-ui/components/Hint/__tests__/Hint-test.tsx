@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import React, { forwardRef, useState } from 'react';
 
 import { PopupDataTids } from '../../../internal/Popup/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { RenderEnvironmentProvider } from '../../../lib/renderEnvironment/index.js';
 import { CalendarDay } from '../../Calendar/index.js';
@@ -432,6 +433,7 @@ describe('Hint', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks();
     it('sets accessible attributes on anchor and popup', () => {
       renderWithReactUIFeatureFlags(
         <Hint text="Hint Content" id="my-custom-id" manual opened>

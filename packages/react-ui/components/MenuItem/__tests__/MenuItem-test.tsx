@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
 import { Menu } from '../../../internal/Menu/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { reactUIFeatureFlagsDefault } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { SizeControlContext } from '../../../lib/size/SizeControlContext.js';
@@ -228,6 +229,7 @@ describe('MenuItem', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks();
     it('props aria-describedby applied correctly', () => {
       render(
         <div>

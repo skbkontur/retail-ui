@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
 import { MenuItem } from '../../../components/MenuItem/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { MenuDataTids } from '../../Menu/index.js';
 import { PopupIds } from '../../Popup/index.js';
@@ -153,6 +154,15 @@ describe('PopupMenu', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks({
+      exceptions: [
+        {
+          reason: 'With enableDropdownsA11y=false, aria-controls remains on a closed menu.',
+          rule: 'aria-valid-attr-value',
+          html: /^<button(?![^>]*aria-haspopup)[^>]*aria-controls="Popup__root/,
+        },
+      ],
+    });
     it('sets accessible attributes on caption and menu', async () => {
       const ariaLabel = 'aria-label';
       const captionId = 'captionId';

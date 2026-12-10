@@ -5,6 +5,7 @@ import React from 'react';
 
 import { MenuDataTids } from '../../../internal/Menu/index.js';
 import { PopupDataTids } from '../../../internal/Popup/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { delay } from '../../../lib/utils.js';
 import { MenuItem, MenuItemDataTids } from '../../MenuItem/index.js';
@@ -196,6 +197,7 @@ describe('<DropdownMenu />', () => {
   );
 
   describe('a11y', () => {
+    setupAxeChecks();
     it('passes id and aria-label to PopupMenu', () => {
       render(
         <DropdownMenu id="testId" aria-label="testLabel" caption={<button>test</button>}>

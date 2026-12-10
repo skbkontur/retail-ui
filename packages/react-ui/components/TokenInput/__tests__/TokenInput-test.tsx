@@ -8,6 +8,7 @@ import { MenuDataTids } from '../../../internal/Menu/index.js';
 import { MenuMessageDataTids } from '../../../internal/MenuMessage/index.js';
 import { MobilePopupDataTids } from '../../../internal/MobilePopup/index.js';
 import { PopupIds } from '../../../internal/Popup/index.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { reactUIFeatureFlagsDefault } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { defaultLangCode } from '../../../lib/locale/constants.js';
@@ -30,6 +31,18 @@ async function getItems(query: string) {
   return Promise.resolve(['aaa', 'bbb', 'ccc'].filter((s) => s.includes(query)));
 }
 
+const tokenInputA11yExceptions = [
+  {
+    reason: 'role="combobox" on <textarea> is intentional',
+    rule: 'aria-allowed-role',
+    html: /^<textarea[^>]*role="combobox"/,
+  },
+  {
+    reason: 'With enableDropdownsA11y=false, label[aria-controls] points to a closed Popup.',
+    rule: 'aria-valid-attr-value',
+    html: /^<label[^>]*aria-controls="Popup__root/,
+  },
+];
 
 describe('<TokenInput />', () => {
   const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -473,6 +486,7 @@ describe('<TokenInput />', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks({ exceptions: tokenInputA11yExceptions });
     it('prop aria-describedby applied correctly', () => {
       render(
         <div>
@@ -2112,6 +2126,7 @@ describe('mobile TokenInput', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks({ exceptions: tokenInputA11yExceptions });
     it('sets aria-expanded, aria-controls and aria-activedescendant on mobile input', async () => {
       renderWithReactUIFeatureFlags(
         <TokenInput

@@ -4,6 +4,7 @@ import React, { type JSX } from 'react';
 
 import { eventListenersMap } from '../../../components/ResponsiveLayout/ResponsiveLayoutEvents.js';
 import * as ResponsiveLayoutHooks from '../../../components/ResponsiveLayout/useResponsiveLayout.js';
+import { setupAxeChecks } from '../../../lib/a11y/setupAxeChecks.js';
 import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import type { InstanceWithRootNode } from '../../../lib/rootNode/rootNodeDecorator.js';
 import { LIGHT_THEME } from '../../../lib/theming/themes/LightTheme.js';
@@ -114,6 +115,7 @@ describe('Popup', () => {
   });
 
   describe('a11y', () => {
+    setupAxeChecks();
     it('is semantically transparent without role', () => {
       render(
         <Popup opened anchorElement={<button aria-label="Anchor" />}>
