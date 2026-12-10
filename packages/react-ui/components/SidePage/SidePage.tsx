@@ -13,6 +13,9 @@ import { ZIndex } from '../../internal/ZIndex/index.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import { isTestEnv } from '../../lib/currentEnvironment.js';
 import { isKeyEscape } from '../../lib/events/keyboard/identifiers.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
 import { isInstanceOf } from '../../lib/isInstanceOf.js';
 import * as LayoutEvents from '../../lib/LayoutEvents.js';
@@ -117,6 +120,7 @@ export class SidePage extends React.Component<SidePageProps, SidePageState> {
 
   public getRootNode!: TGetRootNode;
   private setRootNode!: TSetRootNode;
+  private featureFlags!: ReactUIFeatureFlags;
 
   public static Header = SidePageHeader;
   public static Body = SidePageBody;
@@ -184,12 +188,19 @@ export class SidePage extends React.Component<SidePageProps, SidePageState> {
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
-          return this.renderMain();
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
+          return (
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+                return this.renderMain();
+              }}
+            </ThemeContext.Consumer>
+          );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -276,7 +287,12 @@ export class SidePage extends React.Component<SidePageProps, SidePageState> {
           left: fromLeft ? offset : 'auto',
         }}
       >
-        <FocusLock disabled={this.isFocusLockDisabled} autoFocus={false} className={this.styles.focusLock()}>
+        <FocusLock
+          disabled={this.isFocusLockDisabled}
+          autoFocus={false}
+          className={this.styles.focusLock()}
+          returnFocus={this.featureFlags.modalAndSidePageReturnFocusOnClose}
+        >
           <RenderLayer onClickOutside={this.handleClickOutside} active>
             <div
               data-tid={SidePageDataTids.container}

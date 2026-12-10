@@ -12,6 +12,9 @@ import { ResizeDetector } from '../../internal/ResizeDetector/index.js';
 import { ZIndex } from '../../internal/ZIndex/index.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import { isKeyEscape } from '../../lib/events/keyboard/identifiers.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
 import * as LayoutEvents from '../../lib/LayoutEvents.js';
 import { ModalStack } from '../../lib/ModalStack.js';
@@ -105,6 +108,7 @@ export class Modal extends React.Component<ModalProps, ModalState> {
 
   public getRootNode!: TGetRootNode;
   private setRootNode!: TSetRootNode;
+  private featureFlags!: ReactUIFeatureFlags;
 
   public static defaultProps: DefaultProps = {
     disableFocusLock: false,
@@ -170,12 +174,19 @@ export class Modal extends React.Component<ModalProps, ModalState> {
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = getModalTheme(theme, this.props.theme);
-          return <ThemeContext.Provider value={this.theme}>{this.renderMain()}</ThemeContext.Provider>;
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
+          return (
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = getModalTheme(theme, this.props.theme);
+                return <ThemeContext.Provider value={this.theme}>{this.renderMain()}</ThemeContext.Provider>;
+              }}
+            </ThemeContext.Consumer>
+          );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -304,6 +315,7 @@ export class Modal extends React.Component<ModalProps, ModalState> {
                           disabled={disableFocusLock}
                           autoFocus={false}
                           className={this.cx({ [this.styles.columnFlexContainer()]: isMobile }, 'focus-lock-container')}
+                          returnFocus={this.featureFlags.modalAndSidePageReturnFocusOnClose}
                         >
                           {!hasHeader && !noClose && (
                             <ZIndex

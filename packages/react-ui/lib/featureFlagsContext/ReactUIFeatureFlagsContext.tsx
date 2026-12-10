@@ -7,6 +7,7 @@ export interface ReactUIFeatureFlags {
   textareaAutoresizePlaceholder?: boolean;
   enableDropdownsA11y?: boolean;
   tabsFocusOnlyActiveTab?: boolean;
+  modalAndSidePageReturnFocusOnClose?: boolean;
 }
 
 export const reactUIFeatureFlagsDefault: ReactUIFeatureFlags = {
@@ -16,6 +17,7 @@ export const reactUIFeatureFlagsDefault: ReactUIFeatureFlags = {
   textareaAutoresizePlaceholder: false,
   enableDropdownsA11y: false,
   tabsFocusOnlyActiveTab: false,
+  modalAndSidePageReturnFocusOnClose: false,
 };
 
 export const ReactUIFeatureFlagsContext = React.createContext<ReactUIFeatureFlags>(reactUIFeatureFlagsDefault);

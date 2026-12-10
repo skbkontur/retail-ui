@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React, { useState } from 'react';
 
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { getSafeWindow } from '../../../lib/globalObject.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
 import { ModalStack } from '../../../lib/ModalStack.js';
@@ -239,6 +240,67 @@ describe('Modal', () => {
     expect(mounted[1]).toStrictEqual(modal1Ref.current);
   });
 
+  describe('returnFocus', () => {
+    it('should return focus to the trigger button after closing via close button', async () => {
+      const App = () => {
+        const [opened, setOpened] = useState(false);
+        return (
+          <>
+            <button data-tid="trigger" onClick={() => setOpened(true)}>
+              Open
+            </button>
+            {opened && (
+              <Modal onClose={() => setOpened(false)}>
+                <Modal.Body>Content</Modal.Body>
+              </Modal>
+            )}
+          </>
+        );
+      };
+
+      renderWithReactUIFeatureFlags(<App />, { modalAndSidePageReturnFocusOnClose: true });
+
+      const trigger = screen.getByTestId('trigger');
+      trigger.focus();
+      expect(document.activeElement).toBe(trigger);
+
+      await userEvent.click(trigger);
+      expect(screen.getByTestId(ModalDataTids.close)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByTestId(ModalDataTids.close));
+      expect(screen.queryByTestId(ModalDataTids.close)).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('should not return focus to the trigger button without modalAndSidePageReturnFocusOnClose', async () => {
+      const App = () => {
+        const [opened, setOpened] = useState(false);
+        return (
+          <>
+            <button data-tid="trigger" onClick={() => setOpened(true)}>
+              Open
+            </button>
+            {opened && (
+              <Modal onClose={() => setOpened(false)}>
+                <Modal.Body>Content</Modal.Body>
+              </Modal>
+            )}
+          </>
+        );
+      };
+
+      renderWithReactUIFeatureFlags(<App />, { modalAndSidePageReturnFocusOnClose: false });
+
+      const trigger = screen.getByTestId('trigger');
+      trigger.focus();
+
+      await userEvent.click(trigger);
+      await userEvent.click(screen.getByTestId(ModalDataTids.close));
+
+      expect(screen.queryByTestId(ModalDataTids.close)).not.toBeInTheDocument();
+      expect(document.activeElement).not.toBe(trigger);
+    });
+  });
 
   describe('a11y', () => {
     it('should have `aria-modal` attribute set to `true`', () => {

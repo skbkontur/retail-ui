@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
 import { componentsLocales as SidePageLocalesEn } from '../locale/locales/en.js';
 import { componentsLocales as SidePageLocalesRu } from '../locale/locales/ru.js';
@@ -245,6 +246,93 @@ describe('SidePage', () => {
     await userEvent.click(closeButton);
 
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  describe('returnFocus', () => {
+    it('should return focus to the trigger button after closing via close button', async () => {
+      const App = () => {
+        const [opened, setOpened] = React.useState(false);
+        return (
+          <>
+            <button data-tid="trigger" onClick={() => setOpened(true)}>
+              Open
+            </button>
+            {opened && (
+              <SidePage blockBackground onClose={() => setOpened(false)}>
+                <SidePage.Header>Title</SidePage.Header>
+              </SidePage>
+            )}
+          </>
+        );
+      };
+
+      renderWithReactUIFeatureFlags(<App />, { modalAndSidePageReturnFocusOnClose: true });
+
+      const trigger = screen.getByTestId('trigger');
+      trigger.focus();
+      expect(document.activeElement).toBe(trigger);
+
+      await userEvent.click(trigger);
+      expect(screen.getByTestId(SidePageHeaderDataTids.close)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByTestId(SidePageHeaderDataTids.close));
+      expect(screen.queryByTestId(SidePageHeaderDataTids.close)).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('does not return focus after closing when modalAndSidePageReturnFocusOnClose is false', async () => {
+      const App = () => {
+        const [opened, setOpened] = React.useState(false);
+        return (
+          <>
+            <button data-tid="trigger" onClick={() => setOpened(true)}>
+              Open
+            </button>
+            {opened && (
+              <SidePage blockBackground onClose={() => setOpened(false)}>
+                <SidePage.Header>Title</SidePage.Header>
+              </SidePage>
+            )}
+          </>
+        );
+      };
+
+      renderWithReactUIFeatureFlags(<App />, { modalAndSidePageReturnFocusOnClose: false });
+
+      const trigger = screen.getByTestId('trigger');
+      trigger.focus();
+      await userEvent.click(trigger);
+      await userEvent.click(screen.getByTestId(SidePageHeaderDataTids.close));
+
+      expect(document.activeElement).not.toBe(trigger);
+    });
+
+    it('does not return focus after closing without blockBackground', async () => {
+      const App = () => {
+        const [opened, setOpened] = React.useState(false);
+        return (
+          <>
+            <button data-tid="trigger" onClick={() => setOpened(true)}>
+              Open
+            </button>
+            {opened && (
+              <SidePage onClose={() => setOpened(false)}>
+                <SidePage.Header>Title</SidePage.Header>
+              </SidePage>
+            )}
+          </>
+        );
+      };
+
+      renderWithReactUIFeatureFlags(<App />, { modalAndSidePageReturnFocusOnClose: true });
+
+      const trigger = screen.getByTestId('trigger');
+      trigger.focus();
+      await userEvent.click(trigger);
+      await userEvent.click(screen.getByTestId(SidePageHeaderDataTids.close));
+
+      expect(document.activeElement).not.toBe(trigger);
+    });
   });
 
   describe('a11y', () => {
