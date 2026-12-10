@@ -268,6 +268,29 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
     `;
   },
 
+  close6_7() {
+    return css`
+      position: relative;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+    `;
+  },
+
+  closeFocus6_7(t: Theme) {
+    return css`
+      box-shadow: none;
+      &:before {
+        content: '';
+        position: absolute;
+        width: calc(${t.sidePageCloseIconSize} * 2);
+        height: calc(${t.sidePageCloseIconSize} * 2);
+        box-shadow: inset 0 0 0 2px ${t.borderColorFocus};
+        border-radius: 4px;
+      }
+    `;
+  },
+
   wrapperClose(t: Theme) {
     return css`
       box-sizing: border-box;

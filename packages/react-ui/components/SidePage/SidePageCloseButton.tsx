@@ -6,6 +6,7 @@ import { useKeyListener } from '../../lib/events/keyListener.js';
 import { useLocaleForControl } from '../../lib/locale/useLocaleForControl.js';
 import { useEmotion, useGlobal, useStyles } from '../../lib/renderEnvironment/index.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
+import { isThemeGTE } from '../../lib/theming/ThemeHelpers.js';
 import { SidePageLocaleHelper } from './locale/index.js';
 import { getStyles } from './SidePage.styles.js';
 import { SidePageContext } from './SidePageContext.js';
@@ -22,6 +23,7 @@ export const SidePageCloseButton = ({ isHeaderFixed, isMobile }: SidePageCloseBu
   const locale = useLocaleForControl('SidePage', SidePageLocaleHelper);
   const globalObject = useGlobal();
   const theme = useContext(ThemeContext);
+  const themeGTE6_7 = isThemeGTE(theme, '6.7');
   const { cx } = useEmotion();
   const styles = useStyles(getStyles);
   const keyListener = useKeyListener();
@@ -44,7 +46,9 @@ export const SidePageCloseButton = ({ isHeaderFixed, isMobile }: SidePageCloseBu
     <button
       aria-label={locale?.closeButtonAriaLabel}
       className={cx(styles.close(theme), {
+        [styles.close6_7()]: themeGTE6_7,
         [styles.closeFocus(theme)]: isFocusedByTab,
+        [styles.closeFocus6_7(theme)]: isFocusedByTab && themeGTE6_7,
         [styles.closeSticky(theme)]: isHeaderFixed,
         [styles.closeMobile(theme)]: isMobile,
       })}

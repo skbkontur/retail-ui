@@ -125,6 +125,7 @@ describe('ThemeHelpers', () => {
   describe('isThemeGTE', () => {
     const themeWithoutVersion = TestTheme;
     const theme6_5 = applyMarkers(ThemeFactory.create({}, TestTheme), [markThemeVersion('6.5' as ThemeVersions)]);
+    const theme6_6 = applyMarkers(ThemeFactory.create({}, TestTheme), [markThemeVersion('6.6' as ThemeVersions)]);
 
     test('no version should always return false', () => {
       expect(isThemeGTE(themeWithoutVersion, '6.0')).toBe(false);
@@ -146,6 +147,10 @@ describe('ThemeHelpers', () => {
 
     test('6_5 should NOT BE greater or equal that 6_6', () => {
       expect(isThemeGTE(theme6_5, '6.6' as ThemeVersions)).toBe(false);
+    });
+
+    test('6_6 should NOT BE greater or equal that 6_7', () => {
+      expect(isThemeGTE(theme6_6, '6.7' as ThemeVersions)).toBe(false);
     });
 
     test('6_5 should NOT BE greater or equal that 7_0', () => {
