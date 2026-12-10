@@ -148,10 +148,10 @@ export class Tabs<T extends string = string> extends React.Component<TabsProps<T
   }
 
   private shiftFocus: TabsContextType<T>['shiftFocus'] = (fromTab, delta) => {
-    const { tabs } = this;
-    const index = tabs.findIndex((x) => x.id === fromTab);
-    const newIndex = Math.max(0, Math.min(index + delta, tabs.length - 1));
-    const tab = tabs[newIndex];
+    const enabledTabs = this.getEnabledTabs();
+    const index = enabledTabs.findIndex((x) => x.id === fromTab);
+    const newIndex = Math.max(0, Math.min(index + delta, enabledTabs.length - 1));
+    const tab = enabledTabs[newIndex];
 
     const tabNode = tab.getNode();
     const htmlNode = getRootNode(tabNode);
@@ -159,6 +159,10 @@ export class Tabs<T extends string = string> extends React.Component<TabsProps<T
     if (isInstanceOf(htmlNode, this.globalObject.HTMLElement) && typeof htmlNode.focus === 'function') {
       htmlNode.focus();
     }
+  };
+
+  private getEnabledTabs = () => {
+    return this.tabs.filter((tab) => !tab.getNode()?.props.disabled);
   };
 
   private notifyUpdate: TabsContextType<T>['notifyUpdate'] = () => {

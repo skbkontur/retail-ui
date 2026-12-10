@@ -8,9 +8,19 @@ import { CommonWrapper } from '../../internal/CommonWrapper/index.js';
 import { getVisualStateDataAttributes } from '../../internal/CommonWrapper/utils/getVisualStateDataAttributes.js';
 import { ResizeDetector } from '../../internal/ResizeDetector/index.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
-import { isKeyArrow, isKeyArrowLeft, isKeyArrowUp } from '../../lib/events/keyboard/identifiers.js';
+import {
+  isKeyArrow,
+  isKeyArrowLeft,
+  isKeyArrowUp,
+  isKeyEnter,
+  isKeySpace,
+} from '../../lib/events/keyboard/identifiers.js';
 import { KeyListener } from '../../lib/events/keyListener.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
+import { isInstanceOf } from '../../lib/isInstanceOf.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
 import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode/index.js';
 import { rootNode } from '../../lib/rootNode/index.js';
@@ -120,6 +130,7 @@ export class Tab<T extends string = string> extends React.Component<TabProps<T>,
   public getRootNode!: TGetRootNode;
   private setRootNode!: TSetRootNode;
   private keyListener!: KeyListener;
+  private featureFlags!: ReactUIFeatureFlags;
 
   constructor(props: TabProps<T>) {
     super(props);
@@ -153,12 +164,19 @@ export class Tab<T extends string = string> extends React.Component<TabProps<T>,
     this.verticalStyles = getVerticalStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
-          return this.renderMain();
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
+          return (
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+                return this.renderMain();
+              }}
+            </ThemeContext.Consumer>
+          );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -198,6 +216,8 @@ export class Tab<T extends string = string> extends React.Component<TabProps<T>,
       isVertical = this.context.vertical;
     }
     const orientationStyles = isVertical ? this.verticalStyles : this.horizontalStyles;
+    const tabIndex =
+      disabled || (this.featureFlags.tabsFocusOnlyActiveTab && this.context.activeTab && !isActive) ? -1 : 0;
 
     return (
       <CommonWrapper
@@ -227,7 +247,7 @@ export class Tab<T extends string = string> extends React.Component<TabProps<T>,
           onClick={this.switchTab}
           onFocus={this.handleFocus}
           onKeyDown={this.handleKeyDown}
-          tabIndex={disabled ? -1 : 0}
+          tabIndex={tabIndex}
           ref={isFunctionalComponent(Component) ? null : this.refTabComponent}
           href={href}
           aria-describedby={ariaDescribedby}
@@ -291,6 +311,16 @@ export class Tab<T extends string = string> extends React.Component<TabProps<T>,
         return;
       }
     }
+
+    if (this.featureFlags.tabsFocusOnlyActiveTab && (isKeySpace(e) || isKeyEnter(e))) {
+      e.preventDefault();
+      const node = this.getRootNode();
+      if (isInstanceOf(node, this.globalObject.HTMLElement)) {
+        node.click();
+      }
+      return;
+    }
+
     const id = this.getId();
     if (typeof id !== 'string') {
       return;
