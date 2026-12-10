@@ -24,7 +24,7 @@ import { SelectionHelper } from './SelectionHelper.js';
 
 export interface CurrencyInputProps
   extends
-    Pick<AriaAttributes, 'aria-label'>,
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'>,
     CommonProps,
     Override<
       Omit<InputProps, 'showClearIcon' | 'maxLength'>,
@@ -158,6 +158,7 @@ export class CurrencyInput extends React.PureComponent<CurrencyInputProps, Curre
           onCopy={this.handleCopy}
           onCut={this.handleCut}
           aria-label={this.props['aria-label']}
+          aria-labelledby={this.props['aria-labelledby']}
           onMouseEnter={this.props.onMouseEnter}
           onMouseLeave={this.props.onMouseLeave}
           onMouseOver={this.props.onMouseOver}

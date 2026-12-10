@@ -25,7 +25,7 @@ import { IndeterminateIcon } from './IndeterminateIcon.js';
 export interface CheckboxProps
   extends
     CommonProps,
-    Pick<AriaAttributes, 'aria-describedby' | 'aria-label'>,
+    Pick<AriaAttributes, 'aria-describedby' | 'aria-label' | 'aria-labelledby'>,
     Override<
       React.InputHTMLAttributes<HTMLInputElement>,
       {
@@ -255,6 +255,7 @@ export class Checkbox extends React.PureComponent<CheckboxProps, CheckboxState> 
       comment,
       'aria-describedby': ariaDescribedby,
       'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
       ...rest
     } = props;
     const isIndeterminate = this.state.indeterminate;
@@ -325,7 +326,12 @@ export class Checkbox extends React.PureComponent<CheckboxProps, CheckboxState> 
         onClick={this.handleLabelClick}
       >
         <FocusControlWrapper onBlurWhenDisabled={this.resetFocus}>
-          <input {...inputProps} aria-label={ariaLabel} aria-describedby={ariaDescribedby} />
+          <input
+            {...inputProps}
+            aria-label={ariaLabel}
+            aria-describedby={ariaDescribedby}
+            aria-labelledby={ariaLabelledby}
+          />
         </FocusControlWrapper>
         {box}
         {this.props.children &&

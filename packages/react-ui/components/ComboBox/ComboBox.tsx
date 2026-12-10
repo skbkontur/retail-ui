@@ -16,7 +16,7 @@ export type ComboBoxViewMode = 'singleline' | 'multiline' | 'multiline-editing';
 
 export interface ComboBoxProps<T>
   extends
-    Pick<AriaAttributes, 'aria-describedby' | 'aria-label'>,
+    Pick<AriaAttributes, 'aria-labelledby' | 'aria-describedby' | 'aria-label'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'>,
     Partial<Pick<MaskedInputProps, 'mask' | 'maskChar' | 'formatChars'>>,
     CommonProps {

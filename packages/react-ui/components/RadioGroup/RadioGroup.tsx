@@ -61,6 +61,9 @@ export interface RadioGroupProps<T = string | number> extends CommonProps {
   renderItem?: (itemValue: T, data: React.ReactNode) => React.ReactNode;
 
   /** @ignore */
+  'aria-labelledby'?: AriaAttributes['aria-labelledby'];
+
+  /** @ignore */
   'aria-describedby'?: AriaAttributes['aria-describedby'];
 
   /** Событие изменения `value`. */
@@ -138,6 +141,7 @@ export class RadioGroup<T> extends React.Component<RadioGroupProps<T>, RadioGrou
       onMouseEnter,
       onBlur,
       'aria-describedby': ariaDescribedby,
+      'aria-labelledby': ariaLabelledby,
       disabled,
     } = this.props;
     const style = {
@@ -163,6 +167,7 @@ export class RadioGroup<T> extends React.Component<RadioGroupProps<T>, RadioGrou
             role="radiogroup"
             {...handlers}
             aria-describedby={ariaDescribedby}
+            aria-labelledby={ariaLabelledby}
           >
             <RadioGroupContext.Provider value={this.getRadioGroupContextValue()}>
               {this.renderChildren()}

@@ -41,7 +41,7 @@ import { KebabIcon } from './KebabIcon.js';
 
 export interface KebabProps
   extends
-    Pick<AriaAttributes, 'aria-label'>,
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'>,
     Pick<PopupMenuProps, 'onOpen' | 'onClose' | 'popupMenuId' | 'preventIconsOffset'>,
     CommonProps {
@@ -180,6 +180,7 @@ export class Kebab extends React.Component<KebabProps, KebabState> {
           onClose={onClose}
           popupMenuId={this.props.popupMenuId}
           aria-label={this.props['aria-label']}
+          aria-labelledby={this.props['aria-labelledby']}
         >
           {!disabled && this.props.children}
         </PopupMenu>

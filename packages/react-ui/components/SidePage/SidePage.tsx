@@ -33,7 +33,7 @@ import type { SidePageContextType } from './SidePageContext.js';
 import { SidePageFooter } from './SidePageFooter.js';
 import { SidePageHeader } from './SidePageHeader.js';
 export interface SidePageProps
-  extends CommonProps, Pick<HTMLAttributes<unknown>, 'role'>, Pick<AriaAttributes, 'aria-label'> {
+  extends CommonProps, Pick<HTMLAttributes<unknown>, 'role'>, Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'> {
   /** Блокирует фон, когда сайдпейдж открыт: основная страница затемняется, действия на ней становятся недоступны. */
   blockBackground?: boolean;
 
@@ -245,7 +245,13 @@ export class SidePage extends React.Component<SidePageProps, SidePageState> {
   }
 
   private renderContainer(isMobile: boolean): JSX.Element {
-    const { mobileWidth, blockBackground, fromLeft, 'aria-label': ariaLabel } = this.props;
+    const {
+      mobileWidth,
+      blockBackground,
+      fromLeft,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
+    } = this.props;
     const { offset, role } = this.getProps();
 
     const widthDesktop = this.props.width || (blockBackground ? 800 : 500);
@@ -257,6 +263,7 @@ export class SidePage extends React.Component<SidePageProps, SidePageState> {
         aria-modal
         role={role}
         aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledby}
         data-tid={SidePageDataTids.root}
         className={this.cx({
           [this.styles.root()]: true,

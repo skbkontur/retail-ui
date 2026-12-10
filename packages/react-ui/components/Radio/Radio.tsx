@@ -24,7 +24,7 @@ import { getStyles, globalClasses } from './Radio.styles.js';
 
 export interface RadioProps<T>
   extends
-    Pick<AriaAttributes, 'aria-label'>,
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'>,
     CommonProps,
     Override<
       React.InputHTMLAttributes<HTMLInputElement>,

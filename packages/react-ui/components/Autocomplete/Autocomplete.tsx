@@ -58,7 +58,7 @@ function renderItem(item: any) {
 export interface AutocompleteProps
   extends
     CommonProps,
-    Pick<AriaAttributes, 'aria-label'>,
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'>,
     Pick<Partial<MaskedProps>, 'alwaysShowMask' | 'mask' | 'maskChar'>,
     Override<
       Omit<InputProps, 'alwaysShowMask' | 'mask' | 'maskChar'>,
@@ -383,6 +383,7 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
       type: this.props.type,
       inputMode: this.props.inputMode,
       'aria-label': this.props['aria-label'],
+      'aria-labelledby': this.props['aria-labelledby'],
       'aria-controls': this.menuId,
       'aria-expanded': this.featureFlags.enableDropdownsA11y ? true : undefined,
       size: isThemeGTE(this.theme, '6.1') ? this.size : undefined,
@@ -405,6 +406,7 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
         {...themeDependantProps}
         id={!this.featureFlags.enableDropdownsA11y ? this.menuId : undefined}
         aria-label={this.props['aria-label']}
+        aria-labelledby={this.props['aria-labelledby']}
         caption={this.props.mobileMenuHeaderText}
         opened={this.state.isMobileOpened}
         onCloseRequest={this.handleCloseMobile}

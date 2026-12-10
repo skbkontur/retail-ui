@@ -59,7 +59,7 @@ export type TooltipTrigger =
 export interface TooltipProps
   extends
     CommonProps,
-    Pick<AriaAttributes, 'aria-label'>,
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'>,
     Pick<HTMLAttributes<HTMLElement>, 'role'> {
   /** @ignore */
   children?: React.ReactNode;
@@ -475,6 +475,7 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
           id={this.featureFlags.enableDropdownsA11y ? this.tooltipId : undefined}
           role={this.props.role || (this.featureFlags.enableDropdownsA11y ? role : undefined)}
           aria-label={this.props['aria-label']}
+          aria-labelledby={this.props['aria-labelledby']}
           anchorAttributes={gatedAnchorAttributes}
           data-tid={TooltipDataTids.root}
           anchorElement={anchorElement}

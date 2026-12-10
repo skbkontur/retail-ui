@@ -63,7 +63,7 @@ export * from './tids.js';
 
 export interface ButtonParams extends Pick<
   AriaAttributes,
-  'aria-describedby' | 'aria-controls' | 'aria-label' | 'aria-expanded'
+  'aria-describedby' | 'aria-controls' | 'aria-label' | 'aria-expanded' | 'aria-labelledby'
 > {
   /** Блокирует компонент. */
   disabled?: boolean;
@@ -117,7 +117,7 @@ type SelectItem<TValue, TItem> =
 export interface SelectProps<TValue, TItem>
   extends
     CommonProps,
-    Pick<AriaAttributes, 'aria-describedby' | 'aria-label'>,
+    Pick<AriaAttributes, 'aria-labelledby' | 'aria-describedby' | 'aria-label'>,
     Pick<HTMLAttributes<HTMLElement>, 'id' | 'role'> {
   /** @ignore */
   _icon?: React.ReactNode;
@@ -1012,6 +1012,7 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
       'aria-expanded': this.state.opened,
       'aria-controls': this.popupId,
       'aria-label': buttonElementProps['aria-label'] ?? this.props['aria-label'],
+      'aria-labelledby': buttonElementProps['aria-labelledby'] ?? this.props['aria-labelledby'],
     };
 
     if (!this.featureFlags.enableDropdownsA11y) {

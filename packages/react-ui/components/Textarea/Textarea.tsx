@@ -39,7 +39,7 @@ const AUTORESIZE_THROTTLE_DEFAULT_WAIT = 100;
 
 export interface TextareaProps
   extends
-    Pick<AriaAttributes, 'aria-controls' | 'aria-label'>,
+    Pick<AriaAttributes, 'aria-controls' | 'aria-label' | 'aria-labelledby'>,
     CommonProps,
     Override<
       React.TextareaHTMLAttributes<HTMLTextAreaElement>,

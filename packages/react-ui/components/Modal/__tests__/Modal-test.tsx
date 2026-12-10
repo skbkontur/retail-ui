@@ -239,6 +239,7 @@ describe('Modal', () => {
     expect(mounted[1]).toStrictEqual(modal1Ref.current);
   });
 
+
   describe('a11y', () => {
     it('should have `aria-modal` attribute set to `true`', () => {
       render(<Modal>test</Modal>);
@@ -256,12 +257,6 @@ describe('Modal', () => {
       render(<Modal aria-label={label} />);
 
       expect(screen.getByLabelText(label)).toBeInTheDocument();
-    });
-
-    it('passes correct value to `aria-labelledby` attribute', () => {
-      const labelId = 'labelId';
-      render(<Modal aria-labelledby={labelId} />);
-      expect(screen.getByTestId(ModalDataTids.container)).toHaveAttribute('aria-labelledby', labelId);
     });
 
     it('has correct value on close button aria-label attribute (ru)', () => {

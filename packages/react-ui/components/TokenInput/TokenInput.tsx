@@ -79,7 +79,7 @@ export type TokenInputMenuAlign = 'left' | 'cursor';
 export interface TokenInputProps<T>
   extends
     CommonProps,
-    Pick<AriaAttributes, 'aria-describedby' | 'aria-label'>,
+    Pick<AriaAttributes, 'aria-labelledby' | 'aria-describedby' | 'aria-label'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'> {
   /** Токены, которые будут отображаться в поле ввода. */
   selectedItems?: T[];
@@ -545,6 +545,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
       totalCount,
       'aria-describedby': ariaDescribedby,
       'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
       maxHeight,
     } = this.props;
 
@@ -613,6 +614,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
           onPaste={interactive ? this.handleInputPaste : undefined}
           inputMode={inputMode}
           aria-label={isMobileFooter || interactive ? ariaLabel : undefined}
+          aria-labelledby={isMobileFooter || interactive ? ariaLabelledby : undefined}
           aria-describedby={isMobileFooter || interactive ? ariaDescribedby : undefined}
           aria-hidden={!interactive ? true : undefined}
           aria-busy={interactive && loading ? true : undefined}
@@ -643,7 +645,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
           <TokenInputMenu
             popupMenuId={this.rootId}
             aria-label={this.props['aria-label']}
-            aria-labelledby={this.textareaId}
+            aria-labelledby={this.props['aria-labelledby'] ?? this.textareaId}
             ref={this.tokensInputMenuRef}
             items={this.getMenuItems()}
             loading={loading}
@@ -723,7 +725,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
       <TokenInputMobileMenu
         popupMenuId={this.rootId}
         aria-label={this.props['aria-label']}
-        aria-labelledby={this.textareaId}
+        aria-labelledby={this.props['aria-labelledby'] ?? this.textareaId}
         ref={(node) => {
           this.tokensInputMenuRef(node);
         }}

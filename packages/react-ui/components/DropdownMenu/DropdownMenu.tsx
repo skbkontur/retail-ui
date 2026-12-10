@@ -17,7 +17,7 @@ import { getDropdownMenuTheme } from './getDropdownMenuTheme.js';
 
 export interface DropdownMenuProps
   extends
-    Pick<AriaAttributes, 'aria-label'>,
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'>,
     Pick<PopupMenuProps, 'onOpen' | 'onClose' | 'popupMenuId' | 'preventIconsOffset'>,
     CommonProps {
@@ -118,6 +118,7 @@ export class DropdownMenu extends React.Component<DropdownMenuProps> {
         <PopupMenu
           id={this.props.id}
           aria-label={this.props['aria-label']}
+          aria-labelledby={this.props['aria-labelledby']}
           ref={this.refPopupMenu}
           caption={this.props.caption}
           menuMaxHeight={this.props.menuMaxHeight}

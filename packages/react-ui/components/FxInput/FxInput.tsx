@@ -24,7 +24,7 @@ import { MathFunctionIcon } from './MathFunctionIcon.js';
 
 export interface FxInputProps
   extends
-    Pick<AriaAttributes, 'aria-label'>,
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'>,
     CommonProps,
     Pick<Partial<MaskedInputProps>, 'alwaysShowMask' | 'mask' | 'maskChar' | 'formatChars'>,
     Override<

@@ -20,7 +20,7 @@ import { getStyles, globalClasses } from './Toggle.styles.js';
 
 export interface ToggleProps
   extends
-    Pick<AriaAttributes, 'aria-label' | 'aria-describedby'>,
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby' | 'aria-describedby'>,
     Pick<InputHTMLAttributes<HTMLInputElement>, 'id' | 'name'>,
     CommonProps {
   /** @ignore */
@@ -253,6 +253,7 @@ export class Toggle extends React.Component<ToggleProps, ToggleState> {
       comment,
       'aria-describedby': ariaDescribedby,
       'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
     } = this.props;
     const { loading, captionPosition, disableAnimations } = this.getProps();
     const disabled = this.getProps().disabled || loading;
@@ -300,6 +301,7 @@ export class Toggle extends React.Component<ToggleProps, ToggleState> {
                 name={name}
                 role="switch"
                 aria-label={ariaLabel}
+                aria-labelledby={ariaLabelledby}
                 aria-describedby={ariaDescribedby}
               />
             </FocusControlWrapper>

@@ -20,7 +20,7 @@ export type TooltipMenuChildType = React.ReactElement<MenuItemProps | unknown | 
 
 export interface TooltipMenuProps
   extends
-    Pick<AriaAttributes, 'aria-label'>,
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'>,
     CommonProps,
     Pick<PopupMenuProps, 'onOpen' | 'onClose' | 'preventIconsOffset'> {
@@ -119,6 +119,7 @@ export class TooltipMenu extends React.Component<TooltipMenuProps> {
           id={this.props.id}
           popupMenuId={this.props.popupMenuId}
           aria-label={this.props['aria-label']}
+          aria-labelledby={this.props['aria-labelledby']}
           data-tid={TooltipMenuDataTids.root}
           menuMaxHeight={this.props.menuMaxHeight}
           menuWidth={this.props.menuWidth}

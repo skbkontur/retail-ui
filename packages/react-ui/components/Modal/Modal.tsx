@@ -267,7 +267,6 @@ export class Modal extends React.Component<ModalProps, ModalState> {
             <ResponsiveLayout>
               {({ isMobile }) => (
                 <div
-                  aria-labelledby={ariaLabelledby}
                   ref={this.refContainer}
                   className={this.cx(
                     this.styles.container(),
@@ -282,6 +281,7 @@ export class Modal extends React.Component<ModalProps, ModalState> {
                   <div
                     aria-modal
                     aria-label={ariaLabel}
+                    aria-labelledby={ariaLabelledby}
                     role={role}
                     className={this.cx({
                       [this.styles.centerContainer()]: true,

@@ -48,6 +48,7 @@ const INPUT_PASS_PROPS = {
   error: true,
   size: true,
   onKeyDown: true,
+  'aria-labelledby': true,
 };
 
 export const MIN_WIDTH = 120;
@@ -56,6 +57,7 @@ export interface DatePickerProps
   extends
     Pick<CalendarProps, 'isHoliday' | 'minDate' | 'maxDate' | 'renderDay' | 'onMonthChange'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'>,
+    Pick<AriaAttributes, 'aria-labelledby'>,
     CommonProps {
   /** Устанавливает фокус на поле с датой после окончания загрузки страницы. */
 

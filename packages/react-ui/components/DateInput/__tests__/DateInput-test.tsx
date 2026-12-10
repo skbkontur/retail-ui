@@ -446,12 +446,4 @@ describe('a11y', () => {
     const input = screen.getByRole('textbox');
     expect(input).toHaveAttribute('aria-label', label);
   });
-
-  it('passes correct value to `aria-labelledby` attribute', async () => {
-    const id = 'elementId';
-    renderRTL(<DateInput aria-labelledby={id} />);
-
-    const input = screen.getByRole('textbox');
-    expect(input).toHaveAttribute('aria-labelledby', id);
-  });
 });

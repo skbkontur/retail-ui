@@ -43,11 +43,12 @@ const PASS_PROPS = {
   preventIconsOffset: true,
   'aria-describedby': true,
   'aria-label': true,
+  'aria-labelledby': true,
 };
 
 export interface DropdownProps
   extends
-    Pick<AriaAttributes, 'aria-label' | 'aria-describedby'>,
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby' | 'aria-describedby'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'>,
     CommonProps {
   /** Текст кнопки-меню. */

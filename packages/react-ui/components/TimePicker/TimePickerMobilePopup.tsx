@@ -35,6 +35,7 @@ interface TimePickerMobilePopupProps<T extends TimeItemValue> {
   warning?: boolean;
   'aria-describedby'?: string;
   'aria-label'?: string;
+  'aria-labelledby'?: string;
   'aria-placeholder'?: string;
   'aria-activedescendant'?: string;
   'aria-controls'?: string;
@@ -76,6 +77,7 @@ export const TimePickerMobilePopup = <T extends TimeItemValue>(props: TimePicker
     warning,
     'aria-describedby': ariaDescribedby,
     'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledby,
     'aria-placeholder': ariaPlaceholder,
     'aria-activedescendant': ariaActiveDescendant,
     'aria-controls': ariaControls,
@@ -122,6 +124,7 @@ export const TimePickerMobilePopup = <T extends TimeItemValue>(props: TimePicker
       warning={warning}
       aria-describedby={ariaDescribedby}
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledby}
       aria-placeholder={ariaPlaceholder}
       aria-busy={isLoading || undefined}
       aria-activedescendant={ariaActiveDescendant}

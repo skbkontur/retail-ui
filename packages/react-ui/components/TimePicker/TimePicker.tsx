@@ -90,7 +90,7 @@ const EMPTY_MENU_ITEMS: Array<TimePickerMenuItem<TimeItemValue>> = [];
 export interface TimePickerProps<T extends TimeItemValue = string>
   extends
     CommonProps,
-    Pick<AriaAttributes, 'aria-describedby' | 'aria-label'>,
+    Pick<AriaAttributes, 'aria-describedby' | 'aria-label' | 'aria-labelledby'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'> {
   /** Устанавливает формат времени @default HH:mm */
   format?: TimeFormat;
@@ -1281,6 +1281,7 @@ export const TimePicker = Object.assign(
               warning={props.warning}
               aria-describedby={props['aria-describedby']}
               aria-label={props['aria-label']}
+              aria-labelledby={props['aria-labelledby']}
               aria-placeholder={ariaPlaceholder}
               aria-haspopup={'listbox'}
               aria-expanded={resolvedItems.length > 0 || isLoadingItems || isSourceFailed ? true : undefined}
