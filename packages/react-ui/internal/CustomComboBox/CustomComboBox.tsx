@@ -90,6 +90,7 @@ export interface CustomComboBoxProps<T>
   viewMode?: ComboBoxViewMode;
   maxRows?: number;
   preventIconsOffset?: boolean;
+  getItemAriaLabel?: (item: T) => string | undefined;
 }
 
 export interface CustomComboBoxState<T> {
@@ -365,6 +366,7 @@ export class CustomComboBox<T> extends React.PureComponent<CustomComboBoxProps<T
       viewMode: this.props.viewMode,
       maxRows: this.props.maxRows,
       preventIconsOffset: this.props.preventIconsOffset,
+      getItemAriaLabel: this.props.getItemAriaLabel,
       activeItemId: this.state.activeItemId,
       onHighlight: this.handleHighlight,
       isItemSelected: this.isItemSelected,

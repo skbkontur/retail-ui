@@ -118,6 +118,7 @@ interface ComboBoxViewProps<T>
   activeItemId?: string;
   onHighlight?: (id?: string) => void;
   isItemSelected?: (item: T) => boolean;
+  getItemAriaLabel?: (item: T) => string | undefined;
 }
 
 type DefaultProps<T> = Required<
@@ -315,6 +316,7 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
         isMobile={this.isMobileLayout}
         size={this.size}
         preventIconsOffset={preventIconsOffset}
+        getItemAriaLabel={this.props.getItemAriaLabel}
         onHighlight={this.props.onHighlight}
       />
     );

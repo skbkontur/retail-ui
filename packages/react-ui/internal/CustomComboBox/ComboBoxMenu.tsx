@@ -46,6 +46,7 @@ export interface ComboBoxMenuProps<T> extends Pick<AriaAttributes, 'aria-label' 
   preventIconsOffset?: boolean;
   onHighlight?: (id?: string) => void;
   isItemSelected?: (item: T) => boolean;
+  getItemAriaLabel?: (item: T) => string | undefined;
 }
 
 export const ComboBoxMenuDataTids = {
@@ -275,6 +276,7 @@ export class ComboBoxMenu<T> extends React.Component<ComboBoxMenuProps<T>> {
         key={index}
         size={this.props.size}
         isMobile={this.props.isMobile}
+        aria-label={this.props.getItemAriaLabel?.(item)}
       >
         {(state) => renderItem(item, state)}
       </MenuItem>

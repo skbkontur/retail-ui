@@ -101,6 +101,7 @@ export class TokenInputMobileMenu<T = string> extends React.Component<TokenInput
                   renderAddButton={renderAddButton}
                   requestStatus={this.props.requestStatus}
                   repeatRequest={this.props.repeatRequest}
+                  getItemAriaLabel={this.props.getItemAriaLabel}
                 />
               )}
             </MobilePopup>

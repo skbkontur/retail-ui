@@ -260,6 +260,7 @@ export interface SelectProps<TValue, TItem>
   preventIconsOffset?: boolean;
 
   /** Задает функцию, которая должна возвращать aria-label для пункта меню. */
+  getItemAriaLabel?: (value: TValue, item?: TItem) => string | undefined;
 }
 
 export interface SelectState<TValue> {
@@ -746,6 +747,7 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
             comment={comment}
             isMobile={isMobile}
             size={this.size}
+            aria-label={this.props.getItemAriaLabel?.(iValue, item)}
           >
             {this.getProps().renderItem(iValue, item)}
           </MenuItem>

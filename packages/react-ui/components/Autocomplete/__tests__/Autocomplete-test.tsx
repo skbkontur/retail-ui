@@ -512,6 +512,36 @@ describe('<Autocomplete />', () => {
       },
     );
 
+    it('sets accessible attributes on input, menu and items', async () => {
+      const ariaLabel = 'aria-label';
+      renderWithReactUIFeatureFlags(
+        <Autocomplete
+          aria-label={ariaLabel}
+          source={() => Promise.resolve(['one', 'two'])}
+          value="one"
+          onValueChange={vi.fn()}
+          getItemAriaLabel={(item) => `Label for ${item}`}
+        />,
+        { enableDropdownsA11y: true },
+      );
+      const input = screen.getByRole('combobox');
+
+      expect(input).toHaveAttribute('aria-label', ariaLabel);
+      expect(input).toHaveAttribute('role', 'combobox');
+      expect(input).toHaveAttribute('aria-autocomplete', 'list');
+      input.focus();
+      await userEvent.keyboard('{ArrowDown}');
+
+      const menu = await screen.findByRole('listbox');
+      expect(menu).toBeInTheDocument();
+
+      const options = screen.getAllByRole('option');
+      expect(options).toHaveLength(2);
+      expect(options[0]).toHaveTextContent('one');
+      expect(options[1]).toHaveTextContent('two');
+      expect(options[0]).toHaveAttribute('aria-selected', 'true');
+      expect(options[0]).toHaveAttribute('aria-label', 'Label for one');
+    });
 
     it('does not set combobox attributes without enableDropdownsA11y', () => {
       renderWithReactUIFeatureFlags(

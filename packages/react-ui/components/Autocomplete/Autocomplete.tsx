@@ -103,6 +103,7 @@ export interface AutocompleteProps
         mobileMenuHeaderText?: string;
 
         /** Задает функцию, которая должна возвращать aria-label для пункта меню. */
+        getItemAriaLabel?: (item: string) => string | undefined;
       }
     > {
   /** Расположение выпадающего списка — над или под полем. */
@@ -442,6 +443,7 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
               size={this.size}
               role={this.featureFlags.enableDropdownsA11y ? 'option' : undefined}
               state={this.featureFlags.enableDropdownsA11y && item === this.props.value ? 'selected' : null}
+              aria-label={this.props.getItemAriaLabel?.(item)}
             >
               {this.getProps().renderItem(item)}
             </MenuItem>

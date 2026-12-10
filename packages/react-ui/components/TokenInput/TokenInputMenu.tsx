@@ -306,6 +306,7 @@ export class TokenInputMenu<T = string> extends React.Component<TokenInputMenuPr
             renderAddButton={renderAddButton}
             requestStatus={this.props.requestStatus}
             repeatRequest={this.props.repeatRequest}
+            getItemAriaLabel={this.props.getItemAriaLabel}
             onHighlight={this.props.onHighlight}
           />
         )}

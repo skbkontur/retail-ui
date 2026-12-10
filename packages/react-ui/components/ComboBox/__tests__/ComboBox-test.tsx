@@ -2031,7 +2031,45 @@ describe('ComboBox', () => {
       expect(items[1]).not.toHaveAttribute('aria-selected');
     });
 
+    it('sets aria-label on items using getItemAriaLabel', async () => {
+      const getItems = () =>
+        Promise.resolve([
+          { value: 1, label: 'One' },
+          { value: 2, label: 'Two' },
+        ]);
+      renderWithReactUIFeatureFlags(
+        <ComboBox aria-label="ComboBox" getItems={getItems} getItemAriaLabel={(item) => `Label for ${item.label}`} />,
+        { enableDropdownsA11y: true },
+      );
+      const input = screen.getByRole('combobox');
+      input.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
 
+      const options = await screen.findAllByRole('option');
+      expect(options[0]).toHaveAttribute('aria-label', 'Label for One');
+      expect(options[1]).toHaveAttribute('aria-label', 'Label for Two');
+    });
+
+    it('sets aria-label on items using getItemAriaLabel without enableDropdownsA11y', async () => {
+      const getItems = () =>
+        Promise.resolve([
+          { value: 1, label: 'One' },
+          { value: 2, label: 'Two' },
+        ]);
+      renderWithReactUIFeatureFlags(
+        <ComboBox aria-label="ComboBox" getItems={getItems} getItemAriaLabel={(item) => `Label for ${item.label}`} />,
+        { enableDropdownsA11y: false },
+      );
+      const input = screen.getByRole('textbox');
+      input.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      const items = await screen.findAllByTestId(ComboBoxMenuDataTids.item);
+      expect(items[0]).toHaveAttribute('aria-label', 'Label for One');
+      expect(items[1]).toHaveAttribute('aria-label', 'Label for Two');
+    });
   });
 
   it('should focus by method', () => {

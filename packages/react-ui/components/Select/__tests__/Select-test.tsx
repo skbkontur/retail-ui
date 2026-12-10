@@ -657,6 +657,14 @@ describe('Select', () => {
       expect(screen.queryByText('one')).not.toBeInTheDocument();
     });
 
+    it('sets aria-label on items using getItemAriaLabel', async () => {
+      render(<Select items={['one', 'two']} getItemAriaLabel={(item) => `Label for ${item}`} />);
+      await userEvent.click(screen.getByRole(getTriggerRole()));
+
+      const items = screen.getAllByTestId(MenuItemDataTids.root);
+      expect(items[0]).toHaveAttribute('aria-label', 'Label for one');
+      expect(items[1]).toHaveAttribute('aria-label', 'Label for two');
+    });
   });
 
   describe('Locale', () => {

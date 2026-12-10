@@ -212,6 +212,7 @@ export interface TokenInputProps<T>
   maxHeight?: number;
 
   /** Задает функцию, которая должна возвращать aria-label для пункта меню. */
+  getItemAriaLabel?: (item: T) => string | undefined;
 }
 
 export interface TokenInputState<T> {
@@ -664,6 +665,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
             size={this.size}
             requestStatus={this.state.requestStatus}
             repeatRequest={this.repeatRequest}
+            getItemAriaLabel={this.props.getItemAriaLabel}
             onHighlight={this.handleMenuHighlight}
           />
         )}
@@ -742,6 +744,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
         size={this.size}
         requestStatus={this.state.requestStatus}
         repeatRequest={this.repeatRequest}
+        getItemAriaLabel={this.props.getItemAriaLabel}
         onHighlight={this.handleMenuHighlight}
         mobileFooterComponent={this.renderMobilePopupFooter()}
         onCloseRequest={() => {

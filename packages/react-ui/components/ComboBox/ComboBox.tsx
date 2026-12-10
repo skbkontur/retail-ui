@@ -191,6 +191,7 @@ export interface ComboBoxProps<T>
   preventIconsOffset?: boolean;
 
   /** Задает функцию, которая должна возвращать aria-label для пункта меню. */
+  getItemAriaLabel?: (item: T) => string | undefined;
 }
 
 export interface ComboBoxItem {
