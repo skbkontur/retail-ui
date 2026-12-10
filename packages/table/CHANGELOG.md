@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [1.6.0](https://git.skbkontur.ru/ui/kontur-ui/-/compare/@skbkontur/table@1.5.0...@skbkontur/table@1.6.0) (2026-12-10)
+
+### Bug Fixes
+
+* **Table:** find the filter button in the same iframe when restoring focus. ([6b571ab](https://git.skbkontur.ru/ui/kontur-ui/-/commit/6b571ab724a704da8c90795644b7fe846557330b))
+
+
 # [1.5.0](/compare/@skbkontur/table@1.4.0...@skbkontur/table@1.5.0) (2026-12-07)
 
 

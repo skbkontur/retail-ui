@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.2.0](https://git.skbkontur.ru/ui/kontur-ui/-/compare/@skbkontur/react-ui-validations@3.1.6...@skbkontur/react-ui-validations@3.2.0) (2026-12-10)
+
+### Bug Fixes
+
+* **Checkbox, RadioGroup:** align validation tooltips with the first line of the label. ([7ad13ba](https://git.skbkontur.ru/ui/kontur-ui/-/commit/7ad13baf5bde631722737bbe29fbf91da7703769))
+* **FileUploader:** hide the old validation tooltip when the file selection changes. ([c7b404f](https://git.skbkontur.ru/ui/kontur-ui/-/commit/c7b404f4e938972bfa925ca77e640f713ab519ca))
+
+
 ## [3.1.6](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui-validations@3.1.5...@skbkontur/react-ui-validations@3.1.6) (2026-11-06)
 
 

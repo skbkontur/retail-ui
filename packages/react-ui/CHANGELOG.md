@@ -3,6 +3,41 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.7.0](https://git.skbkontur.ru/ui/kontur-ui/-/compare/@skbkontur/react-ui@6.6.2...@skbkontur/react-ui@6.7.0) (2026-12-10)
+
+**New feature flags** — `enableDropdownsA11y`, `modalAndSidePageReturnFocusOnClose`, `tabsFocusOnlyActiveTab`, and `textareaAutoresizePlaceholder`.
+
+All four flags are off by default. Set a flag to `true` in `ReactUIFeatureFlagsContext.Provider` to turn it on.
+
+### Accessibility
+
+Menus, tabs, and dialogs are easier to use with a keyboard or a screen reader. In Playwright tests, the new ARIA roles and accessible names also let you find controls with `getByRole()`.
+
+* **Autocomplete, ComboBox, Select, and other dropdown components:** `enableDropdownsA11y` adds ARIA roles and attributes, keyboard navigation, and focus management. ([!426](https://git.skbkontur.ru/ui/kontur-ui/-/merge_requests/426))
+* **Modal, SidePage:** `modalAndSidePageReturnFocusOnClose` returns focus to the element that opened the dialog when it closes. FocusLock must be active. SidePage also needs `blockBackground={true}`. ([!426](https://git.skbkontur.ru/ui/kontur-ui/-/merge_requests/426))
+* **Tabs:** `tabsFocusOnlyActiveTab` keeps only the selected tab in the Tab order. Arrow keys skip disabled tabs with the flag on or off. ([!426](https://git.skbkontur.ru/ui/kontur-ui/-/merge_requests/426))
+* **Input, Modal, Select, Tooltip, and other components:** use `aria-labelledby` to link a component to its label. ([2cfde6c](https://git.skbkontur.ru/ui/kontur-ui/-/commit/2cfde6ccf7fac5b7c6afefbc44a23acc5c6a3c13))
+* **Autocomplete, ComboBox, Select, TokenInput:** add `getItemAriaLabel` to set the accessible label for each option. ([5758de1](https://git.skbkontur.ru/ui/kontur-ui/-/commit/5758de126dc4ccbe0b13b4494f8be2ff127efc03))
+* **SidePage:** fix the focus ring on the close button in theme 6.7. ([5b82303](https://git.skbkontur.ru/ui/kontur-ui/-/commit/5b82303e5d1ad6868f7a84b40431b1d9e5b76dcb))
+* **Tooltip:** add the `id` prop. ([6740d7e](https://git.skbkontur.ru/ui/kontur-ui/-/commit/6740d7e565cccbff34fba36dda830c7b60a0945d))
+
+### Features
+
+* **DateRangePicker:** set `minDate` and `maxDate` separately for the start and end fields. ([8539f25](https://git.skbkontur.ru/ui/kontur-ui/-/commit/8539f25bfd613113b6000d018f1def2f90b44bd1))
+* **SingleToast, Toast:** keep the toast open when `showTime` is `Infinity`. ([0f51681](https://git.skbkontur.ru/ui/kontur-ui/-/commit/0f51681ff6f2fe44e320a867309fc3e0af72265a))
+* **Textarea:** `textareaAutoresizePlaceholder` lets `autoResize` grow the field to fit a long placeholder. ([19ac961](https://git.skbkontur.ru/ui/kontur-ui/-/commit/19ac961ebd20933559ade71d4405178780541089))
+
+### Bug Fixes
+
+* **MaskedInputV2, TokenInput:** use the iframe's own window and document. ([6b571ab](https://git.skbkontur.ru/ui/kontur-ui/-/commit/6b571ab724a704da8c90795644b7fe846557330b))
+* **ComboBox, Select:** use thinner arrows in small and medium sizes with theme 6.5 or later. ([326cd8c](https://git.skbkontur.ru/ui/kontur-ui/-/commit/326cd8c7550ec4fa05868b4b7f27ceddf6428703))
+* **DateInput:** prevent invalid dates when users press the arrow keys. ([2533dab](https://git.skbkontur.ru/ui/kontur-ui/-/commit/2533dab66d2e5e0e64776c4f75869b5cef1c7c30))
+* **DateRangePicker:** allow users to select a date when one field is disabled. ([3543fda](https://git.skbkontur.ru/ui/kontur-ui/-/commit/3543fda1ff262b0b018e5e48b90884a662831630))
+* **Tabs:** skip the indicator animation when hidden tabs become visible. ([371b415](https://git.skbkontur.ru/ui/kontur-ui/-/commit/371b4153ebfc7ebcd5eb8530a58594a431ebe7c8))
+* **Token:** align the close button with the first line. ([fe2720c](https://git.skbkontur.ru/ui/kontur-ui/-/commit/fe2720c0d2a00956efbe19344d632127789d74af))
+* **TokenInput:** restore the context menu when users right-click an empty area. ([16c7dee](https://git.skbkontur.ru/ui/kontur-ui/-/commit/16c7deeb33c1f5ca78481cfc7cdae259eb5583b5))
+
+
 ## [6.6.2](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.6.1...@skbkontur/react-ui@6.6.2) (2026-12-07)
 
 
