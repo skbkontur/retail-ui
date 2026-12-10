@@ -4,6 +4,7 @@ import { IconSearchLoupeRegular16 } from '@skbkontur/icons/IconSearchLoupeRegula
 import { action } from '@storybook/addon-actions';
 import React, { type CSSProperties } from 'react';
 
+import { ReactUIFeatureFlagsContext } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { mergeRefs } from '../../../lib/mergeRefs.js';
 import type { TSetRootNode } from '../../../lib/rootNode//rootNodeDecorator.js';
 import { rootNode } from '../../../lib/rootNode/index.js';
@@ -34,6 +35,15 @@ export const SimpleComboboxStory: Story = () => (
   </div>
 );
 SimpleComboboxStory.storyName = 'simple combobox';
+
+export const EnableDropdownsA11y: Story = () => (
+  <div style={{ paddingBottom: 230, paddingRight: 40 }}>
+    <ReactUIFeatureFlagsContext.Provider value={{ enableDropdownsA11y: true }}>
+      <SimpleCombobox />
+    </ReactUIFeatureFlagsContext.Provider>
+  </div>
+);
+EnableDropdownsA11y.storyName = 'enable dropdowns a11y';
 
 export const OpenToTop: Story = () => (
   <div data-tid="container" style={{ padding: '250px 40px 4px 4px', position: 'absolute', bottom: 0 }}>

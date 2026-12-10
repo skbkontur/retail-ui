@@ -1,7 +1,9 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 
+import { MenuDataTids } from '../../../internal/Menu/index.js';
 import type * as PopupModule from '../../../internal/Popup/index.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { TokenInputMenu } from '../TokenInputMenu.js';
 
 const popupPositionChanges = vi.hoisted(() => vi.fn());
@@ -70,5 +72,61 @@ describe('<TokenInputMenu />', () => {
 
     expect(popupPositionChanges.mock.calls.length).toBeLessThan(5);
     expect(popupPositionChanges).toHaveBeenLastCalledWith('top left');
+  });
+});
+
+describe('TokenInputMenu a11y', () => {
+  it.each([true, false])('popupMenuId on menu (enableDropdownsA11y=%s)', (enabled) => {
+    const anchor = document.createElement('div');
+
+    renderWithReactUIFeatureFlags(
+      <TokenInputMenu
+        popupMenuId="test-popup-id"
+        opened
+        items={['item1']}
+        anchorElementForCursor={anchor}
+        anchorElementRoot={anchor}
+        menuWidth="auto"
+        menuAlign="cursor"
+        onValueChange={() => {}}
+        renderItem={(item) => item}
+      />,
+      { enableDropdownsA11y: enabled },
+    );
+
+    const menu = screen.getByText('item1').closest(`[data-tid~="${MenuDataTids.root}"]`);
+    expect(menu).toBeInTheDocument();
+
+    if (enabled) {
+      expect(menu).toHaveAttribute('role', 'listbox');
+      expect(menu).toHaveAttribute('id', 'test-popup-id');
+    } else {
+      expect(menu).not.toHaveAttribute('role');
+      expect(menu).not.toHaveAttribute('id');
+    }
+  });
+
+  it('does not intercept focus when opened', () => {
+    const anchor = document.createElement('div');
+    document.body.appendChild(anchor);
+
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+    button.focus();
+
+    render(
+      <TokenInputMenu
+        opened
+        items={['item1']}
+        anchorElementForCursor={anchor}
+        anchorElementRoot={anchor}
+        menuWidth="auto"
+        menuAlign="cursor"
+        onValueChange={() => {}}
+        renderItem={(item) => item}
+      />,
+    );
+
+    expect(document.activeElement).toBe(button);
   });
 });

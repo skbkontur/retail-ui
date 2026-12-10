@@ -3,6 +3,9 @@ import React from 'react';
 
 import { CommonWrapper } from '../../internal/CommonWrapper/index.js';
 import type { CommonProps } from '../../internal/CommonWrapper/types.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { filterProps } from '../../lib/filterProps.js';
 import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode//rootNodeDecorator.js';
 import { rootNode } from '../../lib/rootNode/index.js';
@@ -133,13 +136,21 @@ export class Dropdown extends React.Component<DropdownProps> {
   public getRootNode!: TGetRootNode;
   private setRootNode!: TSetRootNode;
   private theme!: Theme;
+  private featureFlags!: ReactUIFeatureFlags;
 
   public render(): React.JSX.Element {
     return (
       <ThemeContext.Consumer>
         {(theme) => {
           this.theme = getDropdownTheme(theme);
-          return <ThemeContext.Provider value={this.theme}>{this.renderMain()}</ThemeContext.Provider>;
+          return (
+            <ReactUIFeatureFlagsContext.Consumer>
+              {(flags) => {
+                this.featureFlags = getFullReactUIFlagsContext(flags);
+                return <ThemeContext.Provider value={this.theme}>{this.renderMain()}</ThemeContext.Provider>;
+              }}
+            </ReactUIFeatureFlagsContext.Consumer>
+          );
         }}
       </ThemeContext.Consumer>
     );
@@ -159,6 +170,7 @@ export class Dropdown extends React.Component<DropdownProps> {
           items={items}
           _icon={icon}
           renderValue={renderValue}
+          role={this.featureFlags.enableDropdownsA11y ? 'button' : undefined}
         />
       </CommonWrapper>
     );

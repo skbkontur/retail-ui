@@ -8,6 +8,7 @@ export interface MenuContextType {
   enableIconPadding: boolean;
   setEnableIconPadding?: (isIconPaddingEnabled: boolean) => void;
   onItemClick?: (event: React.SyntheticEvent<HTMLElement>) => void;
+  isMenuRole?: boolean;
 }
 
 export const MenuContext = React.createContext<MenuContextType>({

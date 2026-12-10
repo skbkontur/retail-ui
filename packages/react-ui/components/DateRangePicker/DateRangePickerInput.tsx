@@ -2,6 +2,7 @@ import React, { forwardRef, useContext, useEffect, useImperativeHandle, useRef }
 import type { Ref } from 'react';
 
 import { MAX_FULLDATE, MIN_FULLDATE } from '../../lib/date/constants.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { forwardRefAndName } from '../../lib/forwardRefAndName.js';
 import { useLocaleForControl } from '../../lib/locale/useLocaleForControl.js';
 import { isNonNullable } from '../../lib/utils.js';
@@ -50,6 +51,7 @@ const DateRangePickerInput = forwardRef((props: DateRangePickerInputProps, ref: 
   const isStart = props.type === 'start';
   const isEnd = props.type === 'end';
   const locale = useLocaleForControl('DateRangePicker', DateRangePickerLocaleHelper);
+  const { enableDropdownsA11y } = useContext(ReactUIFeatureFlagsContext);
 
   const { isMobile } = useResponsiveLayout();
 
@@ -99,6 +101,7 @@ const DateRangePickerInput = forwardRef((props: DateRangePickerInputProps, ref: 
   const commonProps: DateRangePickerInputProps = {
     withIcon: true,
     size,
+    'aria-haspopup': enableDropdownsA11y ? 'dialog' : undefined,
     ...props,
     onValueChange: (value) => {
       if (isStart) {

@@ -276,6 +276,9 @@ export const ExampleContextualHints: Story = () => {
   });
 
   const tooltipRef = React.useRef<Tooltip>(null);
+  const buttonRef = React.useRef<Button>(null);
+  const toggleTooltipBtnRef = React.useRef<Button>(null);
+
   const tooltipContent = () => (
     <ThemeContext.Provider value={tooltipContentTheme}>
       <Gapped vertical gap={16} style={{ width: 280 }}>
@@ -290,7 +293,7 @@ export const ExampleContextualHints: Story = () => {
           <b>Заголовок контекстного обучения</b>
           Дополнительный текст в несколько строк, описывающий новую возможность
         </Gapped>
-        <Button use="backless" size="medium" onClick={handleHideClick}>
+        <Button ref={buttonRef} use="backless" size="medium" onClick={handleHideClick}>
           Понятно
         </Button>
       </Gapped>
@@ -301,6 +304,7 @@ export const ExampleContextualHints: Story = () => {
     if (tooltipRef.current) {
       setIsTooltipVisible(false);
       tooltipRef.current.hide();
+      toggleTooltipBtnRef.current?.focus();
     }
   };
   const handleShowClick = () => {
@@ -320,12 +324,13 @@ export const ExampleContextualHints: Story = () => {
           trigger="manual"
           ref={tooltipRef}
           closeButton={false}
+          role="dialog"
         >
           <Button icon={<IconDocPlusLight16 />} use="text">
             Новое действие
           </Button>
         </Tooltip>
-        <Button onClick={isTooltipVisible ? handleHideClick : handleShowClick} width={130}>
+        <Button ref={toggleTooltipBtnRef} onClick={isTooltipVisible ? handleHideClick : handleShowClick} width={130}>
           {isTooltipVisible ? 'Скрыть' : 'Показать'} тултип
         </Button>
       </Gapped>

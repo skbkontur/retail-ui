@@ -1,6 +1,7 @@
 import { flatten } from 'lodash';
 import React from 'react';
 
+import { ReactUIFeatureFlagsContext } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
 import type { Meta, Story } from '../../../typings/stories.js';
 import { Gapped } from '../../Gapped/Gapped.js';
@@ -27,6 +28,18 @@ export default meta;
 
 export const Simple: Story = () => <UncontrolledAutocomplete source={['One', 'Two', 'Three']} />;
 Simple.storyName = 'simple';
+
+export const EnableDropdownsA11y: Story = () => {
+  const [value, setValue] = React.useState('Two');
+  return (
+    <div style={{ paddingBottom: 230, paddingRight: 40 }}>
+      <ReactUIFeatureFlagsContext.Provider value={{ enableDropdownsA11y: true }}>
+        <Autocomplete source={() => Promise.resolve(['One', 'Two', 'Three'])} value={value} onValueChange={setValue} />
+      </ReactUIFeatureFlagsContext.Provider>
+    </div>
+  );
+};
+EnableDropdownsA11y.storyName = 'enable dropdowns a11y';
 
 export const WithDisabledPortal: Story = () => {
   const source = ['One', 'Two', 'Three'];

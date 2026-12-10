@@ -4,6 +4,8 @@ import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
 import { MenuDataTids } from '../../../internal/Menu/index.js';
+import { PopupDataTids } from '../../../internal/Popup/index.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { MenuItem, MenuItemDataTids } from '../../MenuItem/index.js';
 import { TooltipMenuDataTids } from '../index.js';
 import { TooltipMenu } from '../TooltipMenu.js';
@@ -119,6 +121,98 @@ describe('<TooltipMenu />', () => {
       render(<TooltipMenu aria-label={ariaLabel} caption={<button>test</button>} />);
 
       expect(screen.getByRole('button')).toHaveAttribute('aria-label', ariaLabel);
+    });
+
+    it('sets aria-haspopup="menu" on caption with enableDropdownsA11y', () => {
+      renderWithReactUIFeatureFlags(<TooltipMenu caption={<button>test</button>} />, {
+        enableDropdownsA11y: true,
+      });
+      expect(screen.getByRole('button')).toHaveAttribute('aria-haspopup', 'menu');
+    });
+
+    it('sets no aria-haspopup on caption without enableDropdownsA11y', () => {
+      renderWithReactUIFeatureFlags(<TooltipMenu caption={<button>test</button>} />, {
+        enableDropdownsA11y: false,
+      });
+      expect(screen.getByRole('button')).not.toHaveAttribute('aria-haspopup');
+    });
+
+    it.each([
+      ['ArrowDown', '{ArrowDown}', true, 'Item 1'],
+      ['ArrowDown', '{ArrowDown}', false, 'Item 1'],
+      ['ArrowUp', '{ArrowUp}', true, 'Item 3'],
+      ['ArrowUp', '{ArrowUp}', false, 'Item 1'],
+    ] as const)(
+      'opens menu and activates the %s item when %s is pressed (enableDropdownsA11y=%s)',
+      async (_arrowName, arrowKey, enabled, expectedItemText) => {
+        renderWithReactUIFeatureFlags(
+          <TooltipMenu caption={<button>test</button>}>
+            <MenuItem id="item1">Item 1</MenuItem>
+            <MenuItem id="item2">Item 2</MenuItem>
+            <MenuItem id="item3">Item 3</MenuItem>
+          </TooltipMenu>,
+          { enableDropdownsA11y: enabled },
+        );
+        const button = screen.getByRole('button');
+
+        button.focus();
+        await userEvent.keyboard(arrowKey);
+
+        expect(screen.getByText(expectedItemText).closest('[data-visual-state-hover]')).not.toBeNull();
+
+        if (enabled) {
+          const menu = screen.getByRole('menu');
+          const activeDescendant = menu.getAttribute('aria-activedescendant');
+          expect(activeDescendant).toBeTruthy();
+          expect(document.getElementById(activeDescendant as string)).toHaveTextContent(expectedItemText);
+        }
+      },
+    );
+    it('passes id to caption', () => {
+      render(<TooltipMenu id="test-id" caption={<button>test</button>} />);
+
+      expect(screen.getByRole('button')).toHaveAttribute('id', 'test-id');
+    });
+
+    it.each([true, false])('passes popupMenuId and aria-controls (enableDropdownsA11y=%s)', async (enabled) => {
+      renderWithReactUIFeatureFlags(
+        <TooltipMenu popupMenuId="test-menu-id" caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </TooltipMenu>,
+        { enableDropdownsA11y: enabled },
+      );
+
+      const button = screen.getByRole('button');
+      expect(button).toHaveAttribute('aria-controls', 'test-menu-id');
+
+      await userEvent.click(button);
+
+      if (enabled) {
+        expect(screen.getByRole('menu')).toHaveAttribute('id', 'test-menu-id');
+      } else {
+        expect(screen.getByTestId(MenuDataTids.root)).not.toHaveAttribute('id', 'test-menu-id');
+        expect(screen.getByTestId(PopupDataTids.root)).toHaveAttribute('id', 'test-menu-id');
+      }
+    });
+
+    it.each([true, false])('returns focus to caption on escape press (enableDropdownsA11y=%s)', async (enabled) => {
+      renderWithReactUIFeatureFlags(
+        <TooltipMenu caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </TooltipMenu>,
+        { enableDropdownsA11y: enabled },
+      );
+
+      const button = screen.getByRole('button');
+      await userEvent.click(button);
+
+      const menu = enabled ? screen.getByRole('menu') : screen.getByTestId(MenuDataTids.root);
+      expect(menu).toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(screen.queryByTestId(MenuDataTids.root)).not.toBeInTheDocument();
+      expect(button).toHaveFocus();
     });
   });
 });

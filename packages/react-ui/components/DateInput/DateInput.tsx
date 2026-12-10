@@ -45,7 +45,7 @@ export const DateInputDataTids = {
 export interface DateInputProps
   extends
     CommonProps,
-    Pick<AriaAttributes, 'aria-describedby' | 'aria-label' | 'aria-labelledby'>,
+    Pick<AriaAttributes, 'aria-describedby' | 'aria-label' | 'aria-labelledby' | 'aria-haspopup'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'> {
   /** Устанавливает фокус на поле после окончания загрузки страницы. */
   autoFocus?: boolean;
@@ -259,6 +259,7 @@ export class DateInput extends React.Component<DateInputProps, DateInputState> {
             aria-describedby={this.props['aria-describedby']}
             aria-label={this.props['aria-label']}
             aria-labelledby={this.props['aria-labelledby']}
+            aria-haspopup={this.props['aria-haspopup']}
           >
             <span className={this.cx(this.styles.value(), { [this.styles.valueVisible()]: showValue })}>
               <DateFragmentsView

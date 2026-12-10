@@ -1,3 +1,4 @@
+import type { AriaAttributes } from 'react';
 import React from 'react';
 
 import type { ComboBoxExtendedItem } from '../../components/ComboBox/index.js';
@@ -7,6 +8,9 @@ import type { MenuItemState } from '../../components/MenuItem/index.js';
 import { MenuSeparator } from '../../components/MenuSeparator/index.js';
 import { Spinner } from '../../components/Spinner/index.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { locale } from '../../lib/locale/decorators.js';
 import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
@@ -19,7 +23,7 @@ import { ComboBoxRequestStatus } from './CustomComboBoxTypes.js';
 import type { ComboBoxLocale } from './locale/index.js';
 import { CustomComboBoxLocaleHelper } from './locale/index.js';
 
-export interface ComboBoxMenuProps<T> {
+export interface ComboBoxMenuProps<T> extends Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'> {
   opened?: boolean;
   items?: Nullable<Array<ComboBoxExtendedItem<T>>>;
   totalCount?: number;
@@ -40,6 +44,8 @@ export interface ComboBoxMenuProps<T> {
   menuId?: string;
   size?: SizeProp;
   preventIconsOffset?: boolean;
+  onHighlight?: (id?: string) => void;
+  isItemSelected?: (item: T) => boolean;
 }
 
 export const ComboBoxMenuDataTids = {
@@ -66,15 +72,24 @@ export class ComboBoxMenu<T> extends React.Component<ComboBoxMenuProps<T>> {
 
   private readonly locale!: ComboBoxLocale;
 
+  private featureFlags!: ReactUIFeatureFlags;
+
   private theme!: Theme;
   public render() {
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
-          return <ThemeContext.Provider value={this.theme}>{this.renderMain()}</ThemeContext.Provider>;
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
+          return (
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+                return <ThemeContext.Provider value={this.theme}>{this.renderMain()}</ThemeContext.Provider>;
+              }}
+            </ThemeContext.Consumer>
+          );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -114,6 +129,7 @@ export class ComboBoxMenu<T> extends React.Component<ComboBoxMenuProps<T>> {
           hasMargin={this.props.hasMargin}
           disableScrollContainer={isMobile}
           id={this.props.menuId}
+          onHighlight={this.props.onHighlight}
           data-tid={`${ComboBoxMenuDataTids.loading} ${MenuDataTids.root}`}
         >
           <MenuMessage size={this.props.size} as="div">
@@ -126,17 +142,27 @@ export class ComboBoxMenu<T> extends React.Component<ComboBoxMenuProps<T>> {
     if (items === null && requestStatus === ComboBoxRequestStatus.Failed) {
       return (
         <Menu
+          aria-label={this.props['aria-label']}
+          aria-labelledby={this.props['aria-labelledby']}
+          role={this.featureFlags?.enableDropdownsA11y ? 'listbox' : undefined}
           ref={refMenu}
           maxHeight={maxHeight}
           hasMargin={this.props.hasMargin}
           disableScrollContainer={isMobile}
           id={this.props.menuId}
+          onHighlight={this.props.onHighlight}
           data-tid={`${ComboBoxMenuDataTids.failed} ${MenuDataTids.root}`}
         >
           <MenuMessage size={this.props.size} key="message">
             <div style={{ maxWidth: 300, whiteSpace: 'normal' }}>{errorNetworkMessage}</div>
           </MenuMessage>
-          <MenuItem onClick={this.getProps().repeatRequest} size={this.props.size} key="retry" isMobile={isMobile}>
+          <MenuItem
+            role={this.featureFlags?.enableDropdownsA11y ? 'option' : undefined}
+            onClick={this.getProps().repeatRequest}
+            size={this.props.size}
+            key="retry"
+            isMobile={isMobile}
+          >
             {errorNetworkButton}
           </MenuItem>
         </Menu>
@@ -148,11 +174,15 @@ export class ComboBoxMenu<T> extends React.Component<ComboBoxMenuProps<T>> {
       if (renderAddButton) {
         return (
           <Menu
+            aria-label={this.props['aria-label']}
+            aria-labelledby={this.props['aria-labelledby']}
+            role={this.featureFlags?.enableDropdownsA11y ? 'listbox' : undefined}
             id={this.props.menuId}
             hasMargin={this.props.hasMargin}
             maxHeight={maxHeight}
             ref={refMenu}
             disableScrollContainer={isMobile}
+            onHighlight={this.props.onHighlight}
             preventIconsOffset={this.props.preventIconsOffset}
           >
             {renderAddButton}
@@ -168,6 +198,7 @@ export class ComboBoxMenu<T> extends React.Component<ComboBoxMenuProps<T>> {
             maxHeight={maxHeight}
             ref={refMenu}
             disableScrollContainer={isMobile}
+            onHighlight={this.props.onHighlight}
           >
             <MenuMessage size={this.props.size} data-tid={ComboBoxMenuDataTids.notFound}>
               {notFoundValue}
@@ -195,6 +226,9 @@ export class ComboBoxMenu<T> extends React.Component<ComboBoxMenuProps<T>> {
 
     return (
       <Menu
+        aria-label={this.props['aria-label']}
+        aria-labelledby={this.props['aria-labelledby']}
+        role={this.featureFlags?.enableDropdownsA11y ? 'listbox' : undefined}
         id={this.props.menuId}
         data-tid={`${ComboBoxMenuDataTids.items} ${MenuDataTids.root}`}
         ref={refMenu}
@@ -202,6 +236,7 @@ export class ComboBoxMenu<T> extends React.Component<ComboBoxMenuProps<T>> {
         hasMargin={this.props.hasMargin}
         disableScrollContainer={isMobile}
         preventIconsOffset={this.props.preventIconsOffset}
+        onHighlight={this.props.onHighlight}
       >
         {renderedItems}
         {total}
@@ -213,7 +248,7 @@ export class ComboBoxMenu<T> extends React.Component<ComboBoxMenuProps<T>> {
   private renderItem = (item: ComboBoxExtendedItem<T>, index: number): React.ReactNode => {
     // NOTE this is undesireable feature, better
     // to remove it from further versions
-    const { renderItem, onValueChange, itemWrapper } = this.props;
+    const { renderItem, onValueChange, itemWrapper, isItemSelected } = this.props;
 
     if (!isSimpleItem<T>(item)) {
       const element = isFunction(item) ? item() : item;
@@ -227,8 +262,13 @@ export class ComboBoxMenu<T> extends React.Component<ComboBoxMenuProps<T>> {
       return React.cloneElement(element, props);
     }
 
+    const isSelected = !!isItemSelected?.(item);
+    const itemState = this.featureFlags?.enableDropdownsA11y && isSelected ? 'selected' : null;
+
     return (
       <MenuItem
+        role={this.featureFlags?.enableDropdownsA11y ? 'option' : undefined}
+        state={itemState}
         component={itemWrapper?.(item)}
         data-tid={ComboBoxMenuDataTids.item}
         onClick={() => onValueChange(item)}

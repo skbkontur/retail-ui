@@ -1,5 +1,5 @@
 import type { Emotion } from '@emotion/css/create-instance';
-import type { HTMLAttributes } from 'react';
+import type { AriaAttributes, HTMLAttributes } from 'react';
 import React from 'react';
 
 import type { CommonProps, CommonWrapperRestProps } from '../../internal/CommonWrapper/index.js';
@@ -14,6 +14,9 @@ import { MAX_FULLDATE, MIN_FULLDATE } from '../../lib/date/constants.js';
 import { InternalDate } from '../../lib/date/InternalDate.js';
 import { InternalDateGetter } from '../../lib/date/InternalDateGetter.js';
 import { InternalDateOrder, InternalDateSeparator, InternalDateValidateCheck } from '../../lib/date/types.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { filterProps } from '../../lib/filterProps.js';
 import { getMenuPositions } from '../../lib/getMenuPositions.js';
 import { locale } from '../../lib/locale/decorators.js';
@@ -151,6 +154,7 @@ export class DatePicker extends React.PureComponent<DatePickerProps, DatePickerS
   private emotion!: Emotion;
   private styles!: ReturnType<typeof getStyles>;
   private theme!: Theme;
+  private featureFlags!: ReactUIFeatureFlags;
   private readonly locale!: DatePickerLocale;
   private canOpenPopup = true;
 
@@ -251,19 +255,26 @@ export class DatePicker extends React.PureComponent<DatePickerProps, DatePickerS
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
-
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
           return (
-            <ThemeContext.Provider value={ThemeFactory.create({ calendarBottomSeparatorBorder: 'none' }, theme)}>
-              <CommonWrapper rootNodeRef={this.setRootNode} {...this.getProps()}>
-                {this.renderMain}
-              </CommonWrapper>
-            </ThemeContext.Provider>
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+
+                return (
+                  <ThemeContext.Provider value={ThemeFactory.create({ calendarBottomSeparatorBorder: 'none' }, theme)}>
+                    <CommonWrapper rootNodeRef={this.setRootNode} {...this.getProps()}>
+                      {this.renderMain}
+                    </CommonWrapper>
+                  </ThemeContext.Provider>
+                );
+              }}
+            </ThemeContext.Consumer>
           );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -347,6 +358,7 @@ export class DatePicker extends React.PureComponent<DatePickerProps, DatePickerS
           id={this.props.id}
           {...filterProps(props, INPUT_PASS_PROPS)}
           ref={this.getInputRef}
+          aria-haspopup={this.featureFlags.enableDropdownsA11y ? 'dialog' : undefined}
           value={this.props.value || ''}
           width="100%"
           withIcon

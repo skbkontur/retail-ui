@@ -5,6 +5,7 @@ import React from 'react';
 
 import { MenuDataTids } from '../../../internal/Menu/index.js';
 import { PopupDataTids } from '../../../internal/Popup/index.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { delay } from '../../../lib/utils.js';
 import { MenuItem, MenuItemDataTids } from '../../MenuItem/index.js';
 import { DropdownMenu } from '../DropdownMenu.js';
@@ -177,25 +178,163 @@ describe('<DropdownMenu />', () => {
     expect(screen.queryByTestId(MenuItemDataTids.root)).not.toBeInTheDocument();
   });
 
-  it('prop `popupMenuId` sets an `id` for root of the popup', async () => {
-    const menuId = 'menu';
-    render(
-      <DropdownMenu caption={<button>test</button>} popupMenuId={menuId}>
-        <p>test</p>
-      </DropdownMenu>,
-    );
-    await userEvent.click(screen.getByRole('button'));
+  it.each([false, true])(
+    'prop `popupMenuId` sets an `id` for root of the popup (enableDropdownsA11y=%s)',
+    async (enabled) => {
+      const menuId = 'menu';
+      renderWithReactUIFeatureFlags(
+        <DropdownMenu caption={<button>test</button>} popupMenuId={menuId}>
+          <p>test</p>
+        </DropdownMenu>,
+        { enableDropdownsA11y: enabled },
+      );
+      await userEvent.click(screen.getByRole('button'));
 
-    const menu = screen.getByTestId(PopupDataTids.root);
-    expect(menu).toHaveAttribute('id', menuId);
-  });
+      const menu = enabled ? screen.getByTestId(MenuDataTids.root) : screen.getByTestId(PopupDataTids.root);
+      expect(menu).toHaveAttribute('id', menuId);
+    },
+  );
 
   describe('a11y', () => {
-    it('sets value for aria-label attribute', () => {
-      const ariaLabel = 'aria-label';
-      render(<DropdownMenu aria-label={ariaLabel} caption={<button>test</button>} />);
+    it('passes id and aria-label to PopupMenu', () => {
+      render(
+        <DropdownMenu id="testId" aria-label="testLabel" caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </DropdownMenu>,
+      );
+      const button = screen.getByRole('button');
+      expect(button).toHaveAttribute('id', 'testId');
+      expect(button).toHaveAttribute('aria-label', 'testLabel');
+    });
 
-      expect(screen.getByRole('button')).toHaveAttribute('aria-label', ariaLabel);
+    it('sets aria-controls and aria-expanded on caption', async () => {
+      render(
+        <DropdownMenu popupMenuId="test-menu-id" caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </DropdownMenu>,
+      );
+
+      const caption = screen.getByRole('button', { name: 'test' });
+
+      expect(caption).toHaveAttribute('aria-expanded', 'false');
+      expect(caption).toHaveAttribute('aria-controls', 'test-menu-id');
+
+      await userEvent.click(caption);
+
+      expect(caption).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it.each([true, false])('aria-haspopup on caption (enableDropdownsA11y=%s)', (enabled) => {
+      renderWithReactUIFeatureFlags(
+        <DropdownMenu popupMenuId="test-menu-id" caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </DropdownMenu>,
+        { enableDropdownsA11y: enabled },
+      );
+
+      const button = screen.getByRole('button', { name: 'test' });
+
+      if (enabled) {
+        expect(button).toHaveAttribute('aria-haspopup', 'menu');
+      } else {
+        expect(button).not.toHaveAttribute('aria-haspopup');
+      }
+    });
+
+    it.each([true, false])('id and role on Menu (enableDropdownsA11y=%s)', async (enabled) => {
+      renderWithReactUIFeatureFlags(
+        <DropdownMenu popupMenuId="test-menu-id" caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </DropdownMenu>,
+        { enableDropdownsA11y: enabled },
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'test' }));
+
+      const menu = screen.getByTestId(MenuDataTids.root);
+
+      if (enabled) {
+        expect(menu).toHaveAttribute('role', 'menu');
+        expect(menu).toHaveAttribute('id', 'test-menu-id');
+      } else {
+        expect(menu).not.toHaveAttribute('role');
+        expect(menu).not.toHaveAttribute('id', 'test-menu-id');
+        expect(screen.getByTestId(PopupDataTids.root)).toHaveAttribute('id', 'test-menu-id');
+      }
+    });
+
+    it('moves focus to Menu on open', async () => {
+      render(
+        <DropdownMenu caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </DropdownMenu>,
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'test' }));
+
+      expect(screen.getByTestId(MenuDataTids.root)).toHaveFocus();
+    });
+
+    it('returns focus to caption on Escape', async () => {
+      render(
+        <DropdownMenu caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </DropdownMenu>,
+      );
+
+      const caption = screen.getByRole('button', { name: 'test' });
+      await userEvent.click(caption);
+
+      expect(screen.getByTestId(MenuDataTids.root)).toHaveFocus();
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(caption).toHaveFocus();
+      expect(screen.queryByTestId(MenuDataTids.root)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['ArrowDown', '{ArrowDown}', 'Item 1'],
+      ['ArrowUp', '{ArrowUp}', 'Item 3'],
+    ] as const)(
+      'opens menu and activates the %s item when %s is pressed',
+      async (_arrowName, arrowKey, expectedItemText) => {
+        renderWithReactUIFeatureFlags(
+          <DropdownMenu caption={<button>test</button>}>
+            <MenuItem id="item1">Item 1</MenuItem>
+            <MenuItem id="item2">Item 2</MenuItem>
+            <MenuItem id="item3">Item 3</MenuItem>
+          </DropdownMenu>,
+          { enableDropdownsA11y: true },
+        );
+        const button = screen.getByRole('button');
+
+        button.focus();
+        await userEvent.keyboard(arrowKey);
+
+        const menu = screen.getByRole('menu');
+        const activeDescendant = menu.getAttribute('aria-activedescendant');
+        expect(activeDescendant).toBeTruthy();
+        const activeItem = document.getElementById(activeDescendant as string);
+        expect(activeItem).toHaveTextContent(expectedItemText);
+      },
+    );
+
+    it('highlights the first item on ArrowUp without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <DropdownMenu caption={<button>test</button>}>
+          <MenuItem id="item1">Item 1</MenuItem>
+          <MenuItem id="item2">Item 2</MenuItem>
+          <MenuItem id="item3">Item 3</MenuItem>
+        </DropdownMenu>,
+        { enableDropdownsA11y: false },
+      );
+      const button = screen.getByRole('button');
+
+      button.focus();
+      await userEvent.keyboard('{ArrowUp}');
+
+      expect(screen.getByText('Item 1').closest('[data-visual-state-hover]')).not.toBeNull();
     });
   });
 

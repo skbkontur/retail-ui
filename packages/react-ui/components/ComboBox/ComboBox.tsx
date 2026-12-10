@@ -189,6 +189,8 @@ export interface ComboBoxProps<T>
 
   /** Отключает выравнивание текста пунктов списка относительно иконок в других пунктах. */
   preventIconsOffset?: boolean;
+
+  /** Задает функцию, которая должна возвращать aria-label для пункта меню. */
 }
 
 export interface ComboBoxItem {

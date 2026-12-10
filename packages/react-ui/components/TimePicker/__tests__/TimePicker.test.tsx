@@ -2,6 +2,8 @@ import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-l
 import React from 'react';
 
 import { InputLikeText } from '../../../internal/InputLikeText/index.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
+import { reactUIFeatureFlagsDefault } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
 import { ThemeContext } from '../../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../../lib/theming/ThemeFactory.js';
@@ -34,6 +36,8 @@ const testItems = [
 ];
 
 const getSelectionText = () => window.getSelection()?.toString() ?? '';
+
+const getMenuItemRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'option' : 'button');
 
 describe('<TimePicker />', () => {
   describe('validate', () => {
@@ -1713,7 +1717,7 @@ describe('<TimePicker />', () => {
       expect(
         screen.getByText('Что-то пошло не так. Проверьте соединение с интернетом и попробуйте еще раз'),
       ).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Обновить' })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: 'Обновить' })).toBeInTheDocument();
       expect(screen.queryByTestId(TimePickerDataTids.item)).not.toBeInTheDocument();
       expect(screen.getByTestId(TimePickerDataTids.popup)).toBeInTheDocument();
       expect(input).not.toHaveAttribute('aria-busy');
@@ -1739,7 +1743,7 @@ describe('<TimePicker />', () => {
         expect(screen.getByTestId(TimePickerDataTids.failed)).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByRole('button', { name: 'Обновить' }));
+      fireEvent.click(screen.getByRole(getMenuItemRole(), { name: 'Обновить' }));
 
       expect(source).toHaveBeenCalledTimes(2);
       expect(source).toHaveBeenLastCalledWith('');
@@ -2457,21 +2461,32 @@ describe('<TimePicker />', () => {
       expect(onValueChange).toHaveBeenCalledWith('22:00');
     });
 
-    it('marks a menu item returned by a function as unavailable for the keyboard', () => {
-      render(<TimePicker source={['09:00', () => <MenuItem>Из функции</MenuItem>]} value={''} />);
+    it.each([false, true])(
+      'marks a menu item returned by a function as unavailable for the keyboard (enableDropdownsA11y=%s)',
+      (enabled) => {
+        renderWithReactUIFeatureFlags(
+          <TimePicker source={['09:00', () => <MenuItem>Из функции</MenuItem>]} value={''} />,
+          {
+            enableDropdownsA11y: enabled,
+          },
+        );
 
-      const input = screen.getByRole('textbox');
-      fireEvent.focus(input);
+        const input = screen.getByRole('textbox');
+        fireEvent.focus(input);
 
-      const fromFunction = screen.getByText('Из функции').closest('[role="option"]');
-      expect(fromFunction).toHaveAttribute('aria-disabled', 'true');
-      expect(fromFunction).not.toHaveAttribute('id');
+        const fromFunction = screen.getByText('Из функции').closest('[role="option"]');
+        expect(fromFunction).toHaveAttribute('aria-disabled', 'true');
 
-      fireEvent.keyDown(input, { key: 'ArrowUp' });
+        if (!enabled) {
+          expect(fromFunction).not.toHaveAttribute('id');
+        }
 
-      expect(input).toHaveAttribute('aria-activedescendant');
-      expect(input.getAttribute('aria-activedescendant')).not.toBe(fromFunction?.id);
-    });
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+
+        expect(input).toHaveAttribute('aria-activedescendant');
+        expect(input.getAttribute('aria-activedescendant')).not.toBe(fromFunction?.id);
+      },
+    );
 
     it('points aria-activedescendant to the id set by the consumer', () => {
       render(

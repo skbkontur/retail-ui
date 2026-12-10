@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { MenuItem, MenuItemDataTids } from '../../MenuItem/index.js';
 import { Dropdown, DropdownDataTids } from '../Dropdown.js';
 
@@ -60,23 +61,54 @@ describe('Dropdown', () => {
   });
 
   describe('a11y', () => {
-    it('props aria-describedby applied correctly', () => {
+    it('passes role="button", id, aria-label, aria-describedby, disabled to Select', () => {
       render(
-        <div>
-          <Dropdown caption="button" aria-describedby="elementId" />
-          <p id="elementId">Description</p>
-        </div>,
+        <>
+          <Dropdown id="dropdownId" caption="button" aria-label="label" aria-describedby="descId" disabled>
+            <MenuItem>Item</MenuItem>
+          </Dropdown>
+          <p id="descId">Description</p>
+        </>,
       );
-      const dropdown = screen.getByRole('button');
-      expect(dropdown).toHaveAttribute('aria-describedby', 'elementId');
-      expect(dropdown).toHaveAccessibleDescription('Description');
+      const button = screen.getByRole('button');
+      expect(button).toHaveAttribute('id', 'dropdownId');
+      expect(button).toHaveAttribute('aria-label', 'label');
+      expect(button).toHaveAttribute('aria-describedby', 'descId');
+      expect(button).toHaveAccessibleDescription('Description');
+      expect(button).toBeDisabled();
     });
 
-    it('sets value for aria-label attribute', () => {
-      const ariaLabel = 'aria-label';
-      render(<Dropdown caption="button" aria-label={ariaLabel} />);
+    it.each([true, false])('aria-haspopup on trigger (enableDropdownsA11y=%s)', (enabled) => {
+      renderWithReactUIFeatureFlags(
+        <Dropdown caption="button">
+          <MenuItem>Item</MenuItem>
+        </Dropdown>,
+        { enableDropdownsA11y: enabled },
+      );
+      const button = screen.getByRole('button');
 
-      expect(screen.getByRole('button')).toHaveAttribute('aria-label', ariaLabel);
+      if (enabled) {
+        expect(button).toHaveAttribute('aria-haspopup', 'menu');
+      } else {
+        expect(button).not.toHaveAttribute('aria-haspopup');
+      }
+    });
+
+    it('toggles aria-expanded on click', async () => {
+      render(
+        <Dropdown caption="button">
+          <MenuItem>Item</MenuItem>
+        </Dropdown>,
+      );
+      const button = screen.getByRole('button');
+
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+
+      await userEvent.click(button);
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.click(button);
+      expect(button).toHaveAttribute('aria-expanded', 'false');
     });
   });
 

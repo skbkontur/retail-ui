@@ -188,6 +188,19 @@ kind('ComboBox', () => {
     });
   });
 
+  story('EnableDropdownsA11y', ({ setStoryParameters }) => {
+    setStoryParameters({ skip: { 'chrome only': { in: /^(?!\bchrome2022\b)/ } }, captureElement: null });
+
+    test('opened', async (context) => {
+      const page = context.webdriver;
+      await page.locator(tid('InputLikeText__root')).click();
+      await page.locator(tid('ComboBoxMenu__item')).first().waitFor();
+      await page.waitForTimeout(200);
+      await page.keyboard.press('ArrowDown');
+      await context.matchImage(await context.takeScreenshot(), 'opened');
+    });
+  });
+
   story('OpenToTop', ({ setStoryParameters }) => {
     setStoryParameters({
       skip: {

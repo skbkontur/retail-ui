@@ -1,5 +1,5 @@
 import type { Emotion } from '@emotion/css/create-instance';
-import type { HTMLAttributes, Ref } from 'react';
+import type { AriaAttributes, HTMLAttributes, Ref } from 'react';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { Transition } from 'react-transition-group';
@@ -9,6 +9,9 @@ import { responsiveLayout } from '../../components/ResponsiveLayout/decorator.js
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import { isTestEnv } from '../../lib/currentEnvironment.js';
 import { getDOMRect } from '../../lib/dom/getDOMRect.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { getElementRef } from '../../lib/getElementRef.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
 import { isInstanceWithAnchorElement } from '../../lib/InstanceWithAnchorElement.js';
@@ -91,7 +94,11 @@ export interface PopupHandlerProps {
 }
 
 export interface PopupProps
-  extends Omit<CommonProps, 'children'>, PopupHandlerProps, Pick<HTMLAttributes<HTMLDivElement>, 'id'> {
+  extends
+    Omit<CommonProps, 'children'>,
+    PopupHandlerProps,
+    Pick<HTMLAttributes<HTMLDivElement>, 'id' | 'role'>,
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'> {
   /**
    * Ссылка (ref) на элемент или React компонент, для которого рисуется попап
    */
@@ -193,6 +200,9 @@ export interface PopupProps
    * Возвращает текущую позицию попапа
    */
   onPositionChange?: (pos: PopupPositionsType, isFullyVisible: boolean) => void;
+
+  /** HTML-атрибуты, передаваемые элементу-якорю (anchor). */
+  anchorAttributes?: React.HTMLAttributes<HTMLElement> | React.AriaAttributes;
 }
 
 interface PopupLocation {
@@ -281,6 +291,7 @@ export class Popup extends React.Component<PopupProps, PopupState> {
   private styles!: ReturnType<typeof getStyles>;
 
   private theme!: Theme;
+  private featureFlags!: ReactUIFeatureFlags;
   private layoutEventsToken: Nullable<ReturnType<typeof LayoutEvents.addListener>>;
   private locationUpdateId: Nullable<number> = null;
   private viewportSize: Nullable<{ width: number; height: number }> = null;
@@ -360,12 +371,17 @@ export class Popup extends React.Component<PopupProps, PopupState> {
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
-          return this.renderMain();
-        }}
-      </ThemeContext.Consumer>
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => (
+          <ThemeContext.Consumer>
+            {(theme) => {
+              this.theme = theme;
+              this.featureFlags = getFullReactUIFlagsContext(flags);
+              return this.renderMain();
+            }}
+          </ThemeContext.Consumer>
+        )}
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -383,17 +399,23 @@ export class Popup extends React.Component<PopupProps, PopupState> {
   }
 
   private renderMain() {
-    const { anchorElement } = this.props;
+    const { anchorElement, anchorAttributes } = this.props;
     const useWrapper = this.getProps().useWrapper;
 
     let anchor: Nullable<React.ReactNode> = null;
     if (isInstanceOf(anchorElement, this.globalObject.Element)) {
       this.updateAnchorElement(anchorElement);
-    } else if (React.isValidElement(anchorElement)) {
-      anchor = useWrapper ? <span>{anchorElement}</span> : anchorElement;
+    } else if (React.isValidElement<React.HTMLAttributes<HTMLElement>>(anchorElement)) {
+      let element = anchorElement;
+      if (this.featureFlags?.enableDropdownsA11y) {
+        element = React.cloneElement(anchorElement, this.mergeAnchorAttributes(anchorElement));
+      }
+      anchor = useWrapper ? <span>{element}</span> : element;
     } else {
-      anchor = <span>{anchorElement}</span>;
+      const spanAttributes = this.featureFlags?.enableDropdownsA11y ? anchorAttributes : undefined;
+      anchor = <span {...spanAttributes}>{anchorElement}</span>;
     }
+
     const anchorWithRef =
       anchor && React.isValidElement(anchor) && isRefableElement(anchor)
         ? React.cloneElement(anchor, {
@@ -441,6 +463,18 @@ export class Popup extends React.Component<PopupProps, PopupState> {
       </EmptyWrapper>
     );
   };
+
+  private mergeAnchorAttributes(anchor: React.ReactElement<React.HTMLAttributes<HTMLElement>>) {
+    const ariaDescribedby = [anchor.props['aria-describedby'], this.props.anchorAttributes?.['aria-describedby']]
+      .filter(Boolean)
+      .join(' ');
+
+    return {
+      ...this.props.anchorAttributes,
+      ...anchor.props,
+      'aria-describedby': ariaDescribedby || undefined,
+    };
+  }
 
   private updateAnchorElement = (instance: Nullable<React.ReactInstance>) => {
     const childDomNode = isInstanceWithAnchorElement(instance) ? instance.getAnchorElement() : getRootNode(instance);
@@ -580,6 +614,10 @@ export class Popup extends React.Component<PopupProps, PopupState> {
           <CommonWrapper {...this.props} rootNodeRef={this.setRootNode} {...this.prepareDataVisualState()}>
             <ZIndex
               id={this.props.id ?? this.rootId}
+              role={this.props.role}
+              aria-label={this.props.role === 'dialog' ? this.props['aria-label'] : undefined}
+              aria-labelledby={this.props.role === 'dialog' ? this.props['aria-labelledby'] : undefined}
+              tabIndex={this.featureFlags?.enableDropdownsA11y && this.props.role === 'tooltip' ? -1 : undefined}
               data-tid={PopupDataTids.root}
               priority={this.props.priority}
               className={this.cx({

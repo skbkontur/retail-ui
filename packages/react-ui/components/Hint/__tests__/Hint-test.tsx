@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React, { forwardRef, useState } from 'react';
 
+import { PopupDataTids } from '../../../internal/Popup/index.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { RenderEnvironmentProvider } from '../../../lib/renderEnvironment/index.js';
 import { CalendarDay } from '../../Calendar/index.js';
 import { Hint } from '../Hint.js';
@@ -154,6 +156,39 @@ describe('Hint', () => {
       expect(screen.getByText('Hint A')).toBeInTheDocument();
 
       fireEvent.mouseLeave(screen.getByText('Anchor A'));
+      act(() => {
+        vi.advanceTimersByTime(HINT_SKIP_DELAY_DURATION);
+      });
+
+      fireEvent.mouseEnter(screen.getByText('Anchor B'));
+      expect(screen.queryByText('Hint B')).not.toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(HINT_DEFAULT_DELAY_BEFORE_SHOW);
+      });
+      expect(screen.getByText('Hint B')).toBeInTheDocument();
+    });
+
+    it('applies full delay again after closing by Escape', () => {
+      renderWithReactUIFeatureFlags(
+        <>
+          <Hint text="Hint A">Anchor A</Hint>
+          <Hint text="Hint B">Anchor B</Hint>
+        </>,
+        { enableDropdownsA11y: true },
+      );
+
+      fireEvent.focus(screen.getByText('Anchor A'));
+      act(() => {
+        vi.advanceTimersByTime(HINT_DEFAULT_DELAY_BEFORE_SHOW);
+      });
+      expect(screen.getByText('Hint A')).toBeInTheDocument();
+
+      act(() => {
+        fireEvent.keyDown(document, { key: 'Escape' });
+      });
+      expect(screen.queryByText('Hint A')).not.toBeInTheDocument();
+
       act(() => {
         vi.advanceTimersByTime(HINT_SKIP_DELAY_DURATION);
       });
@@ -394,5 +429,216 @@ describe('Hint', () => {
 
     await userEvent.hover(screen.getByRole('button'));
     expect(await screen.findByText('Hint')).toBeInTheDocument();
+  });
+
+  describe('a11y', () => {
+    it('sets accessible attributes on anchor and popup', () => {
+      renderWithReactUIFeatureFlags(
+        <Hint text="Hint Content" id="my-custom-id" manual opened>
+          <button>Anchor</button>
+        </Hint>,
+        { enableDropdownsA11y: true },
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+      const tooltip = screen.getByRole('tooltip');
+
+      expect(tooltip).toHaveAttribute('id', 'my-custom-id');
+      expect(tooltip).toHaveAttribute('role', 'tooltip');
+      expect(tooltip).toContainElement(screen.getByText('Hint Content'));
+      expect(anchor).toHaveAttribute('aria-describedby', tooltip.id);
+    });
+
+    it('does not set tooltip attributes without enableDropdownsA11y', () => {
+      renderWithReactUIFeatureFlags(
+        <Hint text="Hint Content" id="my-custom-id" manual opened>
+          <button>Anchor</button>
+        </Hint>,
+        { enableDropdownsA11y: false },
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+      const popup = screen.getByTestId(PopupDataTids.root);
+
+      expect(popup).toHaveAttribute('id', 'my-custom-id');
+      expect(popup).toContainElement(screen.getByText('Hint Content'));
+      expect(popup).not.toHaveAttribute('role');
+      expect(anchor).not.toHaveAttribute('aria-describedby');
+    });
+
+    it.each([true, false])('focus and blur handling (enableDropdownsA11y=%s)', async (enabled) => {
+      renderWithReactUIFeatureFlags(
+        <>
+          <Hint text="Hint Content">
+            <button>Anchor</button>
+          </Hint>
+          <button>Other</button>
+        </>,
+        { enableDropdownsA11y: enabled },
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      await userEvent.tab();
+      expect(anchor).toHaveFocus();
+
+      if (enabled) {
+        expect(await screen.findByText('Hint Content')).toBeVisible();
+      } else {
+        expect(screen.queryByText('Hint Content')).not.toBeInTheDocument();
+      }
+
+      await userEvent.tab();
+      expect(anchor).not.toHaveFocus();
+      expect(screen.queryByText('Hint Content')).not.toBeInTheDocument();
+    });
+
+    it('closes on escape key without losing focus', async () => {
+      renderWithReactUIFeatureFlags(
+        <Hint text="Hint Content">
+          <button>Anchor</button>
+        </Hint>,
+        { enableDropdownsA11y: true },
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      await userEvent.tab();
+      expect(await screen.findByText('Hint Content')).toBeVisible();
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByText('Hint Content')).not.toBeInTheDocument();
+
+      expect(anchor).toHaveFocus();
+    });
+
+    it('does not close on escape key without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <Hint text="Hint Content">
+          <button>Anchor</button>
+        </Hint>,
+        { enableDropdownsA11y: false },
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      await userEvent.hover(anchor);
+      expect(await screen.findByText('Hint Content')).toBeVisible();
+
+      anchor.focus();
+      await userEvent.keyboard('{Escape}');
+
+      expect(screen.getByText('Hint Content')).toBeVisible();
+      expect(anchor).toHaveFocus();
+    });
+
+    it.each([true, false])('generated popup id (enableDropdownsA11y=%s)', (enabled) => {
+      renderWithReactUIFeatureFlags(
+        <Hint text="Hint Content" manual opened>
+          <button>Anchor</button>
+        </Hint>,
+        { enableDropdownsA11y: enabled },
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      if (enabled) {
+        const tooltip = screen.getByRole('tooltip');
+        expect(tooltip.id).toMatch(/^Hint-/);
+        expect(anchor).toHaveAttribute('aria-describedby', tooltip.id);
+      } else {
+        expect(screen.getByTestId(PopupDataTids.root).id).not.toMatch(/^Hint-/);
+        expect(anchor).not.toHaveAttribute('aria-describedby');
+      }
+    });
+
+    it('removes aria-describedby from the anchor when the hint is closed', async () => {
+      renderWithReactUIFeatureFlags(
+        <Hint text="Hint Content">
+          <button>Anchor</button>
+        </Hint>,
+        { enableDropdownsA11y: true },
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+      expect(anchor).not.toHaveAttribute('aria-describedby');
+
+      await userEvent.tab();
+      expect(await screen.findByText('Hint Content')).toBeVisible();
+      expect(anchor).toHaveAttribute('aria-describedby');
+
+      await userEvent.tab();
+      expect(screen.queryByText('Hint Content')).not.toBeInTheDocument();
+      expect(anchor).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('does not set aria-describedby when the hint is open without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <Hint text="Hint Content">
+          <button>Anchor</button>
+        </Hint>,
+        { enableDropdownsA11y: false },
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+      expect(anchor).not.toHaveAttribute('aria-describedby');
+
+      await userEvent.hover(anchor);
+      expect(await screen.findByText('Hint Content')).toBeVisible();
+      expect(anchor).not.toHaveAttribute('aria-describedby');
+
+      await userEvent.unhover(anchor);
+      expect(screen.queryByText('Hint Content')).not.toBeInTheDocument();
+      expect(anchor).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('closes on mouse leave from the anchor', async () => {
+      render(
+        <Hint text="Hint Content">
+          <button>Anchor</button>
+        </Hint>,
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      await userEvent.hover(anchor);
+      expect(await screen.findByText('Hint Content')).toBeVisible();
+
+      await userEvent.unhover(anchor);
+      expect(screen.queryByText('Hint Content')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      { enableDropdownsA11y: false, isHintOpen: true },
+      { enableDropdownsA11y: true, isHintOpen: false },
+    ])(
+      'hover-opened hint after blur with enableDropdownsA11y=$enableDropdownsA11y is open: $isHintOpen',
+      async ({ enableDropdownsA11y, isHintOpen }) => {
+        renderWithReactUIFeatureFlags(
+          <>
+            <Hint text="Hint Content">
+              <button>Anchor</button>
+            </Hint>
+            <button>Other</button>
+          </>,
+          { enableDropdownsA11y },
+        );
+
+        const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+        await userEvent.hover(anchor);
+        expect(await screen.findByText('Hint Content')).toBeVisible();
+
+        await userEvent.tab();
+        await userEvent.tab();
+        expect(anchor).not.toHaveFocus();
+
+        if (isHintOpen) {
+          expect(screen.getByText('Hint Content')).toBeVisible();
+        } else {
+          expect(screen.queryByText('Hint Content')).not.toBeInTheDocument();
+        }
+      },
+    );
   });
 });

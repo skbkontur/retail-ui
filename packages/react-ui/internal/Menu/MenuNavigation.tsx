@@ -6,6 +6,7 @@ interface Highlightable {
   unhighlight(): void;
   select(...args: unknown[]): void;
   isEnabled(): boolean;
+  getId?(): string;
 }
 
 export class MenuNavigation<T extends Highlightable> {
@@ -15,6 +16,7 @@ export class MenuNavigation<T extends Highlightable> {
 
   public highlightedItem: T | null = null;
   public items: T[] = [];
+  public onHighlight?: (id?: string) => void;
 
   constructor(root: RefObject<HTMLDivElement | null> | null, itemsContentDataTid: string) {
     this.root = root;
@@ -40,6 +42,20 @@ export class MenuNavigation<T extends Highlightable> {
   public remove(tag: HTMLElement) {
     this.tagsAndItems.delete(tag);
     this.update();
+  }
+
+  public highlightFirst() {
+    const enabledItems = this.getEnabledItems();
+    if (enabledItems.length > 0) {
+      this.highlight(enabledItems[0]);
+    }
+  }
+
+  public highlightLast() {
+    const enabledItems = this.getEnabledItems();
+    if (enabledItems.length > 0) {
+      this.highlight(enabledItems[enabledItems.length - 1]);
+    }
   }
 
   public move(step: number, isCyclic: boolean) {
@@ -72,6 +88,9 @@ export class MenuNavigation<T extends Highlightable> {
         _item.unhighlight();
       }
     });
+    if (this.onHighlight) {
+      this.onHighlight(item?.getId?.());
+    }
   }
 
   public highlightByIndex(index: number) {
@@ -83,11 +102,17 @@ export class MenuNavigation<T extends Highlightable> {
         _item.unhighlight();
       }
     });
+    if (this.onHighlight) {
+      this.onHighlight(this.highlightedItem?.getId?.());
+    }
   }
 
   public unhighlight() {
     this.highlightedItem?.unhighlight();
     this.highlightedItem = null;
+    if (this.onHighlight) {
+      this.onHighlight(undefined);
+    }
   }
 
   public select(event: React.SyntheticEvent<HTMLElement>) {

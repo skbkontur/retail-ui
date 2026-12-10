@@ -7,6 +7,8 @@ import { componentsLocales as DateSelectLocalesRu } from '../../../internal/Date
 import { MASK_CHAR_EXEMPLAR } from '../../../internal/MaskCharLowLine/index.js';
 import { InternalDate } from '../../../lib/date/InternalDate.js';
 import { InternalDateGetter } from '../../../lib/date/InternalDateGetter.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
+import { reactUIFeatureFlagsDefault } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { defaultLangCode } from '../../../lib/locale/constants.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
 import { CalendarDataTids, CalendarDay } from '../../Calendar/index.js';
@@ -15,6 +17,9 @@ import { Input } from '../../Input/index.js';
 import { Select } from '../../Select/index.js';
 import { DateRangePicker, DateRangePickerDataTids } from '../DateRangePicker.js';
 import { DateRangePickerLocaleHelper } from '../locale/index.js';
+
+const getTriggerRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'combobox' : 'button');
+const getMenuItemRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'option' : 'button');
 
 describe('DateRangePicker', () => {
   it('renders', () => {
@@ -902,10 +907,10 @@ describe('DateRangePicker', () => {
     );
 
     await userEvent.click(screen.getByTestId(DateRangePickerDataTids.start));
-    const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole('button');
+    const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole(getTriggerRole());
     await userEvent.click(monthButton);
     await userEvent.click(
-      screen.getByRole('button', {
+      screen.getByRole(getMenuItemRole(), {
         name: `${DateSelectLocalesRu.selectChooseAriaLabel} ${DateSelectLocalesRu.selectMonthAriaLabel} ${
           DateRangePickerLocaleHelper.get(LangCodes.ru_RU).months?.[6]
         }`,
@@ -929,7 +934,7 @@ describe('DateRangePicker', () => {
       await userEvent.click(screen.getByTestId(DateRangePickerDataTids.start));
     });
     await act(async () => {
-      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole('button');
+      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole(getTriggerRole());
       await userEvent.click(yearButton);
     });
     await act(async () => {
@@ -1111,6 +1116,48 @@ describe('DateRangePicker', () => {
   });
 
   describe('a11y', () => {
+    it('sets aria-haspopup="dialog" on start and end inputs with enableDropdownsA11y', () => {
+      renderWithReactUIFeatureFlags(
+        <DateRangePicker>
+          <DateRangePicker.Start />
+          <DateRangePicker.Separator />
+          <DateRangePicker.End />
+        </DateRangePicker>,
+        { enableDropdownsA11y: true },
+      );
+
+      expect(screen.getByTestId(DateRangePickerDataTids.start)).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(screen.getByTestId(DateRangePickerDataTids.end)).toHaveAttribute('aria-haspopup', 'dialog');
+    });
+
+    it('does not set aria-haspopup without enableDropdownsA11y', () => {
+      renderWithReactUIFeatureFlags(
+        <DateRangePicker>
+          <DateRangePicker.Start />
+          <DateRangePicker.Separator />
+          <DateRangePicker.End />
+        </DateRangePicker>,
+        { enableDropdownsA11y: false },
+      );
+
+      expect(screen.getByTestId(DateRangePickerDataTids.start)).not.toHaveAttribute('aria-haspopup');
+      expect(screen.getByTestId(DateRangePickerDataTids.end)).not.toHaveAttribute('aria-haspopup');
+    });
+
+    it('keeps user-provided aria-haspopup without enableDropdownsA11y', () => {
+      renderWithReactUIFeatureFlags(
+        <DateRangePicker>
+          <DateRangePicker.Start aria-haspopup="dialog" />
+          <DateRangePicker.Separator />
+          <DateRangePicker.End aria-haspopup="dialog" />
+        </DateRangePicker>,
+        { enableDropdownsA11y: false },
+      );
+
+      expect(screen.getByTestId(DateRangePickerDataTids.start)).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(screen.getByTestId(DateRangePickerDataTids.end)).toHaveAttribute('aria-haspopup', 'dialog');
+    });
+
     it('sets value for aria-label attribute (ru)', async () => {
       render(
         <DateRangePicker enableTodayLink>
@@ -1180,7 +1227,7 @@ describe('DateRangePicker', () => {
 
       await userEvent.click(screen.getByTestId(DateRangePickerDataTids.start));
 
-      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole('button');
+      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole(getTriggerRole());
       expect(monthButton).toHaveAttribute(
         'aria-label',
         `${DateSelectLocalesRu.selectChosenAriaLabel} ${customAriaLabel} Февраль`,
@@ -1200,7 +1247,7 @@ describe('DateRangePicker', () => {
 
       await userEvent.click(screen.getByTestId(DateRangePickerDataTids.start));
 
-      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole('button');
+      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole(getTriggerRole());
       expect(yearButton).toHaveAttribute(
         'aria-label',
         `${DateSelectLocalesRu.selectChosenAriaLabel} ${customAriaLabel} 2021`,
@@ -1220,7 +1267,7 @@ describe('DateRangePicker', () => {
 
       await userEvent.click(screen.getByTestId(DateRangePickerDataTids.start));
 
-      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole('button');
+      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole(getTriggerRole());
       expect(yearButton).toHaveAttribute(
         'aria-label',
         `${customAriaLabel} ${DateSelectLocalesRu.selectYearAriaLabel} 2021`,
@@ -1369,7 +1416,7 @@ describe('DateRangePicker', () => {
 
     const startInput = screen.getByTestId(DateRangePickerDataTids.start);
 
-    const getYearButton = () => within(screen.getByTestId(CalendarDataTids.headerYear)).getByRole('button');
+    const getYearButton = () => within(screen.getByTestId(CalendarDataTids.headerYear)).getByRole(getTriggerRole());
 
     await userEvent.dblClick(startInput);
 

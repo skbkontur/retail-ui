@@ -8,12 +8,14 @@ import { MenuDataTids } from '../../../internal/Menu/index.js';
 import { MenuMessageDataTids } from '../../../internal/MenuMessage/index.js';
 import { MobilePopupDataTids } from '../../../internal/MobilePopup/index.js';
 import { PopupIds } from '../../../internal/Popup/index.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
+import { reactUIFeatureFlagsDefault } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { defaultLangCode } from '../../../lib/locale/constants.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
 import type { LocaleContextProps } from '../../../lib/locale/index.js';
 import { LIGHT_THEME } from '../../../lib/theming/themes/LightTheme.js';
 import { delay } from '../../../lib/utils.js';
-import { MenuItemDataTids } from '../../MenuItem/index.js';
+import { MenuItem, MenuItemDataTids } from '../../MenuItem/index.js';
 import { ScrollContainer } from '../../ScrollContainer/index.js';
 import { Token, TokenDataTids } from '../../Token/index.js';
 import { globalClasses } from '../../Token/Token.styles.js';
@@ -21,9 +23,13 @@ import { TokenInputLocaleHelper } from '../locale/index.js';
 import { TokenInput, TokenInputDataTids, TokenInputType } from '../TokenInput.js';
 import type { TokenInputProps } from '../TokenInput.js';
 
+const getInputRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'combobox' : 'textbox');
+const getMenuItemRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'option' : 'button');
+
 async function getItems(query: string) {
   return Promise.resolve(['aaa', 'bbb', 'ccc'].filter((s) => s.includes(query)));
 }
+
 
 describe('<TokenInput />', () => {
   const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -39,7 +45,7 @@ describe('<TokenInput />', () => {
   it('should contains placeholder', () => {
     const onChange = vi.fn();
     render(<TokenInput getItems={getItems} selectedItems={[]} onValueChange={onChange} placeholder="Placeholder" />);
-    expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', 'Placeholder');
+    expect(screen.getByRole(getInputRole())).toHaveAttribute('placeholder', 'Placeholder');
   });
 
   it('has id attribute', () => {
@@ -59,7 +65,7 @@ describe('<TokenInput />', () => {
     render(<TokenInput getItems={getItems} selectedItems={[]} ref={tokenInputRef} />);
     tokenInputRef.current?.focus();
 
-    expect(screen.getByRole('textbox')).toHaveFocus();
+    expect(screen.getByRole(getInputRole())).toHaveFocus();
   });
 
   it('should blur input', () => {
@@ -67,21 +73,21 @@ describe('<TokenInput />', () => {
 
     render(<TokenInput getItems={getItems} selectedItems={[]} ref={tokenInputRef} />);
     tokenInputRef.current?.focus();
-    expect(screen.getByRole('textbox')).toHaveFocus();
+    expect(screen.getByRole(getInputRole())).toHaveFocus();
 
     tokenInputRef.current?.blur();
-    expect(screen.getByRole('textbox')).not.toHaveFocus();
+    expect(screen.getByRole(getInputRole())).not.toHaveFocus();
   });
 
   it('should reset input value', () => {
     const inputValue = 'eee';
     const tokenInputRef = React.createRef<TokenInput>();
     render(<TokenInput getItems={getItems} selectedItems={[]} ref={tokenInputRef} />);
-    const textarea = screen.getByRole('textbox');
+    const textarea = screen.getByRole(getInputRole());
     act(() => {
       fireEvent.focus(textarea);
     });
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: inputValue } });
+    fireEvent.change(screen.getByRole(getInputRole()), { target: { value: inputValue } });
     expect(screen.getByTestId(TokenInputDataTids.tokenInputMenu)).toBeInTheDocument();
     expect(textarea).toHaveValue(inputValue);
     act(() => {
@@ -112,7 +118,7 @@ describe('<TokenInput />', () => {
       const props = {};
       render(<TestTokenInput {...props} />);
       const expectedComment = TokenInputLocaleHelper.get(defaultLangCode).addButtonComment;
-      await userEvent.type(screen.getByRole('textbox'), '--');
+      await userEvent.type(screen.getByRole(getInputRole()), '--');
       await delay(0);
 
       expect(screen.getByTestId(MenuItemDataTids.comment)).toHaveTextContent(expectedComment);
@@ -122,7 +128,7 @@ describe('<TokenInput />', () => {
       const props = {};
       render(<TokenInputWithLocaleProvider {...props} />);
       const expectedComment = TokenInputLocaleHelper.get(defaultLangCode).addButtonComment;
-      await userEvent.type(screen.getByRole('textbox'), '--');
+      await userEvent.type(screen.getByRole(getInputRole()), '--');
       await delay(0);
 
       expect(screen.getByTestId(MenuItemDataTids.comment)).toHaveTextContent(expectedComment);
@@ -132,7 +138,7 @@ describe('<TokenInput />', () => {
       const props = { langCode: LangCodes.en_GB };
       render(<TokenInputWithLocaleProvider {...props} />);
       const expectedComment = TokenInputLocaleHelper.get(LangCodes.en_GB).addButtonComment;
-      await userEvent.type(screen.getByRole('textbox'), '--');
+      await userEvent.type(screen.getByRole(getInputRole()), '--');
       await delay(0);
 
       expect(screen.getByTestId(MenuItemDataTids.comment)).toHaveTextContent(expectedComment);
@@ -143,7 +149,7 @@ describe('<TokenInput />', () => {
 
       const props = { locale: { TokenInput: { addButtonComment: customComment } } };
       render(<TokenInputWithLocaleProvider {...props} />);
-      await userEvent.type(screen.getByRole('textbox'), '--');
+      await userEvent.type(screen.getByRole(getInputRole()), '--');
       await delay(0);
 
       expect(screen.getByTestId(MenuItemDataTids.comment)).toHaveTextContent(customComment);
@@ -153,7 +159,7 @@ describe('<TokenInput />', () => {
       const { rerender } = render(<TokenInputWithLocaleProvider langCode={LangCodes.en_GB} />);
 
       const expectedComment = TokenInputLocaleHelper.get(LangCodes.ru_RU).addButtonComment;
-      await userEvent.type(screen.getByRole('textbox'), '--');
+      await userEvent.type(screen.getByRole(getInputRole()), '--');
       await delay(0);
       rerender(<TokenInputWithLocaleProvider langCode={LangCodes.ru_RU} />);
 
@@ -165,8 +171,28 @@ describe('<TokenInput />', () => {
     const onInputValueChange = vi.fn();
     const value = 'text';
     render(<TokenInput getItems={getItems} onInputValueChange={onInputValueChange} />);
-    await userEvent.type(screen.getByRole('textbox'), value);
+    await userEvent.type(screen.getByRole(getInputRole()), value);
     expect(onInputValueChange).toHaveBeenCalledWith(value);
+  });
+
+  it('highlights the first enabled menu item when the first autocomplete item is disabled', async () => {
+    const getItems = async () => [
+      <MenuItem disabled key="0">
+        Item 1
+      </MenuItem>,
+      'Item 2',
+    ];
+    render(
+      <TokenInput type={TokenInputType.Combined} getItems={getItems} selectedItems={[]} onValueChange={vi.fn()} />,
+    );
+
+    const textarea = screen.getByRole(getInputRole());
+    textarea.focus();
+    await userEvent.type(textarea, 'y');
+    await delay(100);
+
+    expect(screen.getByText('Item 1').closest('button')).not.toHaveAttribute('data-visual-state-hover');
+    expect(screen.getByText('Item 2').closest('button')).toHaveAttribute('data-visual-state-hover');
   });
 
   it('should blures tokenInput when esc pressed', async () => {
@@ -182,21 +208,21 @@ describe('<TokenInput />', () => {
       />,
     );
 
-    const element = screen.getByRole('textbox');
+    const element = screen.getByRole(getInputRole());
     act(() => {
       tokenInputRef.current?.focus();
     });
     expect(element).toHaveFocus();
 
     act(() => {
-      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape', code: 'Escape' });
+      fireEvent.keyDown(screen.getByRole(getInputRole()), { key: 'Escape', code: 'Escape' });
     });
     expect(element).not.toHaveFocus();
   });
 
   it('should handle comma keydown separator', async () => {
     render(<TokenInputWithState disabledToken={''} />);
-    const element = screen.getByRole('textbox');
+    const element = screen.getByRole(getInputRole());
     element.click();
     await userEvent.keyboard('aaa,bbb,ccc,');
     delay(1);
@@ -213,7 +239,7 @@ describe('<TokenInput />', () => {
         renderAddButton={(v) => <span data-tid="AddButton">{getButtonText(v)}</span>}
       />,
     );
-    await userEvent.type(screen.getByRole('textbox'), value);
+    await userEvent.type(screen.getByRole(getInputRole()), value);
     await delay(0);
 
     const addButton = screen.getByTestId('AddButton');
@@ -237,7 +263,7 @@ describe('<TokenInput />', () => {
         )}
       />,
     );
-    await userEvent.type(screen.getByRole('textbox'), value);
+    await userEvent.type(screen.getByRole(getInputRole()), value);
     await delay(0);
     await userEvent.click(screen.getByTestId('AddButton'));
 
@@ -257,7 +283,7 @@ describe('<TokenInput />', () => {
         onValueChange={onValueChange}
       />,
     );
-    await userEvent.type(screen.getByRole('textbox'), value);
+    await userEvent.type(screen.getByRole(getInputRole()), value);
     await delay(0);
     tokenInputRef.current?.blur();
 
@@ -269,12 +295,12 @@ describe('<TokenInput />', () => {
     const token = screen.getByTestId(TokenDataTids.root);
 
     expect(token).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).not.toHaveTextContent('xxx');
+    expect(screen.getByRole(getInputRole())).not.toHaveTextContent('xxx');
 
     await userEvent.dblClick(token);
 
     expect(token).not.toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toHaveTextContent('xxx');
+    expect(screen.getByRole(getInputRole())).toHaveTextContent('xxx');
   });
 
   it('should synchronize close button space in the input and helper during token editing', async () => {
@@ -304,7 +330,7 @@ describe('<TokenInput />', () => {
 
   it('should delete token if value was deleted in editing token mode', async () => {
     render(<TokenInputWithSelectedItem />);
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole(getInputRole());
     await userEvent.dblClick(screen.getByTestId(TokenDataTids.root));
     await userEvent.keyboard('[Backspace]');
     input.blur();
@@ -314,7 +340,7 @@ describe('<TokenInput />', () => {
 
   it('should render token if the token value has not changed during editing', async () => {
     render(<TokenInputWithSelectedItem />);
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole(getInputRole());
     await userEvent.dblClick(screen.getByTestId(TokenDataTids.root));
     await delay(0);
     expect(screen.queryByTestId(TokenDataTids.root)).not.toBeInTheDocument();
@@ -326,7 +352,7 @@ describe('<TokenInput />', () => {
 
   it('should delete Token with Backspace', async () => {
     render(<TokenInputWithState disabledToken={'yyy'} />);
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole(getInputRole());
     await userEvent.click(input);
     await userEvent.keyboard('[Backspace>2]');
     expect(screen.queryByText('zzz')).not.toBeInTheDocument();
@@ -334,7 +360,7 @@ describe('<TokenInput />', () => {
 
   it('should not delete disabled Token with Backspace', async () => {
     render(<TokenInputWithState disabledToken={'yyy'} />);
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole(getInputRole());
     await userEvent.click(input);
     await userEvent.keyboard('[Backspace>4]');
     expect(screen.getByText('yyy')).toBeInTheDocument();
@@ -342,7 +368,7 @@ describe('<TokenInput />', () => {
 
   it('should add new Token after navigations with arrows', async () => {
     render(<TokenInputWithState disabledToken={'zzz'} />);
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole(getInputRole());
     await userEvent.click(input);
     await delay(0);
     await userEvent.keyboard('[ArrowDown>3]');
@@ -353,7 +379,7 @@ describe('<TokenInput />', () => {
 
   it('should not add new Token after enter keydown with empty search withReference', async () => {
     render(<SimpleTokenInput type={TokenInputType.WithReference} />);
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole(getInputRole());
     await userEvent.type(input, 'notvalidtokenvalue');
     expect(screen.queryByText('Не найдено')).toBeInTheDocument();
     await userEvent.keyboard('{enter}');
@@ -363,7 +389,7 @@ describe('<TokenInput />', () => {
 
   it('should not handle whitespace keydown separator', async () => {
     render(<SimpleTokenInput />);
-    const tokenInput = screen.getByRole('textbox');
+    const tokenInput = screen.getByRole(getInputRole());
 
     tokenInput.click();
     await userEvent.type(tokenInput, 'aaa bbb ccc');
@@ -374,7 +400,7 @@ describe('<TokenInput />', () => {
 
   it('should handle comma keydown separator', async () => {
     render(<SimpleTokenInput />);
-    const tokenInput = screen.getByRole('textbox');
+    const tokenInput = screen.getByRole(getInputRole());
 
     tokenInput.click();
     await userEvent.type(tokenInput, 'aaa,bbb,ccc');
@@ -406,7 +432,7 @@ describe('<TokenInput />', () => {
 
   it('should not handle default separators when custom separators', async () => {
     render(<SimpleTokenInput customDelimiters={[';']} />);
-    const tokenInput = screen.getByRole('textbox');
+    const tokenInput = screen.getByRole(getInputRole());
 
     tokenInput.click();
     await userEvent.type(tokenInput, 'aaa,bbb ccc');
@@ -417,7 +443,7 @@ describe('<TokenInput />', () => {
 
   it('should handle custom separators', async () => {
     render(<SimpleTokenInput customDelimiters={[';']} />);
-    const tokenInput = screen.getByRole('textbox');
+    const tokenInput = screen.getByRole(getInputRole());
 
     tokenInput.click();
     await userEvent.type(tokenInput, 'aaa;bbb;ccc');
@@ -439,7 +465,7 @@ describe('<TokenInput />', () => {
         }}
       />,
     );
-    const tokenInput = screen.getByRole('textbox');
+    const tokenInput = screen.getByRole(getInputRole());
     tokenInput.click();
     await userEvent.type(tokenInput, input);
 
@@ -450,36 +476,277 @@ describe('<TokenInput />', () => {
     it('prop aria-describedby applied correctly', () => {
       render(
         <div>
-          <TokenInput aria-describedby="elementId" getItems={getItems} type={TokenInputType.Combined} />
+          <TokenInput
+            aria-describedby="elementId"
+            aria-label="TokenInput"
+            getItems={getItems}
+            type={TokenInputType.Combined}
+          />
           <p id="elementId">Description</p>
         </div>,
       );
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       expect(tokenInput).toHaveAttribute('aria-describedby', 'elementId');
       expect(tokenInput).toHaveAccessibleDescription('Description');
     });
 
     it('should connect input and dropdown through aria-controls', async () => {
-      render(<TokenInputWithSelectedItem />);
+      renderWithReactUIFeatureFlags(<TokenInputWithSelectedItem />, { enableDropdownsA11y: true });
+      const textarea = screen.getByRole('combobox');
+      await userEvent.click(textarea);
 
-      await userEvent.click(screen.getByRole('textbox'));
-
-      expect(screen.getByTestId(TokenInputDataTids.label)).toHaveAttribute(
-        'aria-controls',
-        expect.stringContaining(PopupIds.root),
-      );
-      expect(screen.getByTestId(TokenInputDataTids.tokenInputMenu)).toHaveAttribute(
-        'id',
-        expect.stringContaining(PopupIds.root),
-      );
+      expect(textarea).toHaveAttribute('aria-controls', expect.stringContaining(PopupIds.root));
+      expect(screen.getByRole('listbox')).toHaveAttribute('id', expect.stringContaining(PopupIds.root));
     });
 
-    it('sets value for aria-label attribute on textarea', () => {
-      const ariaLabel = 'aria-label';
-      render(<TokenInput getItems={vi.fn()} aria-label={ariaLabel} />);
+    it.each([true, false])(
+      'should keep aria-controls pointing to the failed dropdown (enableDropdownsA11y=%s)',
+      async (enabled) => {
+        renderWithReactUIFeatureFlags(
+          <TokenInput
+            aria-label="TokenInput"
+            type={TokenInputType.Combined}
+            getItems={() => Promise.reject()}
+            selectedItems={[]}
+            onValueChange={vi.fn()}
+          />,
+          { enableDropdownsA11y: enabled },
+        );
+        const textarea = screen.getByRole(enabled ? 'combobox' : 'textbox');
+        await userEvent.click(textarea);
 
-      expect(screen.getByRole('textbox')).toHaveAttribute('aria-label', ariaLabel);
+        await waitFor(() => {
+          expect(screen.getByTestId(`${ComboBoxMenuDataTids.failed} ${MenuDataTids.root}`)).toBeInTheDocument();
+        });
+
+        const controls = enabled
+          ? textarea.getAttribute('aria-controls')
+          : textarea.closest('label')?.getAttribute('aria-controls');
+        expect(controls).toBeTruthy();
+        expect(document.getElementById(controls as string)).toBeInTheDocument();
+      },
+    );
+
+    it('should connect input and dropdown through aria-controls without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(<TokenInputWithSelectedItem />, { enableDropdownsA11y: false });
+      const textarea = screen.getByRole('textbox');
+      const label = textarea.closest('label') as HTMLElement;
+      await userEvent.click(textarea);
+
+      const controls = label.getAttribute('aria-controls');
+      expect(controls).toEqual(expect.stringContaining(PopupIds.root));
+      expect(document.getElementById(controls as string)).toBeInTheDocument();
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
+
+    it('sets aria-label attribute on textarea', () => {
+      render(<TokenInput getItems={vi.fn()} aria-label="custom-label" />);
+      expect(screen.getByRole(getInputRole())).toHaveAttribute('aria-label', 'custom-label');
+    });
+
+    it.each([true, false])('combobox attributes on textarea (enableDropdownsA11y=%s)', (enabled) => {
+      renderWithReactUIFeatureFlags(
+        <TokenInput aria-label="TokenInput" getItems={getItems} selectedItems={[]} type={TokenInputType.Combined} />,
+        { enableDropdownsA11y: enabled },
+      );
+      const textarea = screen.getByRole(enabled ? 'combobox' : 'textbox');
+
+      if (enabled) {
+        expect(textarea).toHaveAttribute('aria-expanded', 'false');
+        expect(textarea).toHaveAttribute('aria-autocomplete', 'list');
+      } else {
+        expect(textarea).not.toHaveAttribute('role');
+        expect(textarea).not.toHaveAttribute('aria-expanded');
+        expect(textarea).not.toHaveAttribute('aria-autocomplete');
+      }
+    });
+
+    it.each([true, false])(
+      'does not set combobox attributes for WithoutReference (enableDropdownsA11y=%s)',
+      (enabled) => {
+        renderWithReactUIFeatureFlags(
+          <TokenInput aria-label="TokenInput" selectedItems={[]} type={TokenInputType.WithoutReference} />,
+          {
+            enableDropdownsA11y: enabled,
+          },
+        );
+        const input = screen.getByRole('textbox');
+
+        expect(input).not.toHaveAttribute('role');
+        expect(input).not.toHaveAttribute('aria-autocomplete');
+        expect(input).not.toHaveAttribute('aria-expanded');
+        expect(input).not.toHaveAttribute('aria-activedescendant');
+      },
+    );
+
+    it.each([true, false])('tabIndex when disabled (enableDropdownsA11y=%s)', (enabled) => {
+      const { container } = renderWithReactUIFeatureFlags(
+        <TokenInput
+          aria-label="TokenInput"
+          getItems={getItems}
+          selectedItems={[]}
+          type={TokenInputType.Combined}
+          disabled
+        />,
+        { enableDropdownsA11y: enabled },
+      );
+      const textarea = container.querySelector('textarea');
+
+      if (enabled) {
+        expect(textarea).toHaveAttribute('tabindex', '-1');
+      } else {
+        expect(textarea).not.toHaveAttribute('tabindex');
+      }
+    });
+
+    it.each([true, false])('opens menu on typing (enableDropdownsA11y=%s)', async (enabled) => {
+      renderWithReactUIFeatureFlags(
+        <TokenInput aria-label="TokenInput" getItems={getItems} selectedItems={[]} type={TokenInputType.Combined} />,
+        { enableDropdownsA11y: enabled },
+      );
+      const textarea = screen.getByRole(enabled ? 'combobox' : 'textbox');
+
+      textarea.focus();
+      await userEvent.type(textarea, 'a');
+      await delay(100);
+
+      expect(screen.getByText('aaa')).toBeInTheDocument();
+
+      if (enabled) {
+        expect(textarea).toHaveAttribute('aria-expanded', 'true');
+      } else {
+        expect(textarea).not.toHaveAttribute('aria-expanded');
+      }
+    });
+
+    it('opens menu on arrow down and updates aria-activedescendant', async () => {
+      renderWithReactUIFeatureFlags(
+        <TokenInput aria-label="TokenInput" getItems={getItems} selectedItems={[]} type={TokenInputType.Combined} />,
+        { enableDropdownsA11y: true },
+      );
+      const textarea = screen.getByRole('combobox');
+
+      textarea.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      expect(textarea).toHaveAttribute('aria-expanded', 'true');
+      expect(textarea.getAttribute('aria-activedescendant')).toBeTruthy();
+    });
+
+    it.each([true, false])(
+      'clears aria-activedescendant when a token becomes active (enableDropdownsA11y=%s)',
+      async (enabled) => {
+        renderWithReactUIFeatureFlags(
+          <TokenInput
+            getItems={getItems}
+            selectedItems={['aaa']}
+            type={TokenInputType.Combined}
+            onValueChange={vi.fn()}
+          />,
+          { enableDropdownsA11y: enabled },
+        );
+        const textarea = screen.getByRole(enabled ? 'combobox' : 'textbox');
+
+        textarea.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await delay(100);
+
+        if (enabled) {
+          expect(textarea).toHaveAttribute('aria-activedescendant');
+        } else {
+          expect(textarea).not.toHaveAttribute('aria-activedescendant');
+        }
+
+        await userEvent.click(screen.getByTestId(TokenDataTids.root));
+        await delay(0);
+
+        expect(textarea).not.toHaveAttribute('aria-activedescendant');
+      },
+    );
+
+    it('opens menu on arrow down without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <TokenInput aria-label="TokenInput" getItems={getItems} selectedItems={[]} type={TokenInputType.Combined} />,
+        { enableDropdownsA11y: false },
+      );
+      const textarea = screen.getByRole('textbox');
+
+      textarea.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      expect(textarea).not.toHaveAttribute('aria-expanded');
+      expect(textarea).not.toHaveAttribute('aria-activedescendant');
+      expect(screen.getByText('aaa').closest('[data-visual-state-hover]')).not.toBeNull();
+    });
+
+    it.each([true, false])('adds token and closes menu on enter (enableDropdownsA11y=%s)', async (enabled) => {
+      const onValueChange = vi.fn();
+      renderWithReactUIFeatureFlags(
+        <TokenInput
+          aria-label="TokenInput"
+          getItems={getItems}
+          selectedItems={[]}
+          type={TokenInputType.Combined}
+          onValueChange={onValueChange}
+          hideMenuIfEmptyInputValue
+        />,
+        { enableDropdownsA11y: enabled },
+      );
+      const textarea = screen.getByRole(enabled ? 'combobox' : 'textbox');
+
+      textarea.focus();
+      await userEvent.type(textarea, 'aaa');
+      await delay(100);
+      expect(screen.getAllByTestId(ComboBoxMenuDataTids.item)).toHaveLength(1);
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{Enter}');
+
+      expect(onValueChange).toHaveBeenCalled();
+      expect(screen.queryAllByTestId(ComboBoxMenuDataTids.item)).toHaveLength(0);
+
+      if (enabled) {
+        expect(textarea).toHaveAttribute('aria-expanded', 'false');
+      } else {
+        expect(textarea).not.toHaveAttribute('aria-expanded');
+      }
+    });
+
+    it('closes menu on escape', async () => {
+      renderWithReactUIFeatureFlags(
+        <TokenInput aria-label="TokenInput" getItems={getItems} selectedItems={[]} type={TokenInputType.Combined} />,
+        { enableDropdownsA11y: true },
+      );
+      const textarea = screen.getByRole('combobox');
+
+      textarea.focus();
+      await userEvent.type(textarea, 'a');
+      await delay(100);
+      expect(textarea).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.keyboard('{Escape}');
+      expect(textarea).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('closes menu on escape without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <TokenInput aria-label="TokenInput" getItems={getItems} selectedItems={[]} type={TokenInputType.Combined} />,
+        { enableDropdownsA11y: false },
+      );
+      const textarea = screen.getByRole('textbox');
+
+      textarea.focus();
+      await userEvent.type(textarea, 'a');
+      await delay(100);
+      expect(screen.getAllByTestId(ComboBoxMenuDataTids.item)).toHaveLength(1);
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(screen.queryAllByTestId(ComboBoxMenuDataTids.item)).toHaveLength(0);
+    });
+
+
 
     it('sets aria-busy while getItems is pending', async () => {
       let resolveItems: (items: string[]) => void = () => undefined;
@@ -489,9 +756,9 @@ describe('<TokenInput />', () => {
             resolveItems = resolve;
           }),
       );
-      render(<TokenInput getItems={getItemsMock} selectedItems={[]} />);
+      render(<TokenInput aria-label="TokenInput" getItems={getItemsMock} selectedItems={[]} />);
 
-      const input = screen.getByRole('textbox');
+      const input = screen.getByRole(getInputRole());
       expect(input).not.toHaveAttribute('aria-busy');
 
       await userEvent.click(input);
@@ -509,6 +776,7 @@ describe('<TokenInput />', () => {
       });
     });
   });
+
   describe('in "without reference" mode', () => {
     const renderTokenInput = (props: TokenInputProps<string>) => render(<TokenInputWithState {...props} />);
 
@@ -648,7 +916,7 @@ describe('<TokenInput />', () => {
     it('should add valid tokens and keep invalid remainder on delimiter', async () => {
       render(<StatefulTokenInput type={TokenInputType.Combined} getItems={getItems} />);
 
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       fireEvent.change(tokenInput, { target: { value: 'valid,bad value,' } });
       await delay(1);
 
@@ -659,7 +927,7 @@ describe('<TokenInput />', () => {
     it('should keep invalid segment and trailing tokens in remainder on delimiter', async () => {
       render(<StatefulTokenInput type={TokenInputType.Combined} getItems={getItems} />);
 
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       fireEvent.change(tokenInput, { target: { value: 'valid,bad value,tail,' } });
       await delay(1);
 
@@ -695,7 +963,7 @@ describe('<TokenInput />', () => {
         />,
       );
 
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       fireEvent.change(tokenInput, { target: { value: 'foo bar,' } });
       await delay(1);
 
@@ -728,7 +996,7 @@ describe('<TokenInput />', () => {
         />,
       );
 
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       await userEvent.click(tokenInput);
       await userEvent.type(tokenInput, 'foo bar');
       await delay(100);
@@ -741,7 +1009,7 @@ describe('<TokenInput />', () => {
     it('should disable add button and show invalid comment when input is invalid', async () => {
       render(<StatefulTokenInput type={TokenInputType.Combined} getItems={getItems} />);
 
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       await userEvent.click(tokenInput);
       await userEvent.type(tokenInput, 'foo bar');
       await delay(100);
@@ -754,7 +1022,7 @@ describe('<TokenInput />', () => {
     it('should enable add button with default comment when input is valid', async () => {
       render(<StatefulTokenInput type={TokenInputType.Combined} getItems={getItems} />);
 
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       await userEvent.click(tokenInput);
       await userEvent.type(tokenInput, 'foo');
       await delay(100);
@@ -777,7 +1045,7 @@ describe('<TokenInput />', () => {
         />,
       );
 
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       await userEvent.click(tokenInput);
       await userEvent.type(tokenInput, 'a ');
       await delay(100);
@@ -801,7 +1069,7 @@ describe('<TokenInput />', () => {
         />,
       );
 
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       await userEvent.click(tokenInput);
       await userEvent.type(tokenInput, 'foo bar');
       await delay(100);
@@ -836,7 +1104,7 @@ describe('<TokenInput />', () => {
         />,
       );
 
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       await userEvent.click(tokenInput);
       fireEvent.paste(tokenInput, { clipboardData: { getData: () => 'valid,bad value,tail' } });
       await delay(1);
@@ -857,7 +1125,7 @@ describe('<TokenInput />', () => {
         />,
       );
 
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       await userEvent.click(tokenInput);
       await userEvent.type(tokenInput, 'foo');
       await delay(100);
@@ -884,7 +1152,7 @@ describe('<TokenInput />', () => {
       );
 
       await userEvent.dblClick(screen.getByTestId(TokenDataTids.root));
-      const tokenInput = screen.getByRole('textbox');
+      const tokenInput = screen.getByRole(getInputRole());
       await userEvent.clear(tokenInput);
       await userEvent.type(tokenInput, 'foo bar');
       await delay(100);
@@ -984,7 +1252,7 @@ describe('<TokenInput />', () => {
         />,
       );
 
-      const input = screen.getByRole('textbox');
+      const input = screen.getByRole(getInputRole());
       await userEvent.click(input);
       await delay(0);
 
@@ -1030,7 +1298,7 @@ describe('<TokenInput />', () => {
       let tokens = screen.getAllByTestId(TokenDataTids.root);
       expect(tokens).toHaveLength(3);
 
-      const input = screen.getByRole('textbox');
+      const input = screen.getByRole(getInputRole());
       await userEvent.type(input, 'a');
       await delay(0);
 
@@ -1099,7 +1367,7 @@ describe('<TokenInput />', () => {
       await userEvent.dblClick(aaaToken);
       await delay(0);
 
-      const input = screen.getByRole('textbox');
+      const input = screen.getByRole(getInputRole());
       expect(input).toHaveValue('aaa');
 
       await userEvent.clear(input);
@@ -1161,7 +1429,7 @@ describe('<TokenInput />', () => {
 
       const tokens = screen.getAllByTestId(TokenDataTids.root);
       expect(tokens).toHaveLength(1);
-      const input = screen.getByRole('textbox');
+      const input = screen.getByRole(getInputRole());
       await userEvent.click(input);
       await userEvent.type(input, 'F');
 
@@ -1215,7 +1483,7 @@ describe('<TokenInput />', () => {
     const getItemsMock = vi.fn(() => Promise.reject());
     render(<TokenInput getItems={getItemsMock} selectedItems={[]} />);
 
-    await userEvent.click(screen.getByRole('textbox'));
+    await userEvent.click(screen.getByRole(getInputRole()));
 
     await waitFor(() => {
       expect(screen.getByTestId(MenuMessageDataTids.root)).toBeInTheDocument();
@@ -1227,7 +1495,7 @@ describe('<TokenInput />', () => {
     const getItemsMock = vi.fn(() => Promise.reject());
     render(<TokenInput getItems={getItemsMock} selectedItems={[]} />);
 
-    await userEvent.click(screen.getByRole('textbox'));
+    await userEvent.click(screen.getByRole(getInputRole()));
     await waitFor(() => {
       expect(screen.getByTestId(`${ComboBoxMenuDataTids.failed} ${MenuDataTids.root}`)).toBeInTheDocument();
     });
@@ -1238,14 +1506,14 @@ describe('<TokenInput />', () => {
     await waitFor(() => {
       expect(getItemsMock.mock.calls.length).toBeGreaterThan(callsBeforeRetry);
     });
-    expect(screen.getByRole('textbox')).toHaveFocus();
+    expect(screen.getByRole(getInputRole())).toHaveFocus();
   });
 
   it('retries getItems with current input value', async () => {
     const getItemsMock = vi.fn(() => Promise.reject());
     render(<TokenInput getItems={getItemsMock} selectedItems={['aaa']} onValueChange={vi.fn()} />);
 
-    await userEvent.type(screen.getByRole('textbox'), 'foo');
+    await userEvent.type(screen.getByRole(getInputRole()), 'foo');
     await waitFor(() => {
       expect(screen.getByTestId(`${ComboBoxMenuDataTids.failed} ${MenuDataTids.root}`)).toBeInTheDocument();
     });
@@ -1267,7 +1535,7 @@ describe('<TokenInput />', () => {
     const getItemsMock = vi.fn(() => Promise.reject());
     render(<TokenInput getItems={getItemsMock} selectedItems={[]} />);
 
-    await userEvent.click(screen.getByRole('textbox'));
+    await userEvent.click(screen.getByRole(getInputRole()));
     await waitFor(() => {
       expect(screen.getByTestId(`${ComboBoxMenuDataTids.failed} ${MenuDataTids.root}`)).toBeInTheDocument();
     });
@@ -1278,7 +1546,7 @@ describe('<TokenInput />', () => {
         requestAnimationFrame(() => resolve());
       });
     });
-    await userEvent.type(screen.getByRole('textbox'), '{enter}');
+    await userEvent.type(screen.getByRole(getInputRole()), '{enter}');
 
     await waitFor(() => {
       expect(getItemsMock.mock.calls.length).toBeGreaterThan(callsBeforeRetry);
@@ -1296,9 +1564,9 @@ describe('<TokenInput />', () => {
     );
     render(<TokenInput ref={tokenInputRef} getItems={getItemsMock} selectedItems={[]} />);
 
-    await userEvent.click(screen.getByRole('textbox'));
+    await userEvent.click(screen.getByRole(getInputRole()));
     await waitFor(() => {
-      expect(screen.getByRole('textbox')).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole(getInputRole())).toHaveAttribute('aria-busy', 'true');
     });
 
     act(() => {
@@ -1322,9 +1590,9 @@ describe('<TokenInput />', () => {
     );
     const { unmount } = render(<TokenInput getItems={getItemsMock} selectedItems={[]} />);
 
-    await userEvent.click(screen.getByRole('textbox'));
+    await userEvent.click(screen.getByRole(getInputRole()));
     await waitFor(() => {
-      expect(screen.getByRole('textbox')).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole(getInputRole())).toHaveAttribute('aria-busy', 'true');
     });
 
     unmount();
@@ -1346,13 +1614,13 @@ describe('<TokenInput />', () => {
     );
     render(<TokenInput ref={tokenInputRef} getItems={getItemsMock} selectedItems={[]} hideMenuIfEmptyInputValue />);
 
-    await userEvent.click(screen.getByRole('textbox'));
-    await userEvent.type(screen.getByRole('textbox'), 'a');
+    await userEvent.click(screen.getByRole(getInputRole()));
+    await userEvent.type(screen.getByRole(getInputRole()), 'a');
     await waitFor(() => {
-      expect(screen.getByRole('textbox')).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole(getInputRole())).toHaveAttribute('aria-busy', 'true');
     });
 
-    await userEvent.clear(screen.getByRole('textbox'));
+    await userEvent.clear(screen.getByRole(getInputRole()));
     await act(async () => {
       rejectGetItems();
     });
@@ -1366,7 +1634,7 @@ describe('<TokenInput />', () => {
     const getItemsMock = vi.fn(() => (shouldReject ? Promise.reject() : Promise.resolve(['aaa'])));
     render(<TokenInput getItems={getItemsMock} selectedItems={[]} />);
 
-    await userEvent.click(screen.getByRole('textbox'));
+    await userEvent.click(screen.getByRole(getInputRole()));
     await waitFor(() => {
       expect(screen.getByTestId(`${ComboBoxMenuDataTids.failed} ${MenuDataTids.root}`)).toBeInTheDocument();
     });
@@ -1393,12 +1661,12 @@ describe('<TokenInput />', () => {
       />,
     );
 
-    await userEvent.type(screen.getByRole('textbox'), 'zzz');
+    await userEvent.type(screen.getByRole(getInputRole()), 'zzz');
     await waitFor(() => {
       expect(screen.getByTestId(`${ComboBoxMenuDataTids.failed} ${MenuDataTids.root}`)).toBeInTheDocument();
     });
 
-    const addButton = screen.getByRole('button', { name: /Добавить.*zzz/ });
+    const addButton = screen.getByRole(getMenuItemRole(), { name: /Добавить.*zzz/ });
     expect(addButton).toBeInTheDocument();
 
     await userEvent.click(addButton);
@@ -1417,12 +1685,12 @@ describe('<TokenInput />', () => {
       />,
     );
 
-    await userEvent.type(screen.getByRole('textbox'), 'zzz');
+    await userEvent.type(screen.getByRole(getInputRole()), 'zzz');
     await waitFor(() => {
       expect(screen.getByTestId(`${ComboBoxMenuDataTids.failed} ${MenuDataTids.root}`)).toBeInTheDocument();
     });
 
-    fireEvent.blur(screen.getByRole('textbox'), { relatedTarget: document.body });
+    fireEvent.blur(screen.getByRole(getInputRole()), { relatedTarget: document.body });
 
     expect(onUnexpectedInput).not.toHaveBeenCalled();
     expect(screen.queryByTestId(TokenDataTids.root)).not.toBeInTheDocument();
@@ -1440,12 +1708,12 @@ describe('<TokenInput />', () => {
       />,
     );
 
-    await userEvent.type(screen.getByRole('textbox'), 'zzz');
+    await userEvent.type(screen.getByRole(getInputRole()), 'zzz');
     await waitFor(() => {
-      expect(screen.getByRole('textbox')).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole(getInputRole())).toHaveAttribute('aria-busy', 'true');
     });
 
-    fireEvent.blur(screen.getByRole('textbox'), { relatedTarget: document.body });
+    fireEvent.blur(screen.getByRole(getInputRole()), { relatedTarget: document.body });
 
     expect(onUnexpectedInput).not.toHaveBeenCalled();
     expect(screen.queryByTestId(TokenDataTids.root)).not.toBeInTheDocument();
@@ -1463,62 +1731,77 @@ describe('<TokenInput />', () => {
       />,
     );
 
-    await userEvent.type(screen.getByRole('textbox'), 'zzz');
+    await userEvent.type(screen.getByRole(getInputRole()), 'zzz');
     await waitFor(() => {
-      expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-busy');
+      expect(screen.getByRole(getInputRole())).not.toHaveAttribute('aria-busy');
     });
 
-    fireEvent.blur(screen.getByRole('textbox'), { relatedTarget: document.body });
+    fireEvent.blur(screen.getByRole(getInputRole()), { relatedTarget: document.body });
 
     expect(onUnexpectedInput).toHaveBeenCalledWith('zzz');
   });
 
-  it('scrolls to the moving selection edge and back to the input', async () => {
-    const user = userEvent.setup();
-    render(<TokenInput selectedItems={['111', '222', '333', '444', '555']} getItems={getItems} maxHeight={100} />);
-    const scrollTo = vi.spyOn(ScrollContainer.prototype, 'scrollTo');
-    const container = screen.getByTestId('ScrollContainer__inner');
-    const input = screen.getByRole('textbox');
-    const tokens = screen.getAllByTestId(TokenDataTids.root);
-    vi.spyOn(container, 'offsetHeight', 'get').mockReturnValue(60);
-    tokens.forEach((token, index) => {
-      vi.spyOn(token, 'offsetTop', 'get').mockReturnValue(index * 40);
-      vi.spyOn(token, 'scrollHeight', 'get').mockReturnValue(20);
-    });
-    vi.spyOn(input, 'offsetTop', 'get').mockReturnValue(200);
-    vi.spyOn(input, 'scrollHeight', 'get').mockReturnValue(20);
+  it.each([false, true])(
+    'scrolls to the moving selection edge and to the highlighted menu item (enableDropdownsA11y=%s)',
+    async (enabled) => {
+      const user = userEvent.setup();
+      const tokenInput = (
+        <TokenInput selectedItems={['111', '222', '333', '444', '555']} getItems={getItems} maxHeight={100} />
+      );
 
-    await user.click(input);
-    container.scrollTop = 160;
-    await user.keyboard('{Shift>}{ArrowLeft}');
-    await user.keyboard('{ArrowLeft}');
-    expect(scrollTo).toHaveBeenLastCalledWith(tokens[3]);
-    expect(container.scrollTop).toBe(120);
-    await user.keyboard('{ArrowLeft}{ArrowLeft}');
-    expect(scrollTo).toHaveBeenLastCalledWith(tokens[1]);
-    expect(container.scrollTop).toBe(40);
-    await user.keyboard('{ArrowRight}');
-    expect(scrollTo).toHaveBeenLastCalledWith(tokens[2]);
-    expect(container.scrollTop).toBe(40);
-    await user.keyboard('{ArrowRight}');
-    expect(scrollTo).toHaveBeenLastCalledWith(tokens[3]);
-    expect(container.scrollTop).toBe(80);
-    await user.keyboard('{ArrowRight}');
-    expect(scrollTo).toHaveBeenLastCalledWith(tokens[4]);
-    expect(container.scrollTop).toBe(120);
-    await user.keyboard('{/Shift}{ArrowRight}');
-    expect(input).toHaveFocus();
-    expect(scrollTo).toHaveBeenLastCalledWith(input);
-    expect(container.scrollTop).toBe(160);
-    scrollTo.mockRestore();
-  });
+      renderWithReactUIFeatureFlags(tokenInput, { enableDropdownsA11y: enabled });
+
+      const scrollTo = vi.spyOn(ScrollContainer.prototype, 'scrollTo');
+      const container = screen.getByTestId('ScrollContainer__inner');
+      const input = enabled ? screen.getByRole('combobox') : screen.getByRole('textbox');
+      const tokens = screen.getAllByTestId(TokenDataTids.root);
+      vi.spyOn(container, 'offsetHeight', 'get').mockReturnValue(60);
+      tokens.forEach((token, index) => {
+        vi.spyOn(token, 'offsetTop', 'get').mockReturnValue(index * 40);
+        vi.spyOn(token, 'scrollHeight', 'get').mockReturnValue(20);
+      });
+      vi.spyOn(input, 'offsetTop', 'get').mockReturnValue(200);
+      vi.spyOn(input, 'scrollHeight', 'get').mockReturnValue(20);
+
+      await user.click(input);
+      container.scrollTop = 160;
+      await user.keyboard('{Shift>}{ArrowLeft}');
+      await user.keyboard('{ArrowLeft}');
+      expect(scrollTo).toHaveBeenLastCalledWith(tokens[3]);
+      expect(container.scrollTop).toBe(120);
+      await user.keyboard('{ArrowLeft}{ArrowLeft}');
+      expect(scrollTo).toHaveBeenLastCalledWith(tokens[1]);
+      expect(container.scrollTop).toBe(40);
+      await user.keyboard('{ArrowRight}');
+      expect(scrollTo).toHaveBeenLastCalledWith(tokens[2]);
+      expect(container.scrollTop).toBe(40);
+      await user.keyboard('{ArrowRight}');
+      expect(scrollTo).toHaveBeenLastCalledWith(tokens[3]);
+      expect(container.scrollTop).toBe(80);
+      await user.keyboard('{ArrowRight}');
+      expect(scrollTo).toHaveBeenLastCalledWith(tokens[4]);
+      expect(container.scrollTop).toBe(120);
+      await user.keyboard('{/Shift}{ArrowRight}');
+      expect(input).toHaveFocus();
+      expect(container.scrollTop).toBe(160);
+
+      expect(scrollTo).toHaveBeenCalledWith(input);
+      const menuItem = (await screen.findByText('aaa')).closest('button');
+      expect(menuItem).not.toBeNull();
+      await waitFor(() => {
+        expect(scrollTo).toHaveBeenLastCalledWith(menuItem);
+      });
+
+      scrollTo.mockRestore();
+    },
+  );
 
   it.each(['{ArrowLeft}', '{Backspace}'])('scrolls to the token selected from the input with %s', async (key) => {
     const user = userEvent.setup();
     const ref = React.createRef<TokenInput>();
     render(<TokenInput ref={ref} selectedItems={['111', '222', '333']} getItems={getItems} maxHeight={100} />);
     const scrollTo = vi.spyOn(ScrollContainer.prototype, 'scrollTo');
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole(getInputRole());
     const tokens = screen.getAllByTestId(TokenDataTids.root);
 
     try {
@@ -1571,64 +1854,76 @@ describe('<TokenInput />', () => {
     await user.keyboard('{ArrowLeft}');
     expectActiveTokens(['222']);
 
-    await user.click(screen.getByRole('textbox'));
+    await user.click(screen.getByRole(getInputRole()));
     await user.keyboard('{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}{ArrowRight}');
     expectActiveTokens([]);
   });
 
-  it('shrinks selection across disabled tokens in both directions and handles disabled edges', async () => {
-    const user = userEvent.setup();
-    const ref = React.createRef<TokenInput>();
-    const items = ['0', '1', '2', '3', '4', '5', '6'];
-    render(
-      <TokenInput
-        ref={ref}
-        getItems={getItems}
-        selectedItems={items}
-        maxHeight={100}
-        renderToken={(item, props, index) => (
-          <Token key={item} {...props} disabled={[0, 2, 6].includes(index)}>
-            {item}
-          </Token>
-        )}
-      />,
-    );
-    act(() => ref.current?.focus());
-    const expectSelection = (indices: number[]) => {
-      expect(ref.current?.state.activeTokens).toEqual(indices.map((index) => items[index]));
-    };
+  it.each([false, true])(
+    'shrinks selection across disabled tokens in both directions and handles disabled edges (enableDropdownsA11y=%s)',
+    async (enabled) => {
+      const user = userEvent.setup();
+      const ref = React.createRef<TokenInput>();
+      const items = ['0', '1', '2', '3', '4', '5', '6'];
+      const tokenInput = (
+        <TokenInput
+          ref={ref}
+          getItems={getItems}
+          selectedItems={items}
+          maxHeight={100}
+          renderToken={(item, props, index) => (
+            <Token key={item} {...props} disabled={[0, 2, 6].includes(index)}>
+              {item}
+            </Token>
+          )}
+        />
+      );
 
-    await user.keyboard('{Shift>}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}');
-    expectSelection([1, 3, 4, 5]);
-    await user.keyboard('{ArrowLeft}');
-    expectSelection([1, 3, 4, 5]);
-    await user.keyboard('{ArrowRight}');
-    expectSelection([3, 4, 5]);
-    await user.keyboard('{ArrowLeft}');
-    expectSelection([1, 3, 4, 5]);
-    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
-    expectSelection([5]);
-    await user.keyboard('{ArrowRight}{/Shift}');
-    expectSelection([]);
+      renderWithReactUIFeatureFlags(tokenInput, { enableDropdownsA11y: enabled });
+      act(() => ref.current?.focus());
+      const expectSelection = (indices: number[]) => {
+        expect(ref.current?.state.activeTokens).toEqual(indices.map((index) => items[index]));
+      };
 
-    await user.click(screen.getByText('1'));
-    await user.keyboard('{Shift>}{ArrowRight}{ArrowLeft}');
-    expectSelection([1]);
-    await user.keyboard('{ArrowLeft}{/Shift}');
-    expectSelection([]);
-
-    const scrollTo = vi.spyOn(ScrollContainer.prototype, 'scrollTo');
-    try {
-      await user.click(screen.getByRole('textbox'));
-      await user.keyboard('{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}');
-      expectSelection([4, 5]);
+      await user.keyboard('{Shift>}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}');
+      expectSelection([1, 3, 4, 5]);
+      await user.keyboard('{ArrowLeft}');
+      expectSelection([1, 3, 4, 5]);
       await user.keyboard('{ArrowRight}');
+      expectSelection([3, 4, 5]);
+      await user.keyboard('{ArrowLeft}');
+      expectSelection([1, 3, 4, 5]);
+      await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+      expectSelection([5]);
+      await user.keyboard('{ArrowRight}{/Shift}');
       expectSelection([]);
-      expect(scrollTo).toHaveBeenLastCalledWith(screen.getByRole('textbox'));
-    } finally {
-      scrollTo.mockRestore();
-    }
-  });
+
+      await user.click(screen.getByText('1'));
+      await user.keyboard('{Shift>}{ArrowRight}{ArrowLeft}');
+      expectSelection([1]);
+      await user.keyboard('{ArrowLeft}{/Shift}');
+      expectSelection([]);
+
+      const input = enabled ? screen.getByRole('combobox') : screen.getByRole('textbox');
+      const scrollTo = vi.spyOn(ScrollContainer.prototype, 'scrollTo');
+      try {
+        await user.click(input);
+        await user.keyboard('{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}');
+        expectSelection([4, 5]);
+        await user.keyboard('{ArrowRight}');
+        expectSelection([]);
+
+        expect(scrollTo).toHaveBeenCalledWith(input);
+        const menuItem = (await screen.findByText('aaa')).closest('button');
+        expect(menuItem).not.toBeNull();
+        await waitFor(() => {
+          expect(scrollTo).toHaveBeenLastCalledWith(menuItem);
+        });
+      } finally {
+        scrollTo.mockRestore();
+      }
+    },
+  );
 });
 
 describe('mobile TokenInput', () => {
@@ -1651,9 +1946,9 @@ describe('mobile TokenInput', () => {
       ),
     );
 
-  const openMobilePopup = async () => {
+  const openMobilePopup = async (role: string = getInputRole()) => {
     await act(async () => {
-      await userEvent.click(screen.getByRole('textbox'));
+      await userEvent.click(screen.getByRole(role));
       await delay(0);
     });
   };
@@ -1689,7 +1984,7 @@ describe('mobile TokenInput', () => {
 
     await openMobilePopup();
 
-    const popupTextarea = within(screen.getByTestId(MobilePopupDataTids.container)).getByRole('textbox');
+    const popupTextarea = within(screen.getByTestId(MobilePopupDataTids.container)).getByRole(getInputRole());
 
     await act(async () => {
       await userEvent.type(popupTextarea, '1');
@@ -1706,7 +2001,7 @@ describe('mobile TokenInput', () => {
       <TokenInput type={TokenInputType.WithoutReference} selectedItems={['First Element']} onValueChange={vi.fn()} />,
     );
 
-    await openMobilePopup();
+    await openMobilePopup('textbox');
 
     expect(screen.queryByTestId(MobilePopupDataTids.root)).not.toBeInTheDocument();
     expect(screen.getByRole('textbox')).toBeInTheDocument();
@@ -1761,7 +2056,7 @@ describe('mobile TokenInput', () => {
 
     await openMobilePopup();
 
-    const popupTextarea = within(screen.getByTestId(MobilePopupDataTids.container)).getByRole('textbox');
+    const popupTextarea = within(screen.getByTestId(MobilePopupDataTids.container)).getByRole(getInputRole());
     await userEvent.type(popupTextarea, 'a');
     await waitFor(() => {
       expect(popupTextarea).toHaveAttribute('aria-busy', 'true');
@@ -1774,6 +2069,104 @@ describe('mobile TokenInput', () => {
 
     expect(screen.getByTestId(MobilePopupDataTids.container)).toBeInTheDocument();
     expect(screen.queryByTestId(`${ComboBoxMenuDataTids.failed} ${MenuDataTids.root}`)).not.toBeInTheDocument();
+  });
+
+  describe('a11y', () => {
+    it('sets aria-expanded, aria-controls and aria-activedescendant on mobile input', async () => {
+      renderWithReactUIFeatureFlags(
+        <TokenInput
+          type={TokenInputType.Combined}
+          aria-label="TokenInput"
+          getItems={getVariousItems}
+          selectedItems={[]}
+          onValueChange={vi.fn()}
+        />,
+        { enableDropdownsA11y: true },
+      );
+
+      await act(async () => {
+        await userEvent.click(screen.getByRole('combobox'));
+        await delay(0);
+      });
+
+      const popupContainer = screen.getByTestId(MobilePopupDataTids.container);
+      const mobileInput = within(popupContainer).getByRole('combobox');
+
+      expect(mobileInput).toHaveAttribute('aria-expanded', 'true');
+      expect(mobileInput).toHaveAttribute('aria-controls', expect.stringContaining(PopupIds.root));
+
+      await act(async () => {
+        await userEvent.type(mobileInput, 'First');
+        await delay(100);
+      });
+
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      expect(mobileInput.getAttribute('aria-activedescendant')).toBeTruthy();
+    });
+
+    it('keeps aria-controls pointing to the failed dropdown on mobile', async () => {
+      renderWithReactUIFeatureFlags(
+        <TokenInput
+          type={TokenInputType.Combined}
+          aria-label="TokenInput"
+          getItems={() => Promise.reject()}
+          selectedItems={[]}
+          onValueChange={vi.fn()}
+        />,
+        { enableDropdownsA11y: true },
+      );
+
+      await act(async () => {
+        await userEvent.click(screen.getByRole('combobox'));
+        await delay(0);
+      });
+
+      const mobileInput = within(screen.getByTestId(MobilePopupDataTids.container)).getByRole('combobox');
+
+      await waitFor(() => {
+        expect(screen.getByTestId(`${ComboBoxMenuDataTids.failed} ${MenuDataTids.root}`)).toBeInTheDocument();
+      });
+
+      const controls = mobileInput.getAttribute('aria-controls');
+      expect(controls).toBeTruthy();
+      expect(document.getElementById(controls as string)).toBeInTheDocument();
+    });
+
+    it('does not set aria attributes on mobile input without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <TokenInput
+          type={TokenInputType.Combined}
+          aria-label="TokenInput"
+          getItems={getVariousItems}
+          selectedItems={[]}
+          onValueChange={vi.fn()}
+        />,
+        { enableDropdownsA11y: false },
+      );
+
+      await act(async () => {
+        await userEvent.click(screen.getByRole('textbox'));
+        await delay(0);
+      });
+
+      const popupContainer = screen.getByTestId(MobilePopupDataTids.container);
+      const mobileInput = within(popupContainer).getByRole('textbox');
+
+      expect(mobileInput).not.toHaveAttribute('aria-expanded');
+      expect(mobileInput).not.toHaveAttribute('aria-controls');
+
+      await act(async () => {
+        await userEvent.type(mobileInput, 'First');
+        await delay(100);
+      });
+
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      expect(mobileInput).not.toHaveAttribute('aria-activedescendant');
+    });
   });
 });
 

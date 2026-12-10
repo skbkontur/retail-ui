@@ -1,4 +1,4 @@
-import type { AriaAttributes } from 'react';
+import type { AriaAttributes, HTMLAttributes } from 'react';
 import React from 'react';
 import warning from 'warning';
 
@@ -21,6 +21,7 @@ export type TooltipMenuChildType = React.ReactElement<MenuItemProps | unknown | 
 export interface TooltipMenuProps
   extends
     Pick<AriaAttributes, 'aria-label'>,
+    Pick<HTMLAttributes<HTMLElement>, 'id'>,
     CommonProps,
     Pick<PopupMenuProps, 'onOpen' | 'onClose' | 'preventIconsOffset'> {
   /** Элемент или функция, которая возвращает кнопку-меню.
@@ -43,6 +44,9 @@ export interface TooltipMenuProps
   positions?: PopupPositionsType[];
   /** Отключает анимацию. */
   disableAnimations?: boolean;
+  /** Задает id выпадающему меню.
+   Полезно при реализации a11y. Например, помогает связать aria-controls с выпадающим меню. */
+  popupMenuId?: string;
 }
 
 export const TooltipMenuDataTids = {
@@ -112,6 +116,8 @@ export class TooltipMenu extends React.Component<TooltipMenuProps> {
     return (
       <CommonWrapper rootNodeRef={this.setRootNode} {...this.props}>
         <PopupMenu
+          id={this.props.id}
+          popupMenuId={this.props.popupMenuId}
           aria-label={this.props['aria-label']}
           data-tid={TooltipMenuDataTids.root}
           menuMaxHeight={this.props.menuMaxHeight}

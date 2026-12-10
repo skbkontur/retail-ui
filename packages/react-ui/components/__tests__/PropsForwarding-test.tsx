@@ -13,6 +13,7 @@ import {
 } from '../../index.js';
 import type { Toast } from '../../index.js';
 import { InputLikeTextDataTids } from '../../internal/InputLikeText/index.js';
+import { reactUIFeatureFlagsDefault } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { getRootNode } from '../../lib/rootNode/index.js';
 import type { AnyObject } from '../../lib/utils.js';
 import { delay } from '../../lib/utils.js';
@@ -95,6 +96,9 @@ const createWrapper = (compName: string, initProps: AnyObject = {}): RenderResul
   return render(React.createElement(component, props));
 };
 
+const getInputRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'combobox' : 'textbox');
+const DROPDOWN_COMPONENTS = ['Autocomplete', 'ComboBox', 'TokenInput'];
+
 describe('Props Forwarding', () => {
   // check that className, style and data-* are being forwarding
   // correctly into all public components
@@ -163,12 +167,12 @@ describe('Props Forwarding', () => {
             throw new Error(`Can not find inputLikeText in: ${compName}`);
           }
           fireEvent.focus(inputLikeText);
-          return screen.getByRole('textbox');
+          return screen.getByRole(DROPDOWN_COMPONENTS.includes(compName) ? getInputRole() : 'textbox');
         }
         case 'PasswordInput':
           return container.querySelector(`input[inputmode='numeric']`);
         default:
-          return screen.getByRole('textbox');
+          return screen.getByRole(DROPDOWN_COMPONENTS.includes(compName) ? getInputRole() : 'textbox');
       }
     };
 

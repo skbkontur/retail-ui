@@ -1,16 +1,18 @@
-import type { ReactNode } from 'react';
+import type { AriaAttributes, ReactNode } from 'react';
 import React, { useContext } from 'react';
 
 import { ComboBoxMenuDataTids } from '../../internal/CustomComboBox/ComboBoxMenu.js';
 import { CustomComboBoxLocaleHelper } from '../../internal/CustomComboBox/locale/index.js';
 import { Menu, MenuDataTids } from '../../internal/Menu/index.js';
 import { MenuMessage } from '../../internal/MenuMessage/index.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { LocaleContext } from '../../lib/locale/LocaleContext.js';
 import type { SizeProp } from '../../lib/types/props.js';
 import type { Nullable } from '../../typings/utility-types.js';
 import { MenuItem } from '../MenuItem/index.js';
 
-interface TokenInputFailedMenuProps {
+interface TokenInputFailedMenuProps extends Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'> {
   refMenu?: (menu: Nullable<Menu>) => void;
   maxMenuHeight?: number | string;
   size?: SizeProp;
@@ -23,6 +25,7 @@ interface TokenInputFailedMenuProps {
 
 export function TokenInputFailedMenu(props: TokenInputFailedMenuProps) {
   const { locale: localeFromContext, langCode } = useContext(LocaleContext);
+  const featureFlags = getFullReactUIFlagsContext(useContext(ReactUIFeatureFlagsContext));
   const { errorNetworkButton, errorNetworkMessage } = {
     ...CustomComboBoxLocaleHelper.get(langCode),
     ...localeFromContext?.ComboBox,
@@ -33,6 +36,9 @@ export function TokenInputFailedMenu(props: TokenInputFailedMenuProps) {
   return (
     <Menu
       ref={props.refMenu}
+      role={featureFlags.enableDropdownsA11y ? 'listbox' : undefined}
+      aria-label={props['aria-label']}
+      aria-labelledby={props['aria-labelledby']}
       maxHeight={maxHeight}
       hasMargin={props.hasMargin}
       disableScrollContainer={props.isMobile}

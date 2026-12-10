@@ -31,6 +31,7 @@ export const TokenActions = {
   REMOVE_TEMPORARY_QUERY: 'REMOVE_TEMPORARY_QUERY',
   SET_SHOW_MOBILE_POPUP: 'SET_SHOW_MOBILE_POPUP',
   SET_CLOSE_MOBILE_POPUP: 'SET_CLOSE_MOBILE_POPUP',
+  SET_ACTIVE_DESCENDANT: 'SET_ACTIVE_DESCENDANT',
 };
 
 export type TokenInputActionType = keyof typeof TokenActions;
@@ -48,7 +49,7 @@ export function tokenInputReducer<T = string>(
       return { inputValueHeight: payload };
     }
     case TokenActions.UPDATE_QUERY: {
-      return { inputValue: payload };
+      return { inputValue: payload, activeItemId: undefined };
     }
     case TokenActions.SET_FOCUS_IN: {
       return { inFocus: true };
@@ -60,7 +61,7 @@ export function tokenInputReducer<T = string>(
       return { autocompleteItems: payload, loading: false, requestStatus: ComboBoxRequestStatus.Unknown };
     }
     case TokenActions.SET_ACTIVE_TOKENS: {
-      return { activeTokens: payload };
+      return payload.length > 0 ? { activeTokens: payload, activeItemId: undefined } : { activeTokens: payload };
     }
     case TokenActions.BLUR: {
       return {
@@ -70,13 +71,19 @@ export function tokenInputReducer<T = string>(
         activeTokens: [],
         loading: false,
         requestStatus: ComboBoxRequestStatus.Unknown,
+        activeItemId: undefined,
       };
     }
     case TokenActions.REMOVE_ALL_ACTIVE_TOKENS: {
       return { activeTokens: [] };
     }
     case TokenActions.CLEAR_INPUT: {
-      return { inputValue: '', autocompleteItems: undefined, requestStatus: ComboBoxRequestStatus.Unknown };
+      return {
+        inputValue: '',
+        autocompleteItems: undefined,
+        requestStatus: ComboBoxRequestStatus.Unknown,
+        activeItemId: undefined,
+      };
     }
     case TokenActions.SET_LOADING: {
       return payload ? { loading: true } : { loading: false, requestStatus: ComboBoxRequestStatus.Unknown };
@@ -115,7 +122,11 @@ export function tokenInputReducer<T = string>(
         activeTokens: [],
         loading: false,
         requestStatus: ComboBoxRequestStatus.Unknown,
+        activeItemId: undefined,
       };
+    }
+    case TokenActions.SET_ACTIVE_DESCENDANT: {
+      return { activeItemId: payload };
     }
     default:
       return state;

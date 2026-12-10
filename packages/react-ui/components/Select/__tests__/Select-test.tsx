@@ -1,12 +1,17 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React, { useState } from 'react';
 
 import { MenuDataTids } from '../../../internal/Menu/index.js';
 import * as scrollDom from '../../../lib/dom/scrollYCenterIntoNearestScrollable.js';
-import { ReactUIFeatureFlagsContext } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
+import {
+  reactUIFeatureFlagsDefault,
+  ReactUIFeatureFlagsContext,
+} from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { defaultLangCode } from '../../../lib/locale/constants.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
+import { InputDataTids } from '../../Input/index.js';
 import { MenuItemDataTids } from '../../MenuItem/index.js';
 import { Modal } from '../../Modal/index.js';
 import * as ResponsiveLayoutHooks from '../../ResponsiveLayout/useResponsiveLayout.js';
@@ -26,6 +31,10 @@ const itemsObject = {
   eighth: 'Seven',
   ninth: 'Seenv',
 };
+
+const getInputRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'combobox' : 'textbox');
+const getTriggerRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'combobox' : 'button');
+const getMenuItemRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'option' : 'button');
 
 describe('Select', () => {
   it('uses areValuesEqual for comparing value with item in menu', async () => {
@@ -62,7 +71,7 @@ describe('Select', () => {
     );
     const currentValueText = currentValue.name;
 
-    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole(getTriggerRole()));
     expect(screen.getByTestId(MenuDataTids.root)).toBeInTheDocument();
 
     const menuItems = screen.getAllByTestId(MenuItemDataTids.root);
@@ -81,7 +90,7 @@ describe('Select', () => {
     const onKeyDown = vi.fn();
     render(<Select onKeyDown={onKeyDown} />);
 
-    fireEvent.keyDown(screen.getByRole('button'), { key: 'k' });
+    fireEvent.keyDown(screen.getByRole(getTriggerRole()), { key: 'k' });
 
     expect(onKeyDown).toHaveBeenCalledTimes(1);
     expect(onKeyDown).toHaveBeenCalledWith(expect.objectContaining({ key: 'k' }));
@@ -91,7 +100,7 @@ describe('Select', () => {
     const onFocus = vi.fn();
     render(<Select onFocus={onFocus} />);
 
-    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole(getTriggerRole()));
 
     expect(onFocus).toHaveBeenCalledTimes(1);
   });
@@ -100,7 +109,7 @@ describe('Select', () => {
     const onBlur = vi.fn();
     render(<Select onFocus={onBlur} />);
 
-    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole(getTriggerRole()));
 
     expect(onBlur).toHaveBeenCalledTimes(1);
   });
@@ -132,13 +141,13 @@ describe('Select', () => {
   it('should has placeholder when passed', async () => {
     render(<Select placeholder={'placeholder text'} />);
 
-    expect(screen.getByRole('button').textContent).toBe('placeholder text');
+    expect(screen.getByRole(getTriggerRole()).textContent).toBe('placeholder text');
   });
 
   it('should has empty placeholder when "" passed', async () => {
     render(<Select placeholder={''} />);
 
-    expect(screen.getByRole('button').textContent).toBe('');
+    expect(screen.getByRole(getTriggerRole()).textContent).toBe('');
   });
 
   it('should pass generic type without type errors', () => {
@@ -153,7 +162,7 @@ describe('Select', () => {
     it('should change value of aria-expanded when opening and closing', async () => {
       render(<Select />);
 
-      const button = screen.getByRole('button');
+      const button = screen.getByRole(getTriggerRole());
 
       expect(button).toHaveAttribute('aria-expanded', 'false');
 
@@ -163,7 +172,21 @@ describe('Select', () => {
     });
 
     it('should connect dropdown with button through aria-controls', async () => {
-      render(<Select items={['one', 'two', 'three']} />);
+      renderWithReactUIFeatureFlags(<Select aria-label="Select" items={['one', 'two', 'three']} />, {
+        enableDropdownsA11y: true,
+      });
+
+      const button = screen.getByRole('combobox');
+
+      expect(button).toHaveAttribute('aria-controls', expect.stringContaining(SelectIds.menuListbox));
+
+      await userEvent.click(button);
+
+      expect(screen.getByRole('listbox')).toHaveAttribute('id', expect.stringContaining(SelectIds.menuListbox));
+    });
+
+    it('should connect dropdown with button through aria-controls without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(<Select items={['one', 'two', 'three']} />, { enableDropdownsA11y: false });
 
       const button = screen.getByRole('button');
 
@@ -171,7 +194,10 @@ describe('Select', () => {
 
       await userEvent.click(button);
 
-      expect(screen.getByTestId(SelectDataTids.menu)).toHaveAttribute('id', expect.stringContaining(SelectIds.menu));
+      const controls = button.getAttribute('aria-controls') as string;
+      expect(controls).not.toContain(SelectIds.menuListbox);
+      expect(document.getElementById(controls)).toBeInTheDocument();
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
 
     it('props aria-describedby applied correctly', () => {
@@ -181,7 +207,7 @@ describe('Select', () => {
           <p id="elementId">Description</p>
         </div>,
       );
-      const select = screen.getByRole('button');
+      const select = screen.getByRole(getTriggerRole());
       expect(select).toHaveAttribute('aria-describedby', 'elementId');
       expect(select).toHaveAccessibleDescription('Description');
     });
@@ -190,14 +216,83 @@ describe('Select', () => {
       const ariaLabel = 'aria-label';
       render(<Select aria-label={ariaLabel} />);
 
-      expect(screen.getByRole('button')).toHaveAttribute('aria-label', ariaLabel);
+      expect(screen.getByRole(getTriggerRole())).toHaveAttribute('aria-label', ariaLabel);
+    });
+
+    it('should set aria-labelledby on menu to button id', async () => {
+      renderWithReactUIFeatureFlags(<Select aria-label="Select" items={['one', 'two', 'three']} />, {
+        enableDropdownsA11y: true,
+      });
+
+      const button = screen.getByRole('combobox');
+      expect(button).toHaveAttribute('id');
+      const buttonId = button.getAttribute('id');
+
+      await userEvent.click(button);
+
+      const menu = screen.getByRole('listbox');
+      expect(menu).toHaveAttribute('aria-labelledby', buttonId);
+    });
+
+    it('should not set aria-labelledby on menu without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(<Select items={['one', 'two', 'three']} />, { enableDropdownsA11y: false });
+
+      const button = screen.getByRole('button');
+      await userEvent.click(button);
+
+      expect(button).not.toHaveAttribute('id');
+      expect(screen.getByTestId(MenuDataTids.root)).not.toHaveAttribute('aria-labelledby');
+    });
+
+    it('keeps the id of the custom button and links the menu to it', async () => {
+      renderWithReactUIFeatureFlags(
+        <Select
+          aria-label="Select"
+          _renderButton={(params) => (
+            <button {...params} id="custom-button-id">
+              test
+            </button>
+          )}
+          items={['one', 'two']}
+        />,
+        { enableDropdownsA11y: true },
+      );
+
+      const button = screen.getByRole('combobox');
+      expect(button).toHaveAttribute('id', 'custom-button-id');
+
+      await userEvent.click(button);
+
+      const menu = screen.getByRole('listbox');
+      expect(menu).toHaveAttribute('aria-labelledby', 'custom-button-id');
+    });
+
+    it('keeps the id of the custom button without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <Select
+          _renderButton={(params) => (
+            <button {...params} id="custom-button-id">
+              test
+            </button>
+          )}
+          items={['one', 'two']}
+        />,
+        { enableDropdownsA11y: false },
+      );
+
+      const button = screen.getByRole('button');
+      expect(button).toHaveAttribute('id', 'custom-button-id');
+
+      await userEvent.click(button);
+
+      expect(screen.getByTestId(MenuDataTids.root)).not.toHaveAttribute('aria-labelledby');
     });
 
     it('sets value for aria-label attribute when `_renderButton` is passed', () => {
       const ariaLabel = 'aria-label';
       render(<Select _renderButton={(params) => <button {...params}>test</button>} aria-label={ariaLabel} />);
 
-      expect(screen.getByRole('button')).toHaveAttribute('aria-label', ariaLabel);
+      expect(screen.getByRole(getTriggerRole())).toHaveAttribute('aria-label', ariaLabel);
     });
 
     it('aria-label passed to `_renderButton` overrides aria-label on `Select`', () => {
@@ -213,21 +308,362 @@ describe('Select', () => {
         />,
       );
 
-      expect(screen.getByRole('button')).toHaveAttribute('aria-label', ariaLabel);
+      expect(screen.getByRole(getTriggerRole())).toHaveAttribute('aria-label', ariaLabel);
+    });
+
+    it('passes user role to the default button', () => {
+      const userRole = 'button';
+
+      render(<Select role={userRole} items={['one', 'two']} />);
+
+      expect(screen.getByRole('button')).toHaveAttribute('role', 'button');
+    });
+
+    it('passes user id and role to `_renderButton`', () => {
+      const userRole = 'button';
+
+      render(
+        <Select
+          _renderButton={(params) => <button {...params}>test</button>}
+          id="custom-select-id"
+          role={userRole}
+          items={['one', 'two']}
+        />,
+      );
+
+      const button = screen.getByRole('button');
+      expect(button).toHaveAttribute('id', 'custom-select-id');
+      expect(button).toHaveAttribute('role', 'button');
+    });
+
+    it('merges aria-describedby of `_renderButton` with the `Select` prop', () => {
+      render(
+        <Select
+          _renderButton={(params) => (
+            <button {...params} aria-describedby="button-description">
+              test
+            </button>
+          )}
+          aria-describedby="select-description"
+          items={['one', 'two']}
+        />,
+      );
+
+      expect(screen.getByRole(getTriggerRole())).toHaveAttribute(
+        'aria-describedby',
+        'button-description select-description',
+      );
     });
 
     it('sets value disabled `_renderButton` is passed', () => {
       render(<Select disabled _renderButton={(params) => <button {...params}>test</button>} />);
 
-      expect(screen.getByRole('button')).toBeDisabled();
+      expect(screen.getByRole(getTriggerRole())).toBeDisabled();
     });
+
+    it.each([true, false])('trigger role, tabIndex and aria-autocomplete (enableDropdownsA11y=%s)', (enabled) => {
+      renderWithReactUIFeatureFlags(<Select aria-label="Select" />, { enableDropdownsA11y: enabled });
+      const button = screen.getByRole(enabled ? 'combobox' : 'button');
+      expect(button).toHaveAttribute('tabindex', '0');
+
+      if (enabled) {
+        expect(button).toHaveAttribute('aria-autocomplete', 'none');
+      } else {
+        expect(button).not.toHaveAttribute('aria-autocomplete');
+      }
+    });
+
+    it.each([true, false])('tabIndex when disabled (enableDropdownsA11y=%s)', (enabled) => {
+      renderWithReactUIFeatureFlags(<Select aria-label="Select" disabled />, { enableDropdownsA11y: enabled });
+      const button = screen.getByRole(enabled ? 'combobox' : 'button');
+      expect(button).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('updates aria-activedescendant when using ArrowDown/ArrowUp', async () => {
+      renderWithReactUIFeatureFlags(<Select aria-label="Select" items={['one', 'two', 'three']} />, {
+        enableDropdownsA11y: true,
+      });
+      const button = screen.getByRole('combobox');
+
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+
+      const activeDescendant = button.getAttribute('aria-activedescendant');
+      expect(activeDescendant).toBeTruthy();
+
+      const activeItem = document.getElementById(activeDescendant as string);
+      expect(activeItem).toHaveTextContent('one');
+
+      await userEvent.keyboard('{ArrowDown}');
+      const nextActiveDescendant = button.getAttribute('aria-activedescendant');
+      if (!nextActiveDescendant) {
+        throw Error('nextActiveDescendant is not defined');
+      }
+      const nextActiveItem = document.getElementById(nextActiveDescendant);
+      expect(nextActiveItem).toHaveTextContent('two');
+    });
+
+    it('does not set aria-activedescendant without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(<Select items={['one', 'two', 'three']} />, { enableDropdownsA11y: false });
+      const button = screen.getByRole('button');
+      const isHighlighted = (text: string) => screen.getByText(text).closest('[data-visual-state-hover]') !== null;
+
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(button).not.toHaveAttribute('aria-activedescendant');
+      expect(screen.getByText('one')).toBeInTheDocument();
+      expect(isHighlighted('one')).toBe(false);
+
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(isHighlighted('one')).toBe(true);
+    });
+
+    it('opens menu and focuses first/last item on Home/End', async () => {
+      renderWithReactUIFeatureFlags(<Select aria-label="Select" items={['one', 'two', 'three']} />, {
+        enableDropdownsA11y: true,
+      });
+      const button = screen.getByRole('combobox');
+
+      button.focus();
+      await userEvent.keyboard('{Home}');
+      let activeDescendant = button.getAttribute('aria-activedescendant');
+      expect(activeDescendant).toBeTruthy();
+      expect(document.getElementById(activeDescendant as string)).toHaveTextContent('one');
+
+      await userEvent.keyboard('{Escape}');
+      button.focus();
+      await userEvent.keyboard('{End}');
+      activeDescendant = button.getAttribute('aria-activedescendant');
+      expect(activeDescendant).toBeTruthy();
+      expect(document.getElementById(activeDescendant as string)).toHaveTextContent('three');
+    });
+
+    it('does not open menu on Home/End without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(<Select items={['one', 'two', 'three']} />, { enableDropdownsA11y: false });
+      const button = screen.getByRole('button');
+
+      button.focus();
+      await userEvent.keyboard('{Home}');
+      expect(screen.queryByText('one')).not.toBeInTheDocument();
+
+      await userEvent.keyboard('{End}');
+      expect(screen.queryByText('three')).not.toBeInTheDocument();
+    });
+
+    it('scrolls menu on Home/End when list is taller than menu', async () => {
+      const items: React.ComponentProps<typeof Select>['items'] = Array.from({ length: 100 }, (_, i) => [
+        i + 1,
+        `Item ${i + 1}`,
+      ]);
+      const scrollToSpy = vi.spyOn(ScrollContainer.prototype, 'scrollTo').mockImplementation(() => undefined);
+
+      renderWithReactUIFeatureFlags(<Select aria-label="Select" items={items} maxMenuHeight={100} />, {
+        enableDropdownsA11y: true,
+      });
+      const button = screen.getByRole('combobox');
+      button.focus();
+
+      await userEvent.keyboard('{End}');
+      let activeDescendant = button.getAttribute('aria-activedescendant');
+      expect(document.getElementById(activeDescendant as string)).toHaveTextContent('Item 100');
+      expect(scrollToSpy).toHaveBeenCalled();
+
+      scrollToSpy.mockClear();
+
+      await userEvent.keyboard('{Home}');
+      activeDescendant = button.getAttribute('aria-activedescendant');
+      expect(document.getElementById(activeDescendant as string)).toHaveTextContent('Item 1');
+      expect(scrollToSpy).toHaveBeenCalled();
+
+      scrollToSpy.mockRestore();
+    });
+
+    it('does not open menu or scroll on Home/End without enableDropdownsA11y', async () => {
+      const items: React.ComponentProps<typeof Select>['items'] = Array.from({ length: 100 }, (_, i) => [
+        i + 1,
+        `Item ${i + 1}`,
+      ]);
+      const scrollToSpy = vi.spyOn(ScrollContainer.prototype, 'scrollTo').mockImplementation(() => undefined);
+
+      renderWithReactUIFeatureFlags(<Select items={items} maxMenuHeight={100} />, { enableDropdownsA11y: false });
+      const button = screen.getByRole('button');
+      button.focus();
+
+      await userEvent.keyboard('{End}');
+      expect(screen.queryByText('Item 100')).not.toBeInTheDocument();
+
+      await userEvent.keyboard('{Home}');
+      expect(screen.queryByText('Item 1')).not.toBeInTheDocument();
+
+      expect(scrollToSpy).not.toHaveBeenCalled();
+      scrollToSpy.mockRestore();
+    });
+
+    it('keeps focus on button after opening and pressing Escape', async () => {
+      render(<Select items={['one', 'two']} />);
+      const button = screen.getByRole(getTriggerRole());
+
+      button.focus();
+      await userEvent.keyboard('{Enter}');
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      expect(button).toHaveFocus();
+
+      await userEvent.keyboard('{Escape}');
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(button).toHaveFocus();
+    });
+
+    it('sets role="button" when role prop is "button" and passes menu roles', async () => {
+      renderWithReactUIFeatureFlags(<Select role={'button'} items={['one', 'two']} />, { enableDropdownsA11y: true });
+      const button = screen.getByRole('button');
+      expect(button).toHaveAttribute('aria-haspopup', 'menu');
+      expect(button).not.toHaveAttribute('aria-autocomplete');
+
+      await userEvent.click(button);
+      const menu = screen.getByRole('menu');
+      expect(menu).toBeInTheDocument();
+
+      const menuItems = screen.getAllByRole('menuitem');
+      expect(menuItems).toHaveLength(2);
+      expect(menuItems[0]).not.toHaveAttribute('aria-selected');
+    });
+
+    it('does not set menu roles without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(<Select role={'button'} items={['one', 'two']} />, {
+        enableDropdownsA11y: false,
+      });
+      const button = screen.getByRole('button');
+      expect(button).not.toHaveAttribute('aria-haspopup');
+      expect(button).not.toHaveAttribute('aria-autocomplete');
+
+      await userEvent.click(button);
+
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
+      expect(screen.getByText('one')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['ArrowDown', '{ArrowDown}', 'one'],
+      ['ArrowUp', '{ArrowUp}', 'two'],
+    ] as const)(
+      'opens menu as a button and activates the %s item when %s is pressed',
+      async (_arrowName, arrowKey, expectedItemText) => {
+        renderWithReactUIFeatureFlags(<Select role={'button'} items={['one', 'two']} />, { enableDropdownsA11y: true });
+        const button = screen.getByRole('button');
+
+        button.focus();
+        await userEvent.keyboard(arrowKey);
+
+        const menu = screen.getByRole('menu');
+        expect(menu).toHaveFocus();
+
+        const activeDescendant = menu.getAttribute('aria-activedescendant');
+        expect(activeDescendant).toBeTruthy();
+        const activeItem = document.getElementById(activeDescendant as string);
+        expect(activeItem).toHaveTextContent(expectedItemText);
+      },
+    );
+
+    it('does not activate menu items on ArrowUp without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(<Select role={'button'} items={['one', 'two']} />, {
+        enableDropdownsA11y: false,
+      });
+      const button = screen.getByRole('button');
+
+      button.focus();
+      await userEvent.keyboard('{ArrowUp}');
+
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(screen.getByText('two')).toBeInTheDocument();
+      expect(screen.getByText('two').closest('[data-visual-state-hover]')).toBeNull();
+    });
+
+    it('sets value and closes on Tab', async () => {
+      const onValueChange = vi.fn();
+      renderWithReactUIFeatureFlags(
+        <Select aria-label="Select" items={['one', 'two']} onValueChange={onValueChange} />,
+        {
+          enableDropdownsA11y: true,
+        },
+      );
+      const button = screen.getByRole('combobox');
+
+      button.focus();
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{Tab}');
+
+      expect(onValueChange).toHaveBeenCalledWith('one');
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('does not set value on Tab without enableDropdownsA11y', async () => {
+      const onValueChange = vi.fn();
+      renderWithReactUIFeatureFlags(<Select items={['one', 'two']} onValueChange={onValueChange} />, {
+        enableDropdownsA11y: false,
+      });
+      const button = screen.getByRole('button');
+
+      button.focus();
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{Tab}');
+
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('sets value and closes on Space with enableDropdownsA11y', async () => {
+      const onValueChange = vi.fn();
+      renderWithReactUIFeatureFlags(
+        <Select aria-label="Select" items={['one', 'two']} onValueChange={onValueChange} />,
+        {
+          enableDropdownsA11y: true,
+        },
+      );
+      const button = screen.getByRole('combobox');
+
+      button.focus();
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard(' ');
+
+      expect(onValueChange).toHaveBeenCalledWith('one');
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('opens on typing character', async () => {
+      renderWithReactUIFeatureFlags(<Select aria-label="Select" items={['one', 'two']} />, {
+        enableDropdownsA11y: true,
+      });
+      const button = screen.getByRole('combobox');
+
+      button.focus();
+      await userEvent.keyboard('o');
+
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('does not open on typing character without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(<Select items={['one', 'two']} />, { enableDropdownsA11y: false });
+      const button = screen.getByRole('button');
+
+      button.focus();
+      await userEvent.keyboard('o');
+
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByText('one')).not.toBeInTheDocument();
+    });
+
   });
 
   describe('Locale', () => {
     it('render without LocaleProvider', () => {
       render(<Select />);
       const expectedText = SelectLocaleHelper.get(defaultLangCode)?.placeholder as string;
-      expect(screen.getByRole('button')).toHaveTextContent(expectedText);
+      expect(screen.getByRole(getTriggerRole())).toHaveTextContent(expectedText);
     });
 
     it('render default locale', () => {
@@ -238,7 +674,7 @@ describe('Select', () => {
       );
       const expectedText = SelectLocaleHelper.get(defaultLangCode).placeholder as string;
 
-      expect(screen.getByRole('button')).toHaveTextContent(expectedText);
+      expect(screen.getByRole(getTriggerRole())).toHaveTextContent(expectedText);
     });
 
     it('render correct locale when set langCode', () => {
@@ -249,7 +685,7 @@ describe('Select', () => {
       );
       const expectedText = SelectLocaleHelper.get(LangCodes.en_GB).placeholder as string;
 
-      expect(screen.getByRole('button')).toHaveTextContent(expectedText);
+      expect(screen.getByRole(getTriggerRole())).toHaveTextContent(expectedText);
     });
 
     it('render custom locale', () => {
@@ -263,7 +699,7 @@ describe('Select', () => {
           <Select />
         </LocaleContext.Provider>,
       );
-      expect(screen.getByRole('button')).toHaveTextContent(customPlaceholder);
+      expect(screen.getByRole(getTriggerRole())).toHaveTextContent(customPlaceholder);
     });
 
     it('updates when langCode changes', () => {
@@ -280,7 +716,7 @@ describe('Select', () => {
         </LocaleContext.Provider>,
       );
 
-      expect(screen.getByRole('button')).toHaveTextContent(expectedText);
+      expect(screen.getByRole(getTriggerRole())).toHaveTextContent(expectedText);
     });
   });
 
@@ -343,7 +779,56 @@ describe('Select', () => {
       act(() => {
         selectRef.current?.focus();
       });
-      expect(screen.getByRole('button')).toHaveFocus();
+      expect(screen.getByRole(getTriggerRole())).toHaveFocus();
+    });
+  });
+
+  describe('handleKey with search', () => {
+    const testItems = ['One', 'Two', 'Three'];
+
+    it('types space in search input without closing menu', async () => {
+      render(<Select items={testItems} search />);
+
+      await userEvent.click(screen.getByRole(getTriggerRole()));
+      await userEvent.keyboard('Tw ');
+
+      expect(screen.getByTestId(MenuDataTids.root)).toBeInTheDocument();
+    });
+
+    it('moves caret on Home and End', async () => {
+      render(<Select items={testItems} search />);
+      await userEvent.click(screen.getByRole(getTriggerRole()));
+
+      const searchInputWrapper = screen.getByTestId(InputDataTids.root);
+      const searchInput = within(searchInputWrapper).getByRole(getInputRole()) as HTMLInputElement;
+
+      await userEvent.type(searchInput, 'hello');
+      expect(searchInput).toHaveValue('hello');
+
+      await userEvent.keyboard('{Home}');
+      expect(searchInput.selectionStart).toBe(0);
+
+      await userEvent.keyboard('{End}');
+      expect(searchInput.selectionStart).toBe(5);
+    });
+
+    it('highlights the first enabled item on search when the first found item is disabled', async () => {
+      const items: React.ComponentProps<typeof Select>['items'] = [
+        [
+          1,
+          <Select.Item isNotSelectable key="1">
+            Item 1
+          </Select.Item>,
+        ],
+        [2, 'Item 2'],
+      ];
+      render(<Select items={items} search />);
+
+      await userEvent.click(screen.getByRole(getTriggerRole()));
+      await userEvent.keyboard('Item');
+
+      expect(screen.getByText('Item 1').closest('button')).not.toHaveAttribute('data-visual-state-hover');
+      expect(screen.getByText('Item 2').closest('button')).toHaveAttribute('data-visual-state-hover');
     });
   });
 
@@ -360,7 +845,7 @@ describe('Select', () => {
     });
 
     it('should choose item when pressing enter key', async () => {
-      await userEvent.click(screen.getByRole('button'));
+      await userEvent.click(screen.getByRole(getTriggerRole()));
       expect(screen.getByTestId(MenuDataTids.root)).toBeInTheDocument();
       await userEvent.keyboard('{arrowdown}');
       await userEvent.keyboard('{arrowdown}');
@@ -368,11 +853,11 @@ describe('Select', () => {
       await userEvent.keyboard('{enter}');
 
       expect(screen.queryByTestId(MenuDataTids.root)).not.toBeInTheDocument();
-      expect(screen.getByRole('button')).toHaveTextContent(testItems[1]);
+      expect(screen.getByRole(getTriggerRole())).toHaveTextContent(testItems[1]);
     });
 
     it('should move highligted item when pressing arrow down key', async () => {
-      await userEvent.click(screen.getByRole('button'));
+      await userEvent.click(screen.getByRole(getTriggerRole()));
       expect(screen.getByTestId(MenuDataTids.root)).toBeInTheDocument();
       const menuItems = screen.getAllByTestId(MenuItemDataTids.root);
 
@@ -390,7 +875,7 @@ describe('Select', () => {
     });
 
     it('should move highligted item when pressing arrow up key', async () => {
-      await userEvent.click(screen.getByRole('button'));
+      await userEvent.click(screen.getByRole(getTriggerRole()));
 
       expect(screen.getByTestId(MenuDataTids.root)).toBeInTheDocument();
       const menuItems = screen.getAllByTestId(MenuItemDataTids.root);
@@ -401,6 +886,85 @@ describe('Select', () => {
       expect(menuItems.find((element) => element.getAttribute('data-visual-state-hover') === '')).toHaveTextContent(
         testItems[testItems.length - 1],
       );
+    });
+
+    it('does not choose item when pressing space key without enableDropdownsA11y', async () => {
+      cleanup();
+      renderWithReactUIFeatureFlags(<Comp />, { enableDropdownsA11y: false });
+
+      await userEvent.click(screen.getByRole('button'));
+      expect(screen.getByTestId(MenuDataTids.root)).toBeInTheDocument();
+      await userEvent.keyboard('{arrowdown}');
+      await userEvent.keyboard('{arrowdown}');
+
+      await userEvent.keyboard(' ');
+
+      expect(screen.queryByTestId(MenuDataTids.root)).not.toBeInTheDocument();
+      expect(screen.getByRole('button')).not.toHaveTextContent(testItems[1]);
+    });
+
+    it('highlights first and last enabled items on Home and End keys', async () => {
+      const items: React.ComponentProps<typeof Select>['items'] = [
+        [
+          1,
+          <Select.Item isNotSelectable key="1">
+            Item 1
+          </Select.Item>,
+        ],
+        [2, 'Item 2'],
+        [3, 'Item 3'],
+        [
+          4,
+          <Select.Item isNotSelectable key="4">
+            Item 4
+          </Select.Item>,
+        ],
+      ];
+      cleanup();
+      renderWithReactUIFeatureFlags(<Select items={items} />, { enableDropdownsA11y: true });
+
+      const button = screen.getByRole('combobox');
+      button.focus();
+
+      await userEvent.keyboard('{ArrowDown}');
+
+      await userEvent.keyboard('{End}');
+      let activeDescendant = button.getAttribute('aria-activedescendant');
+      expect(document.getElementById(activeDescendant as string)).toHaveTextContent('Item 3');
+
+      await userEvent.keyboard('{Home}');
+      activeDescendant = button.getAttribute('aria-activedescendant');
+      expect(document.getElementById(activeDescendant as string)).toHaveTextContent('Item 2');
+    });
+
+    it('does not highlight items on Home and End without enableDropdownsA11y', async () => {
+      const items: React.ComponentProps<typeof Select>['items'] = [
+        [
+          1,
+          <Select.Item isNotSelectable key="1">
+            Item 1
+          </Select.Item>,
+        ],
+        [2, 'Item 2'],
+        [3, 'Item 3'],
+        [
+          4,
+          <Select.Item isNotSelectable key="4">
+            Item 4
+          </Select.Item>,
+        ],
+      ];
+      cleanup();
+      renderWithReactUIFeatureFlags(<Select items={items} />, { enableDropdownsA11y: false });
+
+      const button = screen.getByRole('button');
+      button.focus();
+
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{End}');
+      await userEvent.keyboard('{Home}');
+
+      expect(document.querySelector('[data-visual-state-hover]')).toBeNull();
     });
   });
 
@@ -482,118 +1046,119 @@ describe('Select', () => {
           ]}
           search
           disablePortal
+          aria-label={SelectLocaleHelper.get(defaultLangCode).placeholder as string}
         />,
       );
     });
     it('should not show any items when `Select` is closed.', () => {
-      expect(screen.queryByRole('button', { name: itemsObject.first })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.first })).not.toBeInTheDocument();
       expect(screen.queryByText(itemsObject.second)).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.third })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.fourth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.fifth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.sixth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.seventh })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.eighth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.third })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.fourth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.fifth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.sixth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.seventh })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.eighth })).not.toBeInTheDocument();
       expect(screen.queryByText(itemsObject.eighth)).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.ninth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.ninth })).not.toBeInTheDocument();
     });
     it('should show all items when `Select` is opened', async () => {
-      const button = screen.getByRole('button', {
+      const button = screen.getByRole(getTriggerRole(), {
         name: SelectLocaleHelper.get(defaultLangCode).placeholder as string,
       });
       await userEvent.click(button);
 
       // All items should be presented when `Select` is opened.
-      expect(screen.getByRole('button', { name: itemsObject.first })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.first })).toBeInTheDocument();
       expect(screen.getByText(itemsObject.second)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.third })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.fourth })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.fifth })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.sixth })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.seventh })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.third })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.fourth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.fifth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.sixth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.seventh })).toBeInTheDocument();
       expect(screen.getByText(itemsObject.eighth)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.ninth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.ninth })).toBeInTheDocument();
     });
 
     it('should correctly filter items on input change', async () => {
-      const button = screen.getByRole('button', {
+      const button = screen.getByRole(getTriggerRole(), {
         name: SelectLocaleHelper.get(defaultLangCode).placeholder as string,
       });
       await userEvent.click(button);
-      const input = screen.getByRole('textbox');
+      const input = within(screen.getByTestId(InputDataTids.root)).getByRole(getInputRole());
 
       await userEvent.type(input, 'e');
       // After entering 'e' only `first`, `second`, `sixth`, `eighth` and `ninth` items should be presented.
-      expect(screen.getByRole('button', { name: itemsObject.first })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.first })).toBeInTheDocument();
       expect(screen.getByText(itemsObject.second)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.sixth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.sixth })).toBeInTheDocument();
       expect(screen.getByText(itemsObject.eighth)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.ninth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.ninth })).toBeInTheDocument();
       // All other items should not be presented
-      expect(screen.queryByRole('button', { name: itemsObject.third })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.fourth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.fifth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.seventh })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.third })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.fourth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.fifth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.seventh })).not.toBeInTheDocument();
 
       await userEvent.type(input, 'v');
       // After entering 'ev' only `seventh` item should be presented.
       expect(screen.getByText(itemsObject.eighth)).toBeInTheDocument();
       // All other items should not be presented.
-      expect(screen.queryByRole('button', { name: itemsObject.first })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.first })).not.toBeInTheDocument();
       expect(screen.queryByText(itemsObject.second)).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.third })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.fourth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.fifth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.sixth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.seventh })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.ninth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.third })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.fourth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.fifth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.sixth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.seventh })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.ninth })).not.toBeInTheDocument();
 
       await userEvent.clear(input);
       // After clearing the input all items should be presented again.
-      expect(screen.getByRole('button', { name: itemsObject.first })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.first })).toBeInTheDocument();
       expect(screen.getByText(itemsObject.second)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.third })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.fourth })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.fifth })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.sixth })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.seventh })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.third })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.fourth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.fifth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.sixth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.seventh })).toBeInTheDocument();
       expect(screen.getByText(itemsObject.eighth)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.ninth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.ninth })).toBeInTheDocument();
     });
     it('should correctly filter items on input change (more cases)', async () => {
-      const button = screen.getByRole('button', {
+      const button = screen.getByRole(getTriggerRole(), {
         name: SelectLocaleHelper.get(defaultLangCode).placeholder as string,
       });
       await userEvent.click(button);
-      const input = screen.getByRole('textbox');
+      const input = within(screen.getByTestId(InputDataTids.root)).getByRole(getInputRole());
 
       await userEvent.type(input, 's');
       // After entering 's' only `second` and `seventh` items should be presented.
       expect(screen.getByText(itemsObject.second)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.seventh })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.seventh })).toBeInTheDocument();
       expect(screen.getByText(itemsObject.eighth)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: itemsObject.ninth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.ninth })).toBeInTheDocument();
       // All other items should not be presented.
-      expect(screen.queryByRole('button', { name: itemsObject.first })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.third })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.fourth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.fifth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.sixth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.first })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.third })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.fourth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.fifth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.sixth })).not.toBeInTheDocument();
 
       await userEvent.clear(input);
 
       await userEvent.type(input, '3');
       // After entering '3' only `fourth` item should be presented.
-      expect(screen.getByRole('button', { name: itemsObject.fourth })).toBeInTheDocument();
+      expect(screen.getByRole(getMenuItemRole(), { name: itemsObject.fourth })).toBeInTheDocument();
       // All other items should not be presented.
-      expect(screen.queryByRole('button', { name: itemsObject.first })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.first })).not.toBeInTheDocument();
       expect(screen.queryByText(itemsObject.second)).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.third })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.fifth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.sixth })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.seventh })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.third })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.fifth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.sixth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.seventh })).not.toBeInTheDocument();
       expect(screen.queryByText(itemsObject.eighth)).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: itemsObject.ninth })).not.toBeInTheDocument();
+      expect(screen.queryByRole(getMenuItemRole(), { name: itemsObject.ninth })).not.toBeInTheDocument();
     });
   });
 });
@@ -624,7 +1189,7 @@ describe('selectAutoScrollToSelectedItem', () => {
     );
 
     await act(async () => {
-      await userEvent.click(screen.getByRole('button'));
+      await userEvent.click(screen.getByRole(getTriggerRole()));
     });
     await flushAnimationFrames();
 
@@ -653,7 +1218,7 @@ describe('selectAutoScrollToSelectedItem', () => {
     );
 
     await act(async () => {
-      await userEvent.click(screen.getByRole('button'));
+      await userEvent.click(screen.getByRole(getTriggerRole()));
     });
     await flushAnimationFrames();
 

@@ -4,6 +4,9 @@ import React from 'react';
 
 import { componentsLocales as DateSelectLocalesEn } from '../../../internal/DateSelect/locale/locales/en.js';
 import { componentsLocales as DateSelectLocalesRu } from '../../../internal/DateSelect/locale/locales/ru.js';
+import { MenuDataTids } from '../../../internal/Menu/index.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
+import { reactUIFeatureFlagsDefault } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
 import { SelectDataTids } from '../../Select/index.js';
 import { Calendar } from '../Calendar.js';
@@ -12,6 +15,9 @@ import type { CalendarDayProps } from '../CalendarDay.js';
 import { CalendarDataTids } from '../index.js';
 import { CalendarLocaleHelper } from '../locale/index.js';
 import type { MonthViewModel } from '../MonthViewModel.js';
+
+const getTriggerRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'combobox' : 'button');
+const getMenuItemRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'option' : 'button');
 
 describe('Calendar', () => {
   it('renders', () => {
@@ -70,14 +76,14 @@ describe('Calendar', () => {
     render(<Calendar value={'02.06.2017'} onValueChange={vi.fn()} onMonthChange={onMonthChange} />);
 
     await userEvent.click(
-      screen.getByRole('button', {
+      screen.getByRole(getTriggerRole(), {
         name: `${DateSelectLocalesRu.selectChosenAriaLabel} ${DateSelectLocalesRu.selectMonthAriaLabel} ${
           CalendarLocaleHelper.get(LangCodes.ru_RU).months?.[5]
         }`,
       }),
     );
     await userEvent.click(
-      screen.getByRole('button', {
+      screen.getByRole(getMenuItemRole(), {
         name: `${DateSelectLocalesRu.selectChooseAriaLabel} ${DateSelectLocalesRu.selectMonthAriaLabel} ${
           CalendarLocaleHelper.get(LangCodes.ru_RU).months?.[6]
         }`,
@@ -93,14 +99,14 @@ describe('Calendar', () => {
 
     await act(async () => {
       await userEvent.click(
-        screen.getByRole('button', {
+        screen.getByRole(getTriggerRole(), {
           name: `${DateSelectLocalesRu.selectChosenAriaLabel} ${DateSelectLocalesRu.selectYearAriaLabel} 2017`,
         }),
       );
     });
     await act(async () => {
       await userEvent.click(
-        screen.getByRole('button', {
+        screen.getByRole(getMenuItemRole(), {
           name: `${DateSelectLocalesRu.selectChooseAriaLabel} ${DateSelectLocalesRu.selectYearAriaLabel} 2018`,
         }),
       );
@@ -212,7 +218,7 @@ describe('Calendar', () => {
       const date = '1.2.2021';
       render(<Calendar value={date} />);
 
-      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole('button');
+      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole(getTriggerRole());
       expect(monthButton).toHaveAttribute(
         'aria-label',
         `${DateSelectLocalesRu.selectChosenAriaLabel} ${DateSelectLocalesRu.selectMonthAriaLabel} Февраль`,
@@ -227,7 +233,7 @@ describe('Calendar', () => {
         </LocaleContext.Provider>,
       );
 
-      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole('button');
+      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole(getTriggerRole());
       expect(monthButton).toHaveAttribute(
         'aria-label',
         `${DateSelectLocalesEn.selectChosenAriaLabel} ${DateSelectLocalesEn.selectMonthAriaLabel} February`,
@@ -238,7 +244,7 @@ describe('Calendar', () => {
       const date = '1.2.2021';
       render(<Calendar value={date} />);
 
-      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole('button');
+      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole(getTriggerRole());
       expect(yearButton).toHaveAttribute(
         'aria-label',
         `${DateSelectLocalesRu.selectChosenAriaLabel} ${DateSelectLocalesRu.selectYearAriaLabel} 2021`,
@@ -253,7 +259,7 @@ describe('Calendar', () => {
         </LocaleContext.Provider>,
       );
 
-      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole('button');
+      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole(getTriggerRole());
       expect(yearButton).toHaveAttribute(
         'aria-label',
         `${DateSelectLocalesEn.selectChosenAriaLabel} ${DateSelectLocalesEn.selectYearAriaLabel} 2021`,
@@ -268,7 +274,7 @@ describe('Calendar', () => {
         </LocaleContext.Provider>,
       );
 
-      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole('button');
+      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole(getTriggerRole());
       expect(monthButton).toHaveAttribute(
         'aria-label',
         `${DateSelectLocalesRu.selectChosenAriaLabel} ${customAriaLabel} Февраль`,
@@ -283,7 +289,7 @@ describe('Calendar', () => {
         </LocaleContext.Provider>,
       );
 
-      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole('button');
+      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole(getTriggerRole());
       expect(yearButton).toHaveAttribute(
         'aria-label',
         `${DateSelectLocalesRu.selectChosenAriaLabel} ${customAriaLabel} 2021`,
@@ -298,7 +304,7 @@ describe('Calendar', () => {
         </LocaleContext.Provider>,
       );
 
-      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole('button');
+      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole(getTriggerRole());
       expect(yearButton).toHaveAttribute(
         'aria-label',
         `${customAriaLabel} ${DateSelectLocalesRu.selectYearAriaLabel} 2021`,
@@ -308,7 +314,7 @@ describe('Calendar', () => {
     it('month selector sets correct value for aria-expanded', async () => {
       render(<Calendar value={'1.2.2021'} />);
 
-      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole('button');
+      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole(getTriggerRole());
 
       expect(monthButton).toHaveAttribute('aria-expanded', 'false');
 
@@ -320,7 +326,7 @@ describe('Calendar', () => {
     it('year selector sets correct value for aria-expanded', async () => {
       render(<Calendar value={'1.2.2021'} />);
 
-      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole('button');
+      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole(getTriggerRole());
       expect(yearButton).toHaveAttribute('aria-expanded', 'false');
 
       await userEvent.click(yearButton);
@@ -328,47 +334,40 @@ describe('Calendar', () => {
       expect(yearButton).toHaveAttribute('aria-expanded', 'true');
     });
 
-    it('month selector has aria-controls attribute', async () => {
-      render(<Calendar value={'1.2.2021'} />);
+    const ariaControlsTests = (label: string, headerTid: string) => {
+      it.each([
+        [false, 'button', SelectDataTids.menu, SelectDataTids.menu],
+        [true, 'combobox', MenuDataTids.root, SelectDataTids.menuListbox],
+      ] as const)(
+        `${label} selector has aria-controls attribute (enableDropdownsA11y=%s)`,
+        async (enableDropdownsA11y, role, targetTestId, idPrefix) => {
+          renderWithReactUIFeatureFlags(<Calendar value={'1.2.2021'} />, { enableDropdownsA11y });
 
-      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole('button');
-      await userEvent.click(monthButton);
+          const button = within(screen.getAllByTestId(headerTid)[0]).getByRole(role);
+          await userEvent.click(button);
 
-      expect(monthButton).toHaveAttribute('aria-controls', expect.stringContaining(SelectDataTids.menu));
-      await waitFor(() => {
-        expect(screen.getByTestId(SelectDataTids.menu)).toHaveAttribute(
-          'id',
-          expect.stringContaining(SelectDataTids.menu),
-        );
-      });
-    });
+          expect(button).toHaveAttribute('aria-controls', expect.stringContaining(SelectDataTids.menu));
+          await waitFor(() => {
+            expect(screen.getByTestId(targetTestId)).toHaveAttribute('id', expect.stringContaining(idPrefix));
+          });
+        },
+      );
+    };
 
-    it('year selector has aria-controls attribute', async () => {
-      render(<Calendar value={'1.2.2021'} />);
-
-      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole('button');
-      await userEvent.click(yearButton);
-
-      expect(yearButton).toHaveAttribute('aria-controls', expect.stringContaining(SelectDataTids.menu));
-      await waitFor(() => {
-        expect(screen.getByTestId(SelectDataTids.menu)).toHaveAttribute(
-          'id',
-          expect.stringContaining(SelectDataTids.menu),
-        );
-      });
-    });
+    ariaControlsTests('month', CalendarDataTids.headerMonth);
+    ariaControlsTests('year', CalendarDataTids.headerYear);
 
     it('month selector renders button when active', () => {
       render(<Calendar value={'31.12.2021'} />);
 
-      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole('button');
+      const monthButton = within(screen.getAllByTestId(CalendarDataTids.headerMonth)[0]).getByRole(getTriggerRole());
       expect(monthButton).toBeInTheDocument();
     });
 
     it('year selector renders button when active', () => {
       render(<Calendar value={'31.12.2021'} />);
 
-      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole('button');
+      const yearButton = within(screen.getAllByTestId(CalendarDataTids.headerYear)[0]).getByRole(getTriggerRole());
       expect(yearButton).toBeInTheDocument();
     });
 

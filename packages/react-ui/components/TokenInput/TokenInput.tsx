@@ -34,6 +34,9 @@ import {
   isKeyEscape,
   isShortcutSelectAll,
 } from '../../lib/events/keyboard/identifiers.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
 import * as LayoutEvents from '../../lib/LayoutEvents.js';
 import { locale } from '../../lib/locale/decorators.js';
@@ -207,6 +210,8 @@ export interface TokenInputProps<T>
    * Максимальная высота компонента. При её достижении появится скроллбар
    */
   maxHeight?: number;
+
+  /** Задает функцию, которая должна возвращать aria-label для пункта меню. */
 }
 
 export interface TokenInputState<T> {
@@ -223,6 +228,7 @@ export interface TokenInputState<T> {
   preventBlur?: boolean;
   loading?: boolean;
   showMobilePopup?: boolean;
+  activeItemId?: string;
 }
 
 export type TokenInputExtendedItem<T> = T | (() => React.ReactElement<T>) | React.ReactElement<T>;
@@ -240,6 +246,7 @@ export const DefaultState: TokenInputInternalState<any> = {
   inputValueHeight: 22,
   showMobilePopup: false,
   requestStatus: ComboBoxRequestStatus.Unknown,
+  activeItemId: undefined,
 };
 
 export const TokenInputDataTids = {
@@ -346,6 +353,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
   private styles!: ReturnType<typeof getStyles>;
   private theme!: Theme;
   private size!: SizeProp;
+  private featureFlags!: ReactUIFeatureFlags;
   private isMobileLayout!: boolean;
   private input: HTMLTextAreaElement | null = null;
   private tokensInputMenu: TokenInputMenu<T> | TokenInputMobileMenu<T> | null = null;
@@ -434,12 +442,19 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
-          return this.renderMain();
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
+          return (
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+                return this.renderMain();
+              }}
+            </ThemeContext.Consumer>
+          );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -562,6 +577,12 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
 
     const placeholder = selectedItems.length === 0 && !inputValue ? this.props.placeholder : '';
     const hideCloseButton = Boolean(placeholder) || !this.isEditingMode;
+    const isTabDisabled = this.featureFlags?.enableDropdownsA11y ? !interactive || disabled : !interactive;
+    const hasDropdown = this.type !== TokenInputType.WithoutReference;
+    const isCombobox = this.featureFlags?.enableDropdownsA11y && hasDropdown;
+    const isMenuOpen = interactive && (showMenu || isMobileFooter);
+    const labelAriaControls =
+      !this.featureFlags?.enableDropdownsA11y && hasDropdown && interactive ? this.rootId : undefined;
 
     const inputNode = (
       <TokenView
@@ -582,7 +603,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
           spellCheck={false}
           disabled={disabled}
           readOnly={!interactive}
-          tabIndex={!interactive ? -1 : undefined}
+          tabIndex={isTabDisabled ? -1 : undefined}
           className={inputClassName}
           placeholder={placeholder}
           onFocus={interactive ? this.handleInputFocus : undefined}
@@ -596,6 +617,11 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
           aria-hidden={!interactive ? true : undefined}
           aria-busy={interactive && loading ? true : undefined}
           autoFocus={isMobileFooter}
+          role={isCombobox ? 'combobox' : undefined}
+          aria-autocomplete={isCombobox ? 'list' : undefined}
+          aria-controls={isCombobox && isMenuOpen ? this.rootId : undefined}
+          aria-expanded={isCombobox ? isMenuOpen : undefined}
+          aria-activedescendant={isCombobox ? this.state.activeItemId : undefined}
         />
       </TokenView>
     );
@@ -616,6 +642,8 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
         {showMenu && (
           <TokenInputMenu
             popupMenuId={this.rootId}
+            aria-label={this.props['aria-label']}
+            aria-labelledby={this.textareaId}
             ref={this.tokensInputMenuRef}
             items={this.getMenuItems()}
             loading={loading}
@@ -634,6 +662,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
             size={this.size}
             requestStatus={this.state.requestStatus}
             repeatRequest={this.repeatRequest}
+            onHighlight={this.handleMenuHighlight}
           />
         )}
         {this.renderTokensEnd(interactive)}
@@ -675,8 +704,8 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
         // Для корректной работы скролла приходится ломать связь label с полем ввода
         // Иначе любой клик внутри label вызывает фокус и автоскроллинг к полю ввода
         htmlFor={!interactive || maxHeight ? 'fake-id' : this.textareaId}
-        aria-controls={interactive ? this.rootId : undefined}
         aria-hidden={!interactive ? true : undefined}
+        aria-controls={labelAriaControls}
         data-tid={isMobileFooter || interactive ? TokenInputDataTids.label : undefined}
       >
         {container}
@@ -693,6 +722,8 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
     return (
       <TokenInputMobileMenu
         popupMenuId={this.rootId}
+        aria-label={this.props['aria-label']}
+        aria-labelledby={this.textareaId}
         ref={(node) => {
           this.tokensInputMenuRef(node);
         }}
@@ -709,6 +740,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
         size={this.size}
         requestStatus={this.state.requestStatus}
         repeatRequest={this.repeatRequest}
+        onHighlight={this.handleMenuHighlight}
         mobileFooterComponent={this.renderMobilePopupFooter()}
         onCloseRequest={() => {
           this.cancelRequest();
@@ -833,6 +865,10 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
       this.dispatch({ type: 'SET_INPUT_VALUE_HEIGHT', payload: inputValueHeight }, LayoutEvents.emit);
     }
   }
+
+  private handleMenuHighlight = (id?: string) => {
+    this.dispatch({ type: 'SET_ACTIVE_DESCENDANT', payload: id });
+  };
 
   private handleInputFocus = (event: FocusEvent<HTMLTextAreaElement>) => {
     if (this.usesMobilePopup) {
@@ -1200,16 +1236,14 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
     const selectItemIndex = autocompleteItemsUniqueSimple.findIndex(
       (item) => valueToString(item).toLowerCase() === this.state.inputValue.toLowerCase(),
     );
-    let highlightIndex: number | null = null;
-    if (selectItemIndex >= 0) {
-      highlightIndex = selectItemIndex;
-    } else {
-      highlightIndex = 0;
-    }
-    if (highlightIndex !== null) {
-      const applyMenuHighlight = () => this.menuRef?.highlightItem(highlightIndex);
-      this.globalObject.requestAnimationFrame?.(applyMenuHighlight);
-    }
+    const applyMenuHighlight = () => {
+      if (selectItemIndex < 0) {
+        this.menuRef?.highlightFirst();
+      } else {
+        this.menuRef?.highlightItem(selectItemIndex);
+      }
+    };
+    this.globalObject.requestAnimationFrame?.(applyMenuHighlight);
   };
 
   private handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1635,7 +1669,7 @@ export class TokenInput<T = string> extends React.PureComponent<TokenInputProps<
 
   private highlightMenuItem = () => {
     if (this.menuRef && this.state.autocompleteItems && this.state.autocompleteItems.length > 0) {
-      this.menuRef.highlightItem(0);
+      this.menuRef.highlightFirst();
     }
   };
 

@@ -42,6 +42,10 @@ export interface InputLikeTextProps extends CommonProps, InputProps {
   onMouseDragEnd?: MouseDragEventHandler;
   takeContentWidth?: boolean;
   onClearCrossClick?: () => void;
+  role?: React.HTMLAttributes<HTMLElement>['role'];
+  'aria-expanded'?: React.AriaAttributes['aria-expanded'];
+  'aria-autocomplete'?: React.AriaAttributes['aria-autocomplete'];
+  'aria-activedescendant'?: React.AriaAttributes['aria-activedescendant'];
 }
 
 export type InputLikeTextState = Omit<InputState, 'needsPolyfillPlaceholder' | 'hovered'>;
@@ -248,11 +252,14 @@ export class InputLikeText extends React.Component<InputLikeTextProps, Omit<Inpu
           onBlur={this.handleBlur}
           ref={this.innerRef}
           onKeyDown={this.handleKeyDown}
-          role="textbox"
+          role={this.props.role || 'textbox'}
           aria-disabled={disabled}
           aria-describedby={ariaDescribedby}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledby}
+          aria-expanded={this.props['aria-expanded']}
+          aria-autocomplete={this.props['aria-autocomplete']}
+          aria-activedescendant={this.props['aria-activedescendant']}
         >
           <InputLayoutContext.Provider value={context}>
             <input type="hidden" data-tid={InputLikeTextDataTids.nativeInput} value={value} disabled={disabled} />

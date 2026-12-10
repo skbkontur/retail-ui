@@ -15,6 +15,8 @@ interface MobilePopupHeaderProps {
    * Заголовок шапки
    */
   caption?: string;
+  /** id элемента заголовка для связки с `aria-labelledby` диалога. */
+  captionId?: string;
   size?: SizeProp;
 }
 
@@ -43,7 +45,7 @@ export class MobilePopupHeader extends React.Component<React.PropsWithChildren<M
 
   private renderMain(): ReactElement | null {
     const themeGTE6_1 = isThemeGTE(this.theme, '6.1');
-    const { caption, children } = this.props;
+    const { caption, captionId, children } = this.props;
 
     if (themeGTE6_1) {
       if (!caption && (!children || !React.isValidElement(children))) {
@@ -55,6 +57,7 @@ export class MobilePopupHeader extends React.Component<React.PropsWithChildren<M
           <div className={this.getContainerClassName6_1()}>
             {caption && (
               <div
+                id={captionId}
                 className={this.cx({
                   [this.jsStyles.caption(this.theme)]: true,
                   [this.jsStyles.captionWithChildren()]: isNonNullable(children),
@@ -79,6 +82,7 @@ export class MobilePopupHeader extends React.Component<React.PropsWithChildren<M
         <div className={this.jsStyles.container()}>
           {caption && (
             <div
+              id={captionId}
               className={this.cx({
                 [this.jsStyles.caption(this.theme)]: true,
                 [this.jsStyles.captionWithChildren()]: isNonNullable(children),

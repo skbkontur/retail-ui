@@ -15,7 +15,7 @@ import { ComboBoxRequestStatus } from './CustomComboBoxTypes.js';
 export type CustomComboBoxAction<T> =
   | { type: 'ValueChange'; value: T; keepFocus: boolean }
   | { type: 'TextChange'; value: string }
-  | { type: 'KeyPress'; event: React.KeyboardEvent }
+  | { type: 'KeyPress'; event: React.KeyboardEvent; enableDropdownsA11y?: boolean }
   | {
       type: 'DidUpdate';
       prevProps: CustomComboBoxProps<T>;
@@ -34,7 +34,8 @@ export type CustomComboBoxAction<T> =
   | { type: 'RequestItems' }
   | { type: 'ReceiveItems'; items: Array<ComboBoxExtendedItem<T>> }
   | { type: 'RequestFailure'; repeatRequest: () => void }
-  | { type: 'CancelRequest' };
+  | { type: 'CancelRequest' }
+  | { type: 'HighlightItem'; id?: string };
 
 export type CustomComboBoxEffect<T> = (
   dispatch: (action: CustomComboBoxAction<T>) => void,
@@ -183,7 +184,7 @@ export const Effect: EffectFactory = {
     const queryTextDifferenceOfSavedValue = textValue !== valueString;
     const needFocusToRefreshButton = requestStatus === ComboBoxRequestStatus.Failed;
     if (queryTextDifferenceOfSavedValue || needFocusToRefreshButton) {
-      globalObject.requestAnimationFrame?.(() => menu?.highlightItem(0));
+      globalObject.requestAnimationFrame?.(() => menu?.highlightFirst());
     }
   },
   selectMenuItem: (event) => (dispatch, getState, getProps, getInstance) => {
@@ -292,11 +293,26 @@ export function reducer<T>(
           }
           break;
         case isKeyEscape(e):
-          nextState = {
-            ...state,
-            items: null,
-            opened: false,
-          };
+          if (!action.enableDropdownsA11y) {
+            nextState = {
+              ...state,
+              items: null,
+              opened: false,
+            };
+          } else if (state.opened) {
+            nextState = {
+              ...state,
+              items: null,
+              opened: false,
+            };
+          } else {
+            nextState = {
+              ...state,
+              textValue: '',
+              inputChanged: true,
+            };
+            effects.push(Effect.inputChange);
+          }
           break;
       }
       return [nextState, [...effects, Effect.inputKeyDown(e)]];
@@ -443,6 +459,9 @@ export function reducer<T>(
         loading: false,
         requestStatus: ComboBoxRequestStatus.Unknown,
       };
+    }
+    case 'HighlightItem': {
+      return { ...state, activeItemId: action.id };
     }
     default: {
       never();

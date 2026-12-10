@@ -1,8 +1,10 @@
-﻿import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import React, { type JSX } from 'react';
 
 import { eventListenersMap } from '../../../components/ResponsiveLayout/ResponsiveLayoutEvents.js';
 import * as ResponsiveLayoutHooks from '../../../components/ResponsiveLayout/useResponsiveLayout.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import type { InstanceWithRootNode } from '../../../lib/rootNode/rootNodeDecorator.js';
 import { LIGHT_THEME } from '../../../lib/theming/themes/LightTheme.js';
 import { delay } from '../../../lib/utils.js';
@@ -91,6 +93,183 @@ describe('Popup', () => {
     };
 
     await checkLocation();
+  });
+
+  it('resolves anchor DOM node for a refable element', () => {
+    const RefableAnchor = React.forwardRef<HTMLButtonElement>((props, ref) => (
+      <button {...props} ref={ref}>
+        Anchor
+      </button>
+    ));
+
+    const popupRef = React.createRef<Popup>();
+
+    render(
+      <Popup ref={popupRef} opened anchorElement={<RefableAnchor />}>
+        content
+      </Popup>,
+    );
+
+    expect(popupRef.current?.anchorElement).toBe(screen.getByRole('button'));
+  });
+
+  describe('a11y', () => {
+    it('is semantically transparent without role', () => {
+      render(
+        <Popup opened anchorElement={<button aria-label="Anchor" />}>
+          content
+        </Popup>,
+      );
+      const root = screen.getByTestId(PopupDataTids.root);
+      expect(root).not.toHaveAttribute('role');
+      expect(root).not.toHaveAttribute('aria-modal');
+      expect(root).not.toHaveAttribute('aria-label');
+      expect(root).not.toHaveAttribute('aria-labelledby');
+    });
+
+    it('does not trap focus', async () => {
+      render(
+        <div>
+          <button data-tid="outside">Outside</button>
+          <Popup opened role="tooltip" anchorElement={<div />}>
+            <button data-tid="inside">Inside</button>
+          </Popup>
+        </div>,
+      );
+      const outside = screen.getByTestId('outside');
+
+      await userEvent.tab();
+      expect(outside).toHaveFocus();
+      expect(screen.getByTestId(PopupDataTids.root)).toBeInTheDocument();
+    });
+
+    it('sets accessible attributes on tooltip', () => {
+      render(
+        <Popup
+          opened
+          role="tooltip"
+          aria-label="label"
+          aria-labelledby="labelId"
+          id="popupId"
+          anchorElement={<button aria-label="Anchor" />}
+        >
+          content
+        </Popup>,
+      );
+      const root = screen.getByTestId(PopupDataTids.root);
+      expect(root).toHaveAttribute('role', 'tooltip');
+      expect(root).toHaveAttribute('id', 'popupId');
+      expect(root).not.toHaveAttribute('aria-modal');
+      expect(root).not.toHaveAttribute('aria-label');
+      expect(root).not.toHaveAttribute('aria-labelledby');
+    });
+
+    it('sets accessible attributes on dialog', () => {
+      render(
+        <Popup
+          opened
+          role="dialog"
+          aria-label="label"
+          aria-labelledby="labelId"
+          id="popupId"
+          anchorElement={<button aria-label="Anchor" />}
+        >
+          content
+        </Popup>,
+      );
+      const root = screen.getByTestId(PopupDataTids.root);
+      expect(root).toHaveAttribute('role', 'dialog');
+      expect(root).toHaveAttribute('aria-label', 'label');
+      expect(root).toHaveAttribute('aria-labelledby', 'labelId');
+      expect(root).toHaveAttribute('id', 'popupId');
+      expect(root).not.toHaveAttribute('aria-modal');
+    });
+
+    it('dialog allows focus inside via Tab key', async () => {
+      render(
+        <>
+          <button>Before</button>
+          <Popup opened role="dialog" aria-label="Dialog" anchorElement={<div />}>
+            <button>Inside Dialog</button>
+          </Popup>
+        </>,
+      );
+
+      const beforeButton = screen.getByRole('button', { name: /before/i });
+      const insideButton = screen.getByRole('button', { name: /inside dialog/i });
+
+      beforeButton.focus();
+      expect(beforeButton).toHaveFocus();
+
+      await userEvent.tab();
+
+      expect(insideButton).toHaveFocus();
+      expect(screen.getByTestId(PopupDataTids.root)).not.toHaveAttribute('inert');
+    });
+
+    it('applies anchor attributes to the anchor element with useWrapper', () => {
+      renderWithReactUIFeatureFlags(
+        <Popup
+          opened
+          useWrapper
+          anchorAttributes={{ 'aria-describedby': 'popup-description' }}
+          anchorElement={<button>Anchor</button>}
+        >
+          content
+        </Popup>,
+        { enableDropdownsA11y: true },
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      expect(anchor).toHaveAttribute('aria-describedby', 'popup-description');
+      expect(anchor.parentElement).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('does not apply anchor attributes to the anchor element with useWrapper without enableDropdownsA11y', () => {
+      renderWithReactUIFeatureFlags(
+        <Popup
+          opened
+          useWrapper
+          anchorAttributes={{ 'aria-describedby': 'popup-description' }}
+          anchorElement={<button>Anchor</button>}
+        >
+          content
+        </Popup>,
+        { enableDropdownsA11y: false },
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      expect(anchor).not.toHaveAttribute('aria-describedby');
+      expect(anchor.parentElement).not.toHaveAttribute('aria-describedby');
+    });
+
+    it.each([true, false])('aria-describedby merging and anchor props (enableDropdownsA11y=%s)', (enabled) => {
+      renderWithReactUIFeatureFlags(
+        <Popup
+          opened
+          anchorAttributes={{ 'aria-describedby': 'popup-description', id: 'popup-id' }}
+          anchorElement={
+            <button id="anchor-id" aria-describedby="anchor-description">
+              Anchor
+            </button>
+          }
+        >
+          content
+        </Popup>,
+        { enableDropdownsA11y: enabled },
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      if (enabled) {
+        expect(anchor).toHaveAttribute('aria-describedby', 'anchor-description popup-description');
+      } else {
+        expect(anchor).toHaveAttribute('aria-describedby', 'anchor-description');
+      }
+      expect(anchor).toHaveAttribute('id', 'anchor-id');
+    });
   });
 });
 

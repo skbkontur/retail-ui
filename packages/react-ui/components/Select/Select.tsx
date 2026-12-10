@@ -16,9 +16,12 @@ import {
   isKeyArrowDown,
   isKeyArrowUp,
   isKeyArrowVertical,
+  isKeyEnd,
   isKeyEnter,
   isKeyEscape,
+  isKeyHome,
   isKeySpace,
+  isKeyTab,
 } from '../../lib/events/keyboard/identifiers.js';
 import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
 import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
@@ -99,7 +102,9 @@ const PASS_BUTTON_PROPS = {
 };
 
 export const SelectIds = {
+  /** @deprecated ... */
   menu: SelectDataTids.menu,
+  menuListbox: SelectDataTids.menuListbox,
 } as const;
 
 type SelectItem<TValue, TItem> =
@@ -113,7 +118,7 @@ export interface SelectProps<TValue, TItem>
   extends
     CommonProps,
     Pick<AriaAttributes, 'aria-describedby' | 'aria-label'>,
-    Pick<HTMLAttributes<HTMLElement>, 'id'> {
+    Pick<HTMLAttributes<HTMLElement>, 'id' | 'role'> {
   /** @ignore */
   _icon?: React.ReactNode;
 
@@ -253,12 +258,15 @@ export interface SelectProps<TValue, TItem>
 
   /** Отключает выравнивание текста элементов в списке относительно иконок в других элементах. */
   preventIconsOffset?: boolean;
+
+  /** Задает функцию, которая должна возвращать aria-label для пункта меню. */
 }
 
 export interface SelectState<TValue> {
   opened: boolean;
   searchPattern: string;
   value: Nullable<TValue>;
+  activeItemId?: string;
 }
 
 interface FocusableReactElement extends React.ReactElement<unknown> {
@@ -308,6 +316,7 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
     opened: false,
     value: this.props.defaultValue,
     searchPattern: '',
+    activeItemId: undefined,
   };
 
   private globalObject!: GlobalObject;
@@ -320,7 +329,10 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
   private isMobileLayout!: boolean;
   private readonly locale!: SelectLocale;
   private menu: Nullable<Menu>;
-  private menuId = SelectIds.menu + getRandomID();
+  private menuId = SelectIds.menuListbox + getRandomID();
+  private popupId = SelectIds.menu + getRandomID();
+  private fallbackButtonId = `SelectButton-${getRandomID()}`;
+  private buttonId = this.fallbackButtonId;
   private buttonElement: FocusableReactElement | null = null;
   private getProps = createPropsGetter(Select.defaultProps);
   public getRootNode!: TGetRootNode;
@@ -366,13 +378,15 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
   /** Открывает раскрывающийся список.
    * @public
    */
-  public open = (): void => {
+  public open = (callback?: () => void): void => {
     if (!this.state.opened) {
-      this.setState({ opened: true });
+      this.setState({ opened: true }, callback);
 
       if (this.props.onOpen) {
         this.props.onOpen();
       }
+    } else if (callback) {
+      callback();
     }
   };
 
@@ -381,7 +395,7 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
    */
   public close = (): void => {
     if (this.state.opened) {
-      this.setState({ opened: false, searchPattern: '' });
+      this.setState({ opened: false, searchPattern: '', activeItemId: undefined });
 
       if (this.props.onClose) {
         this.props.onClose();
@@ -581,12 +595,13 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
 
     const value = this.getValue();
     const { menuWidth, menuPos, menuAlign, positions, preventIconsOffset } = this.getProps();
+    const menuRole = !this.props.role || this.props.role === 'combobox' ? 'listbox' : 'menu';
 
     return (
       <Popup
         opened
         hasShadow
-        id={this.menuId}
+        id={!this.featureFlags.enableDropdownsA11y ? this.popupId : undefined}
         data-tid={SelectDataTids.menu}
         positions={positions ?? getMenuPositions(menuPos, menuAlign)}
         anchorElement={this.popupGetParent()}
@@ -598,12 +613,16 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
         popupOffset={this.props.menuOffset}
       >
         <Menu
+          id={this.featureFlags.enableDropdownsA11y ? this.menuId : undefined}
+          aria-labelledby={this.featureFlags.enableDropdownsA11y ? this.buttonId : undefined}
+          role={this.featureFlags.enableDropdownsA11y ? menuRole : undefined}
           hasMargin={false}
           ref={this.refMenu}
           onItemClick={this.close}
           maxHeight={this.props.maxMenuHeight}
           align={menuAlign}
           preventIconsOffset={preventIconsOffset}
+          onHighlight={this.handleHighlight}
         >
           {search}
           {this.getMenuItems(value)}
@@ -615,7 +634,19 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
   private getSearch = () => {
     return (
       <div className={this.styles.search()} onKeyDown={this.handleKey}>
-        <Input ref={this.debouncedFocusInput} onValueChange={this.handleSearch} width="100%" />
+        <Input
+          {...(this.featureFlags.enableDropdownsA11y
+            ? {
+                role: 'combobox',
+                'aria-expanded': this.state.opened,
+                'aria-controls': this.menuId,
+                'aria-activedescendant': this.state.activeItemId,
+              }
+            : {})}
+          ref={this.debouncedFocusInput}
+          onValueChange={this.handleSearch}
+          width="100%"
+        />
       </div>
     );
   };
@@ -641,7 +672,16 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
         onCloseRequest={this.close}
         opened={this.state.opened}
       >
-        <Menu onItemClick={this.close} disableScrollContainer maxHeight={'auto'} ref={this.refMenu}>
+        <Menu
+          id={this.featureFlags.enableDropdownsA11y ? this.menuId : undefined}
+          tabIndex={this.featureFlags.enableDropdownsA11y ? -1 : undefined}
+          role={this.featureFlags.enableDropdownsA11y ? 'listbox' : undefined}
+          onItemClick={this.close}
+          disableScrollContainer
+          maxHeight={'auto'}
+          ref={this.refMenu}
+          onHighlight={this.handleHighlight}
+        >
           {this.getMenuItems(value)}
         </Menu>
       </MobilePopup>
@@ -651,6 +691,14 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
   private getMobileSearch = () => {
     return (
       <Input
+        {...(this.featureFlags.enableDropdownsA11y
+          ? {
+              role: 'combobox',
+              'aria-expanded': this.state.opened,
+              'aria-controls': this.menuId,
+              'aria-activedescendant': this.state.activeItemId,
+            }
+          : {})}
         autoFocus
         value={this.state.searchPattern}
         ref={this.debouncedFocusInput}
@@ -658,6 +706,10 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
         width="100%"
       />
     );
+  };
+
+  private handleHighlight = (id?: string) => {
+    this.setState({ activeItemId: id });
   };
 
   private getMenuItems = (value: Nullable<TValue>) => {
@@ -724,46 +776,142 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
   };
 
   private handleKey = (e: React.KeyboardEvent<HTMLElement>) => {
-    if (!this.state.opened) {
-      if (isKeySpace(e) || isKeyArrowVertical(e)) {
-        e.preventDefault();
-        this.open();
-      }
-    } else {
-      switch (true) {
-        case isKeyEscape(e):
-          e.stopPropagation();
-          this.focus();
-          this.close();
-          break;
-        case isKeyArrowUp(e):
+    if (!this.featureFlags.enableDropdownsA11y) {
+      if (!this.state.opened) {
+        if (isKeySpace(e) || isKeyArrowVertical(e)) {
           e.preventDefault();
-          if (this.menu) {
-            this.menu.up();
-          }
-          break;
-        case isKeyArrowDown(e):
-          e.preventDefault();
-          if (this.menu) {
-            this.menu.down();
-          }
-          break;
-        case isKeyEnter(e):
-          e.preventDefault(); // To prevent form submission.
-          if (this.menu) {
-            this.menu.enter(e);
-          }
-          break;
+          this.open();
+        }
+      } else {
+        this.handleKeyOpened(e);
       }
+
+      if (this.props.onKeyDown) {
+        this.props.onKeyDown(e);
+      }
+      return;
     }
+
     if (this.props.onKeyDown) {
       this.props.onKeyDown(e);
     }
+
+    if (e.defaultPrevented) {
+      return;
+    }
+
+    if (!this.state.opened) {
+      this.handleKeyClosed(e);
+    } else {
+      this.handleKeyOpened(e);
+    }
   };
+
+  private handleKeyClosed(e: React.KeyboardEvent<HTMLElement>) {
+    const isButton = this.props.role === 'button';
+    const isUp = isKeyArrowUp(e);
+    const isDown = isKeyArrowDown(e);
+    const isHome = isKeyHome(e);
+    const isEnd = isKeyEnd(e);
+
+    if (isUp || isDown || isHome || isEnd) {
+      e.preventDefault();
+      this.open(() => {
+        if (isButton) {
+          this.menu?.focus();
+        }
+        if (isUp) {
+          this.menu?.up();
+        } else if (isDown) {
+          this.menu?.down();
+        } else if (isHome) {
+          this.menu?.highlightFirst();
+        } else if (isEnd) {
+          this.menu?.highlightLast();
+        }
+      });
+      return;
+    }
+
+    if (isKeySpace(e) || isKeyEnter(e)) {
+      e.preventDefault();
+      this.open(() => {
+        if (isButton) {
+          this.menu?.focus();
+          this.menu?.down();
+        }
+      });
+      return;
+    }
+
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+      const key = e.key;
+      this.open(() => {
+        if (this.props.search) {
+          this.setState({ searchPattern: key });
+        }
+      });
+    }
+  }
+
+  private handleKeyOpened(e: React.KeyboardEvent<HTMLElement>) {
+    const a11yEnabled = this.featureFlags.enableDropdownsA11y;
+
+    switch (true) {
+      case isKeyEscape(e):
+        e.stopPropagation();
+        this.focus();
+        this.close();
+        break;
+      case isKeyArrowUp(e):
+        e.preventDefault();
+        this.menu?.up();
+        break;
+      case isKeyArrowDown(e):
+        e.preventDefault();
+        this.menu?.down();
+        break;
+      case isKeyEnter(e):
+        e.preventDefault(); // To prevent form submission
+        this.menu?.enter(e);
+        break;
+      case a11yEnabled && isKeySpace(e):
+        if (!this.props.search) {
+          e.preventDefault(); // To prevent form submission
+          this.menu?.enter(e);
+        } else {
+          e.stopPropagation();
+        }
+        break;
+      case a11yEnabled && isKeyTab(e):
+        if (this.menu?.hasHighlightedItem()) {
+          this.menu.enter(e);
+        } else {
+          this.close();
+        }
+        break;
+      case a11yEnabled && isKeyHome(e):
+        if (!this.props.search) {
+          e.preventDefault();
+          this.menu?.highlightFirst();
+        } else {
+          e.stopPropagation();
+        }
+        break;
+      case a11yEnabled && isKeyEnd(e):
+        if (!this.props.search) {
+          e.preventDefault();
+          this.menu?.highlightLast();
+        } else {
+          e.stopPropagation();
+        }
+        break;
+    }
+  }
 
   private handleSearch = (value: string) => {
     this.setState({ searchPattern: value });
-    this.menu?.highlightItem(0);
+    this.menu?.highlightFirst();
   };
 
   private select(value: TValue) {
@@ -843,18 +991,46 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
 
     const buttonElement = React.Children.only(button);
 
-    return React.isValidElement(buttonElement)
-      ? React.cloneElement(buttonElement as React.ReactElement<any>, {
-          ref: this.buttonRef,
-          onFocus: this.props.onFocus,
-          onBlur: this.props.onBlur,
-          size: this.size,
-          'aria-describedby': this.props['aria-describedby'],
-          'aria-expanded': this.state.opened ? 'true' : 'false',
-          'aria-controls': this.menuId,
-          'aria-label': (buttonElement as React.ReactElement<any>).props['aria-label'] ?? this.props['aria-label'],
-        })
-      : buttonElement;
+    if (!React.isValidElement(buttonElement)) {
+      return buttonElement;
+    }
+
+    const buttonElementProps = (buttonElement as React.ReactElement<any>).props;
+    this.buttonId = this.props.id || buttonElementProps.id || this.fallbackButtonId;
+
+    const ariaDescribedBy =
+      [buttonElementProps['aria-describedby'], this.props['aria-describedby']].filter(Boolean).join(' ') || undefined;
+
+    const commonProps = {
+      ref: this.buttonRef,
+      onFocus: this.props.onFocus,
+      onBlur: this.props.onBlur,
+      size: this.size,
+      ...(this.props.id ? { id: this.props.id } : {}),
+      ...(this.props.role ? { role: this.props.role } : {}),
+      'aria-describedby': ariaDescribedBy,
+      'aria-expanded': this.state.opened,
+      'aria-controls': this.popupId,
+      'aria-label': buttonElementProps['aria-label'] ?? this.props['aria-label'],
+    };
+
+    if (!this.featureFlags.enableDropdownsA11y) {
+      return React.cloneElement(buttonElement as React.ReactElement<any>, commonProps);
+    }
+
+    const role = this.props.role || 'combobox';
+    const isCombobox = role === 'combobox';
+
+    return React.cloneElement(buttonElement as React.ReactElement<any>, {
+      ...commonProps,
+      id: this.buttonId,
+      role,
+      'aria-controls': this.menuId,
+      'aria-autocomplete': isCombobox ? 'none' : undefined,
+      'aria-activedescendant': isCombobox && !this.props.search ? this.state.activeItemId : undefined,
+      'aria-haspopup': this.props.role === 'button' ? 'menu' : undefined,
+      tabIndex: this.props.disabled ? -1 : 0,
+    });
   };
 }
 

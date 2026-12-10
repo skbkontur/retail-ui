@@ -1,11 +1,14 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
 import { PopupDataTids } from '../../../internal/Popup/index.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
+import { defaultLangCode } from '../../../lib/locale/constants.js';
 import { LIGHT_THEME } from '../../../lib/theming/themes/LightTheme.js';
 import { clickOutside, delay } from '../../../lib/utils.js';
 import { Button } from '../../Button/index.js';
+import { TooltipLocaleHelper } from '../locale/index.js';
 import { Tooltip, TooltipDataTids } from '../Tooltip.js';
 import type { TooltipProps } from '../Tooltip.js';
 
@@ -789,6 +792,337 @@ describe('Tooltip', () => {
       await waitFor(() => {
         expect(screen.queryByTestId(TooltipDataTids.content)).not.toBeInTheDocument();
       });
+    });
+  });
+
+  describe('a11y', () => {
+    it.each([true, false])(
+      'aria-describedby on the anchor linking to tooltip content (enableDropdownsA11y=%s)',
+      (enabled) => {
+        renderWithReactUIFeatureFlags(
+          <Tooltip render={() => 'Tooltip Content'} trigger="opened">
+            <button>Anchor</button>
+          </Tooltip>,
+          { enableDropdownsA11y: enabled },
+        );
+        const anchor = screen.getByRole('button', { name: 'Anchor' });
+        const tooltip = screen.getByTestId(TooltipDataTids.root);
+
+        if (enabled) {
+          expect(anchor).toHaveAttribute('aria-describedby', tooltip.id);
+        } else {
+          expect(anchor).not.toHaveAttribute('aria-describedby');
+        }
+      },
+    );
+
+    it('sets accessible name on the close button', () => {
+      render(
+        <Tooltip render={() => 'Tooltip Content'} trigger="opened">
+          <button>Anchor</button>
+        </Tooltip>,
+      );
+
+      const closeButton = within(screen.getByTestId(TooltipDataTids.crossIcon)).getByRole('button');
+      expect(closeButton).toHaveAttribute(
+        'aria-label',
+        TooltipLocaleHelper.get(defaultLangCode).closeButtonAriaLabel as string,
+      );
+    });
+
+    it('makes the close button tabbable in dialog with enableDropdownsA11y', () => {
+      renderWithReactUIFeatureFlags(
+        <Tooltip render={() => 'Tooltip Content'} trigger="opened" role="dialog" aria-label="Tooltip dialog">
+          <button>Anchor</button>
+        </Tooltip>,
+        { enableDropdownsA11y: true },
+      );
+
+      const closeButton = within(screen.getByTestId(TooltipDataTids.crossIcon)).getByRole('button');
+      expect(closeButton).toHaveAttribute('tabindex', '0');
+    });
+
+    it('keeps the close button out of tab order in dialog without enableDropdownsA11y', () => {
+      renderWithReactUIFeatureFlags(
+        <Tooltip render={() => 'Tooltip Content'} trigger="opened" role="dialog" aria-label="Tooltip dialog">
+          <button>Anchor</button>
+        </Tooltip>,
+        { enableDropdownsA11y: false },
+      );
+
+      const closeButton = within(screen.getByTestId(TooltipDataTids.crossIcon)).getByRole('button');
+      expect(closeButton).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('keeps the close button out of tab order for tooltip role with enableDropdownsA11y', () => {
+      renderWithReactUIFeatureFlags(
+        <Tooltip render={() => 'Tooltip Content'} trigger="opened">
+          <button>Anchor</button>
+        </Tooltip>,
+        { enableDropdownsA11y: true },
+      );
+
+      const closeButton = within(screen.getByTestId(TooltipDataTids.crossIcon)).getByRole('button');
+      expect(closeButton).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('hides tooltip on Escape', async () => {
+      renderWithReactUIFeatureFlags(
+        <Tooltip render={() => 'Tooltip Content'} trigger="click">
+          <button>Anchor</button>
+        </Tooltip>,
+        { enableDropdownsA11y: true },
+      );
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+      await userEvent.click(anchor);
+
+      expect(screen.getByTestId(TooltipDataTids.content)).toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByTestId(TooltipDataTids.content)).not.toBeInTheDocument();
+    });
+
+    it('does not hide tooltip on Escape without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <Tooltip render={() => 'Tooltip Content'} trigger="click">
+          <button>Anchor</button>
+        </Tooltip>,
+        { enableDropdownsA11y: false },
+      );
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+      await userEvent.click(anchor);
+
+      expect(screen.getByTestId(TooltipDataTids.content)).toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.getByTestId(TooltipDataTids.content)).toBeInTheDocument();
+    });
+
+    it('moves focus into the dialog on open and closes it when focus leaves', async () => {
+      render(
+        <>
+          <Tooltip render={() => <button>Inside</button>} trigger="click" role="dialog">
+            <button>Anchor</button>
+          </Tooltip>
+          <button>Outside</button>
+        </>,
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+      await userEvent.click(anchor);
+
+      const content = screen.getByTestId(TooltipDataTids.content);
+      expect(content).toBeInTheDocument();
+      await waitFor(() => {
+        expect(content).toContainElement(document.activeElement as HTMLElement);
+      });
+
+      await userEvent.tab();
+      expect(anchor).toHaveFocus();
+      expect(content).toBeInTheDocument();
+
+      act(() => {
+        screen.getByRole('button', { name: 'Outside' }).focus();
+      });
+
+      await waitFor(() => {
+        expect(screen.queryByTestId(TooltipDataTids.content)).not.toBeInTheDocument();
+      });
+    });
+
+    it('moves focus into the dialog on open and closes it when focus leaves with manual trigger', async () => {
+      const tooltipRef = React.createRef<Tooltip>();
+
+      render(
+        <>
+          <Tooltip render={() => <button>Inside</button>} trigger="manual" role="dialog" ref={tooltipRef}>
+            <button>Anchor</button>
+          </Tooltip>
+          <button>Outside</button>
+        </>,
+      );
+
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      act(() => {
+        tooltipRef.current?.show();
+      });
+
+      const content = screen.getByTestId(TooltipDataTids.content);
+      expect(content).toBeInTheDocument();
+      await waitFor(() => {
+        expect(content).toContainElement(document.activeElement as HTMLElement);
+      });
+
+      await userEvent.tab();
+      expect(anchor).toHaveFocus();
+      expect(content).toBeInTheDocument();
+
+      act(() => {
+        screen.getByRole('button', { name: 'Outside' }).focus();
+      });
+
+      await waitFor(() => {
+        expect(screen.queryByTestId(TooltipDataTids.content)).not.toBeInTheDocument();
+      });
+    });
+
+    it('does not call onCloseRequest on focus outside when manual dialog is closed', () => {
+      const onCloseRequest = vi.fn();
+
+      render(
+        <>
+          <Tooltip
+            render={() => <button>Inside</button>}
+            trigger="manual"
+            role="dialog"
+            onCloseRequest={onCloseRequest}
+          >
+            <button>Anchor</button>
+          </Tooltip>
+          <button>Outside</button>
+        </>,
+      );
+
+      act(() => {
+        screen.getByRole('button', { name: 'Outside' }).focus();
+      });
+
+      expect(onCloseRequest).not.toHaveBeenCalled();
+    });
+
+    it('sets aria attributes on anchor for dialog', async () => {
+      renderWithReactUIFeatureFlags(
+        <Tooltip render={() => 'Content'} trigger="click" role="dialog" aria-label="Tooltip dialog">
+          <button>Anchor</button>
+        </Tooltip>,
+        { enableDropdownsA11y: true },
+      );
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      expect(anchor).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(anchor).toHaveAttribute('aria-expanded', 'false');
+
+      await userEvent.click(anchor);
+      expect(anchor).toHaveAttribute('aria-expanded', 'true');
+
+      const tooltip = screen.getByTestId(TooltipDataTids.root);
+      expect(anchor).toHaveAttribute('aria-controls', tooltip.id);
+      expect(anchor).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('does not set aria attributes on anchor for dialog without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <Tooltip render={() => 'Content'} trigger="click" role="dialog" aria-label="Tooltip dialog">
+          <button>Anchor</button>
+        </Tooltip>,
+        { enableDropdownsA11y: false },
+      );
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      expect(anchor).not.toHaveAttribute('aria-haspopup');
+      expect(anchor).not.toHaveAttribute('aria-expanded');
+
+      await userEvent.click(anchor);
+
+      expect(anchor).not.toHaveAttribute('aria-expanded');
+      expect(anchor).not.toHaveAttribute('aria-controls');
+      expect(anchor).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('sets role, aria-label and omits tabindex for dialog', async () => {
+      render(
+        <Tooltip render={() => <button>Inner</button>} trigger="opened" role="dialog" aria-label="My dialog">
+          <button>Anchor</button>
+        </Tooltip>,
+      );
+      const tooltip = screen.getByTestId(TooltipDataTids.root);
+
+      expect(tooltip).toHaveAttribute('role', 'dialog');
+      expect(tooltip).toHaveAttribute('aria-label', 'My dialog');
+      expect(tooltip).not.toHaveAttribute('tabindex');
+    });
+
+    it.each([true, false])(
+      'sets role="tooltip" and links anchor via aria-describedby (enableDropdownsA11y=%s)',
+      (enabled) => {
+        renderWithReactUIFeatureFlags(
+          <Tooltip render={() => 'Tooltip content'} trigger="opened">
+            <button>Anchor</button>
+          </Tooltip>,
+          { enableDropdownsA11y: enabled },
+        );
+
+        const anchor = screen.getByRole('button', { name: 'Anchor' });
+        const tooltip = screen.getByTestId(TooltipDataTids.root);
+
+        if (enabled) {
+          expect(tooltip).toHaveAttribute('role', 'tooltip');
+          expect(tooltip).toHaveAttribute('id');
+          expect(anchor).toHaveAttribute('aria-describedby', tooltip.id);
+        } else {
+          expect(tooltip).not.toHaveAttribute('role');
+          expect(anchor).not.toHaveAttribute('aria-describedby');
+        }
+      },
+    );
+
+    it('returns focus to anchor after Escape', async () => {
+      renderWithReactUIFeatureFlags(
+        <Tooltip render={() => 'Tooltip Content'} trigger="click" role="dialog" aria-label="Tooltip dialog">
+          <button>Anchor</button>
+        </Tooltip>,
+        { enableDropdownsA11y: true },
+      );
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      await userEvent.tab();
+      expect(anchor).toHaveFocus();
+
+      await userEvent.click(anchor);
+      expect(screen.getByTestId(TooltipDataTids.root)).toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByTestId(TooltipDataTids.root)).not.toBeInTheDocument();
+      expect(anchor).toHaveFocus();
+    });
+
+    it('does not return focus to anchor on Escape without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <Tooltip render={() => 'Tooltip Content'} trigger="click" role="dialog" aria-label="Tooltip dialog">
+          <button>Anchor</button>
+        </Tooltip>,
+        { enableDropdownsA11y: false },
+      );
+      const anchor = screen.getByRole('button', { name: 'Anchor' });
+
+      await userEvent.tab();
+      expect(anchor).toHaveFocus();
+
+      await userEvent.click(anchor);
+      expect(screen.getByTestId(TooltipDataTids.root)).toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(screen.getByTestId(TooltipDataTids.root)).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getByTestId(TooltipDataTids.content)).toContainElement(document.activeElement as HTMLElement);
+      });
+    });
+
+    it('keeps focus on anchor when tooltip opens', async () => {
+      render(
+        <Tooltip render={() => 'Tooltip Content'} trigger="focus">
+          <button data-tid="Anchor">Anchor</button>
+        </Tooltip>,
+      );
+
+      const anchor = screen.getByTestId('Anchor');
+
+      await userEvent.tab();
+
+      expect(anchor).toHaveFocus();
+      expect(screen.getByTestId(TooltipDataTids.content)).toBeInTheDocument();
     });
   });
 });

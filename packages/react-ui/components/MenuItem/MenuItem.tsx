@@ -8,6 +8,9 @@ import { getVisualStateDataAttributes } from '../../internal/CommonWrapper/utils
 import { MenuContext } from '../../internal/Menu/MenuContext.js';
 import type { MenuContextType } from '../../internal/Menu/MenuContext.js';
 import { scrollYCenterIntoNearestScrollable } from '../../lib/dom/scrollYCenterIntoNearestScrollable.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
 import { isBrowser } from '../../lib/globalObject.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
@@ -18,7 +21,7 @@ import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import { isThemeGTE } from '../../lib/theming/ThemeHelpers.js';
 import type { SizeProp } from '../../lib/types/props.js';
-import { isExternalLink, isFunction, isNonNullable, isReactUIComponent } from '../../lib/utils.js';
+import { getRandomID, isExternalLink, isFunction, isNonNullable, isReactUIComponent } from '../../lib/utils.js';
 import type { Nullable } from '../../typings/utility-types.js';
 import { getStyles } from './MenuItem.styles.js';
 
@@ -110,12 +113,19 @@ export class MenuItem extends React.Component<MenuItemProps> {
     highlighted: false,
   };
 
+  private uniqueId = MenuItemDataTids.root + '__' + getRandomID();
+
+  public getId = (): string => {
+    return this.props.id || this.uniqueId;
+  };
+
   private size!: SizeProp;
   private globalObject!: GlobalObject;
   private emotion!: Emotion;
   private cx!: Emotion['cx'];
   private styles!: ReturnType<typeof getStyles>;
   private theme!: Theme;
+  private featureFlags!: ReactUIFeatureFlags;
   private mouseEntered = false;
   public getRootNode!: TGetRootNode;
   private setRootNode!: TSetRootNode;
@@ -129,12 +139,19 @@ export class MenuItem extends React.Component<MenuItemProps> {
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
-          return this.renderMain();
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
+          return (
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+                return this.renderMain();
+              }}
+            </ThemeContext.Consumer>
+          );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -277,6 +294,10 @@ export class MenuItem extends React.Component<MenuItemProps> {
       className: unusedClasses,
       style,
       'data-tid': dataTid,
+      role,
+      id,
+      'aria-selected': ariaSelectedProp,
+      'aria-disabled': ariaDisabledProp,
       ...rest
     } = this.props;
 
@@ -313,6 +334,18 @@ export class MenuItem extends React.Component<MenuItemProps> {
     }
 
     const Component = this.getComponent();
+    const a11yEnabled = this.featureFlags?.enableDropdownsA11y;
+    let resolvedRole = role;
+    if (!resolvedRole && a11yEnabled) {
+      resolvedRole = this.context.isMenuRole ? 'menuitem' : 'option';
+    }
+
+    let ariaSelected = ariaSelectedProp;
+    let ariaDisabled = ariaDisabledProp;
+    if (a11yEnabled) {
+      ariaSelected = resolvedRole === 'option' ? (ariaSelectedProp ?? state === 'selected') : undefined;
+      ariaDisabled = ariaDisabledProp ?? (disabled || undefined);
+    }
 
     return (
       <CommonWrapper
@@ -327,7 +360,11 @@ export class MenuItem extends React.Component<MenuItemProps> {
           ref={this.setRootRef}
           data-tid={MenuItemDataTids.root}
           {...rest}
+          id={a11yEnabled ? this.getId() : id}
+          role={resolvedRole}
+          aria-selected={ariaSelected}
           disabled={disabled}
+          aria-disabled={ariaDisabled}
           state={this.activeState}
           onMouseOver={this.handleMouseEnterFix}
           onMouseLeave={this.handleMouseLeave}
@@ -399,7 +436,8 @@ export class MenuItem extends React.Component<MenuItemProps> {
   };
 
   private handleClick = (e: React.MouseEvent<HTMLElement>) => {
-    if (this.props.isNotSelectable) {
+    if (this.props.disabled || this.props.isNotSelectable) {
+      e.preventDefault();
       return;
     }
     this.props.onClick?.(e);

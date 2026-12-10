@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React, { useState } from 'react';
 
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
 import { Input, InputDataTids, inputTypes, selectionAllowedTypes, selectionErrorMessage } from '../Input.js';
 import type { InputType } from '../Input.js';
 
@@ -452,11 +453,20 @@ describe('<Input />', () => {
       expect(input).toHaveAccessibleDescription('Description');
     });
 
-    it('sets value for aria-controls attribute', () => {
+    it.each([true, false])('sets value for aria-controls attribute (enableDropdownsA11y=%s)', (enabled) => {
       const ariaControls = 'test';
-      render(<Input aria-controls={ariaControls} />);
+      renderWithReactUIFeatureFlags(<Input aria-controls={ariaControls} />, { enableDropdownsA11y: enabled });
 
-      expect(screen.getByTestId(InputDataTids.root)).toHaveAttribute('aria-controls', ariaControls);
+      const input = screen.getByRole('textbox');
+      const label = screen.getByTestId(InputDataTids.root);
+
+      if (enabled) {
+        expect(input).toHaveAttribute('aria-controls', ariaControls);
+        expect(label).not.toHaveAttribute('aria-controls');
+      } else {
+        expect(input).not.toHaveAttribute('aria-controls');
+        expect(label).toHaveAttribute('aria-controls', ariaControls);
+      }
     });
 
     it('sets value for aria-label attribute', () => {

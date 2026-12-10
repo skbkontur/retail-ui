@@ -3,6 +3,8 @@ import React from 'react';
 
 import { InputLikeText } from '../../../internal/InputLikeText/index.js';
 import { MobilePopupDataTids } from '../../../internal/MobilePopup/index.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
+import { reactUIFeatureFlagsDefault } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
 import { MenuItem } from '../../MenuItem/index.js';
 
@@ -51,6 +53,8 @@ const items = [
   { value: '15:00' },
   { value: '16:00' },
 ];
+
+const getMenuItemRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'option' : 'button');
 
 describe('<TimePicker /> mobile source mode', () => {
   it('uses localized aria-placeholder in mobile popup input', async () => {
@@ -105,7 +109,7 @@ describe('<TimePicker /> mobile source mode', () => {
 
     const mobileInput = await screen.findByTestId(TimePickerDataTids.mobileInput);
     expect(await screen.findByTestId(TimePickerDataTids.failed)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Обновить' })).toBeInTheDocument();
+    expect(screen.getByRole(getMenuItemRole(), { name: 'Обновить' })).toBeInTheDocument();
     expect(mobileInput).not.toHaveAttribute('aria-busy');
     expect(mobileInput).toHaveAttribute('aria-expanded', 'true');
   });
@@ -522,42 +526,53 @@ describe('<TimePicker /> mobile source mode', () => {
     });
   });
 
-  it('calls onBlur when the popup closes with the focus left in the field', async () => {
-    const onFocus = vi.fn();
-    const onBlur = vi.fn();
+  it.each([false, true])(
+    'calls onBlur when the popup closes with the focus left in the field (enableDropdownsA11y=%s)',
+    async (enabled) => {
+      const onFocus = vi.fn();
+      const onBlur = vi.fn();
 
-    render(<ControlledTimePicker source={items} onFocus={onFocus} onBlur={onBlur} />);
-
-    const input = screen.getByTestId(TimePickerDataTids.input);
-
-    act(() => {
-      input.focus();
-    });
-
-    // Мобильный браузер может не отдать фокус инпуту попапа без жеста пользователя: фокус остается в поле.
-    const focusSpy = vi.spyOn(InputLikeText.prototype, 'focus').mockImplementation(() => undefined);
-
-    try {
-      await screen.findByTestId(MobilePopupDataTids.root);
-      await waitFor(() => {
-        expect(screen.getByTestId(TimePickerDataTids.mobileInput)).toBeInTheDocument();
+      renderWithReactUIFeatureFlags(<ControlledTimePicker source={items} onFocus={onFocus} onBlur={onBlur} />, {
+        enableDropdownsA11y: enabled,
       });
 
-      expect(input).toHaveFocus();
-      // Фокус контрол получил в поле, поэтому о нем сообщено и без фокуса в инпуте попапа.
-      expect(onFocus).toHaveBeenCalledTimes(1);
+      const input = screen.getByTestId(TimePickerDataTids.input);
 
-      fireEvent.click(screen.getByTestId(MobilePopupDataTids.backdrop));
-
-      await waitFor(() => {
-        expect(onBlur).toHaveBeenCalledTimes(1);
+      act(() => {
+        input.focus();
       });
-      expect(onFocus).toHaveBeenCalledTimes(1);
-      expect(screen.queryByTestId(MobilePopupDataTids.root)).not.toBeInTheDocument();
-    } finally {
-      focusSpy.mockRestore();
-    }
-  });
+
+      // Мобильный браузер может не отдать фокус инпуту попапа без жеста пользователя: фокус остается в поле.
+      const focusSpy = vi.spyOn(InputLikeText.prototype, 'focus').mockImplementation(() => undefined);
+
+      try {
+        await screen.findByTestId(MobilePopupDataTids.root);
+        await waitFor(() => {
+          expect(screen.getByTestId(TimePickerDataTids.mobileInput)).toBeInTheDocument();
+        });
+
+        if (enabled) {
+          // FocusLock переводит фокус в инпут попапа.
+          expect(screen.getByTestId(TimePickerDataTids.mobileInput)).toHaveFocus();
+        } else {
+          // Браузер не отдал фокус инпуту попапа — фокус остался в поле.
+          expect(input).toHaveFocus();
+        }
+        // Фокус контрол получил в поле, поэтому о нем сообщено и без фокуса в инпуте попапа.
+        expect(onFocus).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByTestId(MobilePopupDataTids.backdrop));
+
+        await waitFor(() => {
+          expect(onBlur).toHaveBeenCalledTimes(1);
+        });
+        expect(onFocus).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId(MobilePopupDataTids.root)).not.toBeInTheDocument();
+      } finally {
+        focusSpy.mockRestore();
+      }
+    },
+  );
 
   it('continues typing from the same segment when the layout changes', async () => {
     mobileLayout.setMobileLayout(false);
@@ -720,7 +735,7 @@ describe('<TimePicker /> mobile source mode', () => {
     });
 
     // Событие того blur не должно уйти повторно при следующем закрытии попапа.
-    const focusSpy = vi.spyOn(InputLikeText.prototype, 'focus').mockImplementation(() => undefined);
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => undefined);
 
     try {
       act(() => {
@@ -734,6 +749,7 @@ describe('<TimePicker /> mobile source mode', () => {
       await waitFor(() => {
         expect(screen.queryByTestId(MobilePopupDataTids.root)).not.toBeInTheDocument();
       });
+
       expect(onBlur).toHaveBeenCalledTimes(1);
     } finally {
       focusSpy.mockRestore();
@@ -741,7 +757,7 @@ describe('<TimePicker /> mobile source mode', () => {
   });
 
   it('closes the popup opened without focus when the layout becomes desktop', async () => {
-    const focusSpy = vi.spyOn(InputLikeText.prototype, 'focus').mockImplementation(() => undefined);
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => undefined);
 
     try {
       render(<ControlledTimePicker source={items} />);
@@ -749,6 +765,7 @@ describe('<TimePicker /> mobile source mode', () => {
       fireEvent.click(screen.getByRole('textbox'));
 
       await screen.findByTestId(MobilePopupDataTids.root);
+
       expect(document.body).toHaveFocus();
 
       mobileLayout.setMobileLayout(false);

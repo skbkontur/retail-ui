@@ -89,6 +89,20 @@ const menuPosTests = () => {
 };
 
 kind('Autocomplete', () => {
+  story('EnableDropdownsA11y', ({ setStoryParameters }) => {
+    setStoryParameters({ skip: { 'chrome only': { in: /^(?!\bchrome2022\b)/ } }, captureElement: null });
+
+    test('opened', async (context) => {
+      const page = context.webdriver;
+      const autocompleteElement = page.locator(tid('Autocomplete__root'));
+      await autocompleteElement.click();
+      await page.keyboard.press('ArrowDown');
+      await page.locator(tid('MenuItem__root')).first().waitFor();
+      await page.waitForTimeout(200);
+      await context.matchImage(await context.takeScreenshot(), 'opened');
+    });
+  });
+
   story('Simple', () => {
     test('idle', async (context) => {
       await context.matchImage(await context.takeScreenshot(), 'idle');

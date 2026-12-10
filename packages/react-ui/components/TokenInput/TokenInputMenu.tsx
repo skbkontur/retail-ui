@@ -6,6 +6,9 @@ import type { ComboBoxMenuProps } from '../../internal/CustomComboBox/index.js';
 import type { Menu } from '../../internal/Menu/index.js';
 import type { PopupPositionsType, PopupProps } from '../../internal/Popup/index.js';
 import { Popup } from '../../internal/Popup/index.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../lib/theming/ThemeFactory.js';
@@ -32,6 +35,8 @@ export interface TokenInputMenuProps<T> extends ComboBoxMenuProps<T> {
   popupMenuId?: HTMLProps['id'];
   /** Задает размер контрола. */
   size?: TokenSize;
+  /** Вызывается при изменении активного пункта меню при виртуальной навигации по списку. */
+  onHighlight?: (id?: string) => void;
 }
 
 interface TokenInputMenuState {
@@ -55,25 +60,34 @@ export class TokenInputMenu<T = string> extends React.Component<TokenInputMenuPr
     }
   }
 
+  private featureFlags!: ReactUIFeatureFlags;
+
   public render(): React.JSX.Element {
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
           return (
-            <ThemeContext.Provider
-              value={ThemeFactory.create(
-                {
-                  popupBackground: this.theme.tokenInputMenuPopupBg,
-                },
-                theme,
-              )}
-            >
-              {this.renderMain()}
-            </ThemeContext.Provider>
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+                return (
+                  <ThemeContext.Provider
+                    value={ThemeFactory.create(
+                      {
+                        popupBackground: this.theme.tokenInputMenuPopupBg,
+                      },
+                      theme,
+                    )}
+                  >
+                    {this.renderMain()}
+                  </ThemeContext.Provider>
+                );
+              }}
+            </ThemeContext.Consumer>
           );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -249,7 +263,7 @@ export class TokenInputMenu<T = string> extends React.Component<TokenInputMenuPr
 
     return (
       <Popup
-        id={this.props.popupMenuId}
+        id={!this.featureFlags.enableDropdownsA11y ? this.props.popupMenuId : undefined}
         data-tid={TokenInputDataTids.tokenInputMenu}
         opened={!!opened}
         positions={
@@ -270,9 +284,13 @@ export class TokenInputMenu<T = string> extends React.Component<TokenInputMenuPr
             hasMargin={false}
             repeatRequest={this.props.repeatRequest}
             renderAddButton={renderAddButton}
+            menuId={this.featureFlags.enableDropdownsA11y ? this.props.popupMenuId : undefined}
           />
         ) : (
           <ComboBoxMenu
+            menuId={this.featureFlags.enableDropdownsA11y ? this.props.popupMenuId : undefined}
+            aria-label={this.props['aria-label']}
+            aria-labelledby={this.props['aria-labelledby']}
             size={this.props.size}
             items={items}
             loading={loading}
@@ -288,6 +306,7 @@ export class TokenInputMenu<T = string> extends React.Component<TokenInputMenuPr
             renderAddButton={renderAddButton}
             requestStatus={this.props.requestStatus}
             repeatRequest={this.props.repeatRequest}
+            onHighlight={this.props.onHighlight}
           />
         )}
       </Popup>

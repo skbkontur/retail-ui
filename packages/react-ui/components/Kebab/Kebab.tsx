@@ -11,8 +11,18 @@ import type { PopupMenuCaptionProps, PopupMenuProps } from '../../internal/Popup
 import { PopupMenu } from '../../internal/PopupMenu/index.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import { isTestEnv } from '../../lib/currentEnvironment.js';
-import { isKeyArrowVertical, isKeyEnter, isKeySpace, someKeys } from '../../lib/events/keyboard/identifiers.js';
+import {
+  isKeyArrowDown,
+  isKeyArrowUp,
+  isKeyArrowVertical,
+  isKeyEnter,
+  isKeySpace,
+  someKeys,
+} from '../../lib/events/keyboard/identifiers.js';
 import { KeyListener } from '../../lib/events/keyListener.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
 import * as LayoutEvents from '../../lib/LayoutEvents.js';
 import { isElement } from '../../lib/react-is.js';
@@ -100,6 +110,7 @@ export class Kebab extends React.Component<KebabProps, KebabState> {
   private styles!: ReturnType<typeof getStyles>;
   private theme!: Theme;
   private size!: SizeProp;
+  private featureFlags!: ReactUIFeatureFlags;
   public getRootNode!: TGetRootNode;
   private setRootNode!: TSetRootNode;
   private keyListener!: KeyListener;
@@ -124,23 +135,30 @@ export class Kebab extends React.Component<KebabProps, KebabState> {
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
           return (
-            <ThemeContext.Provider
-              value={ThemeFactory.create(
-                {
-                  popupMargin: theme.kebabMargin,
-                },
-                theme,
-              )}
-            >
-              {this.renderMain()}
-            </ThemeContext.Provider>
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+                return (
+                  <ThemeContext.Provider
+                    value={ThemeFactory.create(
+                      {
+                        popupMargin: theme.kebabMargin,
+                      },
+                      theme,
+                    )}
+                  >
+                    {this.renderMain()}
+                  </ThemeContext.Provider>
+                );
+              }}
+            </ThemeContext.Consumer>
           );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -213,9 +231,20 @@ export class Kebab extends React.Component<KebabProps, KebabState> {
     e: React.KeyboardEvent<HTMLDivElement>,
     openMenu: PopupMenuCaptionProps['openMenu'],
   ) => {
-    if (someKeys(isKeyEnter, isKeySpace, isKeyArrowVertical)(e)) {
+    if (!this.featureFlags.enableDropdownsA11y) {
+      if (someKeys(isKeyEnter, isKeySpace, isKeyArrowVertical)(e)) {
+        e.preventDefault();
+        openMenu(true);
+      }
+      return;
+    }
+
+    if (someKeys(isKeyEnter, isKeySpace, isKeyArrowDown)(e)) {
       e.preventDefault();
-      openMenu(true);
+      openMenu('first');
+    } else if (isKeyArrowUp(e)) {
+      e.preventDefault();
+      openMenu('last');
     }
   };
 

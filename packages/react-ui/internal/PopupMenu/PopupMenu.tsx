@@ -5,12 +5,17 @@ import React from 'react';
 import { responsiveLayout } from '../../components/ResponsiveLayout/decorator.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import {
+  isKeyArrowDown,
+  isKeyArrowUp,
   isKeyArrowVertical,
   isKeyEnter,
   isKeyEscape,
   isKeySpace,
   someKeys,
 } from '../../lib/events/keyboard/identifiers.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
 import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode/index.js';
@@ -35,7 +40,7 @@ export * from './tids.js';
 
 export interface PopupMenuCaptionProps {
   opened: boolean;
-  openMenu: (firstItemShouldBeSelected?: boolean) => void;
+  openMenu: (initialSelection?: boolean | 'first' | 'last') => void;
   closeMenu: (restoreFocus?: boolean) => void;
   toggleMenu: () => void;
   /** @ignore */
@@ -47,7 +52,7 @@ export interface PopupMenuProps
     CommonProps,
     Pick<MenuProps, 'preventIconsOffset'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'>,
-    Pick<AriaAttributes, 'aria-label'> {
+    Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'> {
   children?: React.ReactNode;
   /** Максимальная высота меню */
   menuMaxHeight?: number | string;
@@ -90,7 +95,7 @@ export interface PopupMenuProps
 
 interface PopupMenuState {
   menuVisible: boolean;
-  firstItemShouldBeSelected?: boolean;
+  initialSelection?: boolean | 'first' | 'last';
 }
 
 export const PopupMenuType = {
@@ -127,6 +132,20 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
   private styles!: ReturnType<typeof getStyles>;
   private isMobileLayout!: boolean;
   private rootId = PopupIds.root + getRandomID();
+  private fallbackCaptionId = `PopupMenuCaption-${getRandomID()}`;
+  private featureFlags!: ReactUIFeatureFlags;
+
+  private get captionId() {
+    if (this.props.id) {
+      return this.props.id;
+    }
+
+    if (React.isValidElement<HTMLProps>(this.props.caption) && this.props.caption.props.id) {
+      return this.props.caption.props.id;
+    }
+
+    return this.fallbackCaptionId;
+  }
 
   public static defaultProps: DefaultProps = {
     positions: Positions,
@@ -139,9 +158,9 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
 
   public static Type = PopupMenuType;
 
-  public state = {
+  public state: PopupMenuState = {
     menuVisible: false,
-    firstItemShouldBeSelected: false,
+    initialSelection: false,
   };
 
   private captionWrapper: HTMLSpanElement | null = null;
@@ -155,22 +174,29 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
           return (
-            <ThemeContext.Provider
-              value={ThemeFactory.create(
-                {
-                  menuOffsetY: theme.popupMenuMenuOffsetY,
-                },
-                theme,
-              )}
-            >
-              {this.renderMain()}
-            </ThemeContext.Provider>
+            <ThemeContext.Consumer>
+              {(theme) => {
+                return (
+                  <ThemeContext.Provider
+                    value={ThemeFactory.create(
+                      {
+                        menuOffsetY: theme.popupMenuMenuOffsetY,
+                      },
+                      theme,
+                    )}
+                  >
+                    {this.renderMain()}
+                  </ThemeContext.Provider>
+                );
+              }}
+            </ThemeContext.Consumer>
           );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -191,7 +217,7 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
             {this.renderCaption()}
             {this.captionWrapper && this.props.children && (
               <Popup
-                id={this.props.popupMenuId ?? this.rootId}
+                id={!this.featureFlags.enableDropdownsA11y ? (this.props.popupMenuId ?? this.rootId) : undefined}
                 anchorElement={this.captionWrapper}
                 opened={this.state.menuVisible}
                 hasShadow
@@ -205,15 +231,20 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
                 width={this.isMobileLayout ? 'auto' : this.props.menuWidth || 'auto'}
               >
                 <Menu
+                  id={this.featureFlags.enableDropdownsA11y ? (this.props.popupMenuId ?? this.rootId) : undefined}
+                  aria-labelledby={this.featureFlags.enableDropdownsA11y ? this.captionId : undefined}
                   maxHeight={this.isMobileLayout ? 'none' : this.props.menuMaxHeight || 'none'}
                   onKeyDown={this.handleKeyDown}
                   onItemClick={this.handleItemSelection}
                   preventIconsOffset={this.props.preventIconsOffset}
                   cyclicSelection={false}
                   ref={this.menuRef}
-                  initialSelectedItemIndex={this.state.firstItemShouldBeSelected ? 0 : -1}
+                  initialSelectedItemIndex={
+                    this.state.initialSelection === true || this.state.initialSelection === 'first' ? 0 : -1
+                  }
                   header={this.props.header}
                   footer={this.props.footer}
+                  role={this.featureFlags.enableDropdownsA11y ? 'menu' : undefined}
                 >
                   {this.props.children}
                 </Menu>
@@ -256,19 +287,42 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
   private handleOpen = () => {
     if (this.menu) {
       this.menu.focus();
+      if (this.state.initialSelection === 'last') {
+        this.menu.highlightLast();
+      }
     }
   };
 
+  private getCaptionA11yAttributes = () => {
+    return {
+      id: this.captionId,
+      'aria-controls': this.props.popupMenuId ?? this.rootId,
+      'aria-expanded': this.state.menuVisible,
+      'aria-label': this.props['aria-label'],
+      'aria-labelledby': this.props['aria-labelledby'],
+      'aria-haspopup': 'menu' as const,
+    };
+  };
+
   private passPropsToCaption = (caption: React.ReactNode) => {
-    if (typeof caption === 'string' || typeof caption === 'number') {
+    if (!React.isValidElement<React.HTMLAttributes<HTMLElement>>(caption)) {
       return caption;
     }
 
-    return React.cloneElement(caption as React.ReactElement<any>, {
+    if (this.featureFlags.enableDropdownsA11y) {
+      return React.cloneElement(caption, {
+        ...this.getCaptionA11yAttributes(),
+        'aria-label': caption.props['aria-label'] ?? this.props['aria-label'],
+        'aria-labelledby': caption.props['aria-labelledby'] ?? this.props['aria-labelledby'],
+      });
+    }
+
+    return React.cloneElement(caption, {
       id: this.props.id,
       'aria-controls': this.props.popupMenuId ?? this.rootId,
       'aria-expanded': this.state.menuVisible ? 'true' : 'false',
-      'aria-label': this.props['aria-label'],
+      'aria-label': caption.props['aria-label'] ?? this.props['aria-label'],
+      'aria-labelledby': caption.props['aria-labelledby'] ?? this.props['aria-labelledby'],
     });
   };
 
@@ -282,6 +336,17 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
         corners: this.props.corners,
       });
 
+      const wrapperProps =
+        !React.isValidElement(caption) && this.featureFlags.enableDropdownsA11y
+          ? {
+              role: 'button',
+              tabIndex: 0,
+              onClick: this.handleCaptionClick,
+              onKeyDown: this.handleCaptionKeyDown,
+              ...this.getCaptionA11yAttributes(),
+            }
+          : {};
+
       return (
         <span
           data-tid={PopupMenuDataTids.caption}
@@ -289,11 +354,21 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
           ref={(element) => {
             this.captionWrapper = element;
           }}
+          {...wrapperProps}
         >
           {this.passPropsToCaption(caption)}
         </span>
       );
     }
+
+    const wrapperProps =
+      !React.isValidElement(this.props.caption) && this.featureFlags.enableDropdownsA11y
+        ? {
+            role: 'button',
+            tabIndex: 0,
+            ...this.getCaptionA11yAttributes(),
+          }
+        : {};
 
     return (
       <span
@@ -304,6 +379,7 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
           this.captionWrapper = element;
         }}
         className={this.styles.caption()}
+        {...wrapperProps}
       >
         {this.passPropsToCaption(this.props.caption)}
       </span>
@@ -321,12 +397,12 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
     return Positions;
   }
 
-  private showMenu = (firstItemShouldBeSelected?: boolean): void => {
+  private showMenu = (initialSelection?: boolean | 'first' | 'last'): void => {
     this.saveFocus();
     this.shouldRestoreFocusOnClose = false;
     this.setState({
       menuVisible: true,
-      firstItemShouldBeSelected,
+      initialSelection,
     });
   };
 
@@ -334,7 +410,7 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
     this.shouldRestoreFocusOnClose = !!restoreFocus;
     this.setState({
       menuVisible: false,
-      firstItemShouldBeSelected: false,
+      initialSelection: false,
     });
   };
 
@@ -347,9 +423,20 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
   };
 
   private handleCaptionKeyDown = (e: React.KeyboardEvent<HTMLElement>): void => {
-    if (someKeys(isKeyEnter, isKeySpace, isKeyArrowVertical)(e)) {
+    if (!this.featureFlags.enableDropdownsA11y) {
+      if (someKeys(isKeyEnter, isKeySpace, isKeyArrowVertical)(e)) {
+        e.preventDefault();
+        this.showMenu(true);
+      }
+      return;
+    }
+
+    if (someKeys(isKeyEnter, isKeySpace, isKeyArrowDown)(e)) {
       e.preventDefault();
-      this.showMenu(true);
+      this.showMenu('first');
+    } else if (isKeyArrowUp(e)) {
+      e.preventDefault();
+      this.showMenu('last');
     }
   };
 

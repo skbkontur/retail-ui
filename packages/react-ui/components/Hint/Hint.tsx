@@ -1,4 +1,5 @@
 import type { Emotion } from '@emotion/css/create-instance';
+import type { HTMLAttributes } from 'react';
 import React from 'react';
 
 import type { CommonProps } from '../../internal/CommonWrapper/index.js';
@@ -11,6 +12,10 @@ import type {
 } from '../../internal/Popup/index.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import { isTestEnv } from '../../lib/currentEnvironment.js';
+import { isKeyEscape } from '../../lib/events/keyboard/identifiers.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject, SafeTimer } from '../../lib/globalObject.js';
 import type { InstanceWithAnchorElement } from '../../lib/InstanceWithAnchorElement.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
@@ -19,6 +24,7 @@ import { rootNode } from '../../lib/rootNode/index.js';
 import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../lib/theming/ThemeFactory.js';
+import { getRandomID } from '../../lib/utils.js';
 import type { MouseEventType } from '../../typings/event-types.js';
 import type { Nullable } from '../../typings/utility-types.js';
 import { getStyles } from './Hint.styles.js';
@@ -37,7 +43,7 @@ const isPinnablePosition = (position: PopupPositionsType): position is PopupPinn
   return (PopupPinnablePositions as readonly PopupPositionsType[]).includes(position);
 };
 
-export interface HintProps extends CommonProps {
+export interface HintProps extends CommonProps, Pick<HTMLAttributes<HTMLElement>, 'id' | 'role'> {
   /** @ignore */
   children?: React.ReactNode;
 
@@ -122,15 +128,24 @@ export class Hint extends React.PureComponent<HintProps, HintState> implements I
   private cx!: Emotion['cx'];
   private globalObject!: GlobalObject;
   private disableAnimationsOnOpen = false;
+  private featureFlags!: ReactUIFeatureFlags;
 
   private popupRef = React.createRef<Popup>();
+  private hintId = this.props.id || `Hint-${getRandomID()}`;
 
   public getAllowedPositions(): string[] | undefined {
     return this.props.allowedPositions;
   }
 
-  public componentDidUpdate(prevProps: HintProps) {
+  public componentDidUpdate(prevProps: HintProps, prevState: HintState) {
     const { opened, manual } = this.getProps();
+
+    if (!prevState.opened && this.state.opened) {
+      this.globalObject.document?.addEventListener('keydown', this.handleKeyDown);
+    } else if (prevState.opened && !this.state.opened) {
+      this.globalObject.document?.removeEventListener('keydown', this.handleKeyDown);
+    }
+
     if (!manual) {
       return;
     }
@@ -142,40 +157,59 @@ export class Hint extends React.PureComponent<HintProps, HintState> implements I
 
   public componentWillUnmount() {
     this.closeByHover(true);
+    this.globalObject.document?.removeEventListener('keydown', this.handleKeyDown);
   }
 
   public render(): React.JSX.Element {
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
           return (
-            <ThemeContext.Provider
-              value={ThemeFactory.create(
-                {
-                  popupMargin: theme.hintMargin,
-                  popupBorder: theme.hintBorder,
-                  popupBorderRadius: theme.hintBorderRadius,
-                },
-                this.theme,
-              )}
-            >
-              {this.renderMain()}
-            </ThemeContext.Provider>
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+                return (
+                  <ThemeContext.Provider
+                    value={ThemeFactory.create(
+                      {
+                        popupMargin: theme.hintMargin,
+                        popupBorder: theme.hintBorder,
+                        popupBorderRadius: theme.hintBorderRadius,
+                      },
+                      this.theme,
+                    )}
+                  >
+                    {this.renderMain()}
+                  </ThemeContext.Provider>
+                );
+              }}
+            </ThemeContext.Consumer>
           );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
   public renderMain(): React.JSX.Element {
     const { disableAnimations, useWrapper } = this.getProps();
+    const popupA11yProps = this.featureFlags.enableDropdownsA11y
+      ? {
+          id: this.hintId,
+          role: this.props.role || 'tooltip',
+          anchorAttributes: { 'aria-describedby': this.state.opened ? this.hintId : undefined },
+        }
+      : {
+          ...(this.props.id ? { id: this.props.id } : {}),
+          ...(this.props.role ? { role: this.props.role } : {}),
+        };
 
     return (
       <CommonWrapper rootNodeRef={this.setRootNode} {...this.props}>
         <Popup
+          {...popupA11yProps}
           hasPin={false}
           opened={this.state.opened}
           anchorElement={this.props.children}
@@ -191,6 +225,8 @@ export class Hint extends React.PureComponent<HintProps, HintState> implements I
           disableAnimations={disableAnimations || this.disableAnimationsOnOpen}
           onMouseEnter={this.handleMouseEnter}
           onMouseLeave={this.handleMouseLeave}
+          onFocus={this.handleFocus}
+          onBlur={this.handleBlur}
           useWrapper={useWrapper}
           ref={this.popupRef}
           withoutMobile
@@ -227,6 +263,13 @@ export class Hint extends React.PureComponent<HintProps, HintState> implements I
     return this.props.allowedPositions;
   };
 
+  private handleKeyDown = (e: KeyboardEvent) => {
+    if (isKeyEscape(e) && this.state.opened && this.featureFlags?.enableDropdownsA11y) {
+      e.stopPropagation();
+      this.closeByHover();
+    }
+  };
+
   private handleMouseEnter = (e: MouseEventType) => {
     if (!this.getProps().manual && !this.timer && !this.state.opened) {
       const delay = getShowDelay(this.globalObject, this.getProps().delayBeforeShow);
@@ -240,6 +283,22 @@ export class Hint extends React.PureComponent<HintProps, HintState> implements I
     if (this.props.onMouseEnter) {
       this.props.onMouseEnter(e);
     }
+  };
+
+  private handleFocus = () => {
+    if (!this.featureFlags?.enableDropdownsA11y) {
+      return;
+    }
+    if (!this.getProps().manual && !this.timer) {
+      this.timer = setTimeout(this.open, 400);
+    }
+  };
+
+  private handleBlur = () => {
+    if (!this.featureFlags?.enableDropdownsA11y) {
+      return;
+    }
+    this.closeByHover();
   };
 
   private handleMouseLeave = (e: MouseEventType) => {

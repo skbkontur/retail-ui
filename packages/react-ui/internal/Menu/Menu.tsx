@@ -1,5 +1,5 @@
 import type { Emotion } from '@emotion/css/create-instance';
-import type { CSSProperties, HTMLAttributes } from 'react';
+import type { AriaAttributes, CSSProperties, HTMLAttributes } from 'react';
 import React from 'react';
 
 import type { MenuItem } from '../../components/MenuItem/index.js';
@@ -11,7 +11,17 @@ import type { ScrollContainerScrollStateY } from '../../components/ScrollContain
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import { getDOMRect } from '../../lib/dom/getDOMRect.js';
 import { scrollYCenterIntoNearestScrollable } from '../../lib/dom/scrollYCenterIntoNearestScrollable.js';
-import { isKeyArrowDown, isKeyArrowUp, isKeyEnter } from '../../lib/events/keyboard/identifiers.js';
+import {
+  isKeyArrowDown,
+  isKeyArrowUp,
+  isKeyEnter,
+  isKeyEnd,
+  isKeyHome,
+  isKeySpace,
+} from '../../lib/events/keyboard/identifiers.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
 import { isBrowser } from '../../lib/globalObject.js';
 import { isInstanceOf } from '../../lib/isInstanceOf.js';
@@ -30,7 +40,11 @@ import { getStyles } from './Menu.styles.js';
 import { MenuContext } from './MenuContext.js';
 import { MenuNavigation } from './MenuNavigation.js';
 
-export interface MenuProps extends CommonProps, Pick<HTMLAttributes<HTMLDivElement>, 'id'> {
+export interface MenuProps
+  extends
+    CommonProps,
+    Pick<HTMLAttributes<HTMLDivElement>, 'id' | 'role' | 'tabIndex'>,
+    Pick<AriaAttributes, 'aria-labelledby' | 'aria-label'> {
   children: React.ReactNode;
   hasMargin?: boolean;
   /**
@@ -60,12 +74,14 @@ export interface MenuProps extends CommonProps, Pick<HTMLAttributes<HTMLDivEleme
    */
   cyclicSelection?: boolean;
   initialSelectedItemIndex?: number;
+  onHighlight?: (id?: string) => void;
 }
 
 export interface MenuState {
   maxHeight: number | string;
   scrollState: ScrollContainerScrollStateY;
   enableIconPadding: boolean;
+  activeItemId?: string;
 }
 
 export const MenuDataTids = {
@@ -115,6 +131,7 @@ export class Menu extends React.PureComponent<MenuProps, MenuState> {
   private cx!: Emotion['cx'];
   private styles!: ReturnType<typeof getStyles>;
   private theme!: Theme;
+  private featureFlags!: ReactUIFeatureFlags;
   private scrollContainer: Nullable<ScrollContainer>;
   private isMobileLayout!: boolean;
   private unmounted = false;
@@ -130,12 +147,17 @@ export class Menu extends React.PureComponent<MenuProps, MenuState> {
   }
 
   public componentDidMount(): void {
+    this.menuNavigation.onHighlight = this.handleHighlight;
     this.setInitialSelection();
     this.calculateMaxHeight();
     this.unmounted = false;
   }
 
   public componentDidUpdate(prevProps: MenuProps): void {
+    if (prevProps.onHighlight !== this.props.onHighlight) {
+      this.menuNavigation.onHighlight = this.handleHighlight;
+    }
+
     if (this.shouldRecalculateMaxHeight(prevProps)) {
       this.calculateMaxHeight();
     }
@@ -151,6 +173,10 @@ export class Menu extends React.PureComponent<MenuProps, MenuState> {
     this.focusOnRootElement();
   }
 
+  public getItemsCount() {
+    return this.menuNavigation.items.length;
+  }
+
   private focusOnRootElement = (): void => {
     const rootNode = getRootNode(this);
     if (isInstanceOf(rootNode, this.globalObject.HTMLElement)) {
@@ -158,16 +184,28 @@ export class Menu extends React.PureComponent<MenuProps, MenuState> {
     }
   };
 
+  private handleHighlight = (id?: string) => {
+    this.setState({ activeItemId: id });
+    this.props.onHighlight?.(id);
+  };
+
   public render() {
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
-          return this.renderMain();
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
+          return (
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+                return this.renderMain();
+              }}
+            </ThemeContext.Consumer>
+          );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -198,6 +236,22 @@ export class Menu extends React.PureComponent<MenuProps, MenuState> {
    */
   public reset(): void {
     this.menuNavigation.reset();
+  }
+
+  /**
+   * @public
+   */
+  public highlightFirst(): void {
+    this.menuNavigation.highlightFirst();
+    this.scrollToSelected();
+  }
+
+  /**
+   * @public
+   */
+  public highlightLast(): void {
+    this.menuNavigation.highlightLast();
+    this.scrollToSelected();
   }
 
   /**
@@ -246,12 +300,20 @@ export class Menu extends React.PureComponent<MenuProps, MenuState> {
       bottom: `${this.theme.scrollContainerScrollBarOffsetY}`,
     };
 
+    const tabIndex = this.props.tabIndex ?? (this.featureFlags.enableDropdownsA11y ? -1 : 0);
     const isMobile = this.isMobileLayout;
     const themeGTE6_1 = isThemeGTE(this.theme, '6.1');
+
     return (
       <CommonWrapper rootNodeRef={this.setRootNode} {...this.props}>
         <div
           data-tid={MenuDataTids.root}
+          role={this.props.role}
+          aria-label={this.props['aria-label']}
+          aria-labelledby={this.props['aria-labelledby']}
+          aria-activedescendant={
+            this.props.role === 'menu' && this.featureFlags.enableDropdownsA11y ? this.state.activeItemId : undefined
+          }
           className={this.cx(getAlignRightClass(this.props, this.cx, this.styles), {
             [this.styles.root(this.theme)]: true,
             [this.styles.hasMargin(this.theme)]: hasMargin,
@@ -262,7 +324,7 @@ export class Menu extends React.PureComponent<MenuProps, MenuState> {
           style={this.getStyle(this.props)}
           id={this.props.id}
           onKeyDown={this.handleKeyDown}
-          tabIndex={0}
+          tabIndex={tabIndex}
         >
           {this.props.header && this.renderHeader()}
           <ScrollContainer
@@ -286,6 +348,7 @@ export class Menu extends React.PureComponent<MenuProps, MenuState> {
                   onItemClick: this.props.onItemClick,
                   enableIconPadding: this.state.enableIconPadding,
                   setEnableIconPadding: this.setEnableIconPadding,
+                  isMenuRole: this.props.role === 'menu',
                 }}
               >
                 {this.props.children}
@@ -454,6 +517,8 @@ export class Menu extends React.PureComponent<MenuProps, MenuState> {
       return;
     }
 
+    const a11yEnabled = this.featureFlags?.enableDropdownsA11y;
+
     if (isKeyArrowUp(event)) {
       event.preventDefault();
       this.up();
@@ -461,7 +526,21 @@ export class Menu extends React.PureComponent<MenuProps, MenuState> {
       event.preventDefault();
       this.down();
     } else if (isKeyEnter(event)) {
-      this.menuNavigation.select(event);
+      if (a11yEnabled) {
+        this.enter(event);
+        event.preventDefault();
+      } else {
+        this.menuNavigation.select(event);
+      }
+    } else if (a11yEnabled && isKeySpace(event)) {
+      this.enter(event);
+      event.preventDefault();
+    } else if (a11yEnabled && isKeyHome(event)) {
+      event.preventDefault();
+      this.highlightFirst();
+    } else if (a11yEnabled && isKeyEnd(event)) {
+      event.preventDefault();
+      this.highlightLast();
     }
   };
 

@@ -125,70 +125,72 @@ describe('Button', () => {
     expect(screen.getByRole('button')).not.toHaveFocus();
   });
 
-  it('props aria-describedby applied correctly', () => {
-    render(
-      <div>
-        <Button aria-describedby="elementId" />
-        <p id="elementId">Description</p>
-      </div>,
-    );
-    const button = screen.getByRole('button');
-    expect(button).toHaveAttribute('aria-describedby', 'elementId');
-    expect(button).toHaveAccessibleDescription('Description');
-  });
+  describe('a11y', () => {
+    it('props aria-describedby applied correctly', () => {
+      render(
+        <div>
+          <Button aria-describedby="elementId" />
+          <p id="elementId">Description</p>
+        </div>,
+      );
+      const button = screen.getByRole('button');
+      expect(button).toHaveAttribute('aria-describedby', 'elementId');
+      expect(button).toHaveAccessibleDescription('Description');
+    });
 
-  it('passes `aria-haspopup` attribute', () => {
-    render(<Button aria-haspopup />);
+    it('passes `aria-haspopup` attribute', () => {
+      render(<Button aria-haspopup />);
 
-    expect(screen.getByRole('button')).toHaveAttribute('aria-haspopup', 'true');
-  });
+      expect(screen.getByRole('button')).toHaveAttribute('aria-haspopup', 'true');
+    });
 
-  it('passes `aria-expanded` attribute', () => {
-    render(<Button aria-expanded />);
+    it('passes `aria-expanded` attribute', () => {
+      render(<Button aria-expanded />);
 
-    expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
-  });
+      expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+    });
 
-  it('passes correct value into `aria-controls` attribute', () => {
-    const controlsId = 'controls';
-    render(<Button aria-controls={controlsId} />);
+    it('passes correct value into `aria-controls` attribute', () => {
+      const controlsId = 'controls';
+      render(<Button aria-controls={controlsId} />);
 
-    expect(screen.getByRole('button')).toHaveAttribute('aria-controls', controlsId);
-  });
+      expect(screen.getByRole('button')).toHaveAttribute('aria-controls', controlsId);
+    });
 
-  it('passes correct value to `aria-label` attribute', () => {
-    const label = 'label';
-    render(<Button aria-label={label} />);
+    it('passes correct value to `aria-label` attribute', () => {
+      const label = 'label';
+      render(<Button aria-label={label} />);
 
-    expect(screen.getByLabelText(label)).toBeInTheDocument();
-  });
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    });
 
-  it('passes correct value to `role` attribute', () => {
-    const role = 'link';
-    render(<Button role={role} />);
+    it('passes correct value to `role` attribute', () => {
+      const role = 'link';
+      render(<Button role={role} />);
 
-    expect(screen.getByRole(role)).toBeInTheDocument();
-  });
+      expect(screen.getByRole(role)).toBeInTheDocument();
+    });
 
-  it('switches `aria-checked` from `false` to `true`', async () => {
-    const Component = () => {
-      const [isChecked, setIsChecked] = useState(false);
-      return <Button role="switch" onClick={() => setIsChecked(true)} aria-checked={isChecked} />;
-    };
+    it('switches `aria-checked` from `false` to `true`', async () => {
+      const Component = () => {
+        const [isChecked, setIsChecked] = useState(false);
+        return <Button role="switch" onClick={() => setIsChecked(true)} aria-checked={isChecked} />;
+      };
 
-    render(<Component />);
+      render(<Component />);
 
-    const button = screen.getByRole('switch');
-    expect(button).not.toBeChecked();
-    await userEvent.click(button);
-    expect(button).toBeChecked();
-  });
+      const button = screen.getByRole('switch');
+      expect(button).not.toBeChecked();
+      await userEvent.click(button);
+      expect(button).toBeChecked();
+    });
 
-  it('passes correct value to `aria-disabled` attribute', () => {
-    render(<Button aria-disabled="true" />);
-    const button = screen.getByRole('button');
-    expect(button).toHaveAttribute('aria-disabled', 'true');
-    expect(button).toHaveClass(globalClasses.disabled);
+    it('passes correct value to `aria-disabled` attribute', () => {
+      render(<Button aria-disabled="true" />);
+      const button = screen.getByRole('button');
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).toHaveClass(globalClasses.disabled);
+    });
   });
 
   it('event `onClickCapture` works correctly', async () => {

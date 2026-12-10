@@ -7,6 +7,9 @@ import type { Input, InputIconType, ShowClearIcon } from '../../components/Input
 import type { MaskedInputOnBeforePasteValue, MaskedInputProps } from '../../components/MaskedInput/index.js';
 import type { MenuItemState } from '../../components/MenuItem/index.js';
 import { responsiveLayout } from '../../components/ResponsiveLayout/decorator.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
 import { REACT_MAJOR_VERSION } from '../../lib/react-is.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
@@ -30,7 +33,7 @@ export * from './tids.js';
 
 export interface CustomComboBoxProps<T>
   extends
-    Pick<AriaAttributes, 'aria-describedby' | 'aria-label'>,
+    Pick<AriaAttributes, 'aria-labelledby' | 'aria-describedby' | 'aria-label'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'>,
     CommonProps,
     Partial<Pick<MaskedInputProps, 'mask' | 'maskChar' | 'formatChars'>> {
@@ -99,6 +102,7 @@ export interface CustomComboBoxState<T> {
   focused: boolean;
   repeatRequest: () => void;
   requestStatus: ComboBoxRequestStatus;
+  activeItemId?: string;
 }
 
 export const DELAY_BEFORE_SHOW_LOADER = 300;
@@ -114,6 +118,7 @@ export const DefaultState = {
   textValue: '',
   repeatRequest: () => undefined,
   requestStatus: ComboBoxRequestStatus.Unknown,
+  activeItemId: undefined,
 };
 
 @withRenderEnvironment
@@ -183,6 +188,7 @@ export class CustomComboBox<T> extends React.PureComponent<CustomComboBoxProps<T
   public getRootNode!: TGetRootNode;
   private setRootNode!: TSetRootNode;
   private size!: SizeProp;
+  private featureFlags!: ReactUIFeatureFlags;
 
   /**
    * @public
@@ -270,6 +276,17 @@ export class CustomComboBox<T> extends React.PureComponent<CustomComboBoxProps<T
   }
 
   public render() {
+    return (
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
+          return this.renderContent();
+        }}
+      </ReactUIFeatureFlagsContext.Consumer>
+    );
+  }
+
+  private renderContent() {
     const viewProps = {
       align: this.props.align,
       borderless: this.props.borderless,
@@ -292,6 +309,7 @@ export class CustomComboBox<T> extends React.PureComponent<CustomComboBoxProps<T
       warning: this.props.warning,
       'aria-describedby': this.props['aria-describedby'],
       'aria-label': this.props['aria-label'],
+      'aria-labelledby': this.props['aria-labelledby'],
       id: this.props.id,
       width: this.props.width,
       maxLength: this.props.maxLength,
@@ -317,7 +335,11 @@ export class CustomComboBox<T> extends React.PureComponent<CustomComboBoxProps<T
       onClearCrossClick: () => this.dispatch({ type: 'ClearCrossClick' }),
       onInputKeyDown: (event: React.KeyboardEvent) => {
         event.persist();
-        this.dispatch({ type: 'KeyPress', event });
+        this.dispatch({
+          type: 'KeyPress',
+          event,
+          enableDropdownsA11y: this.featureFlags?.enableDropdownsA11y,
+        });
       },
       onMouseEnter: this.props.onMouseEnter,
       onMouseOver: this.props.onMouseOver,
@@ -343,6 +365,9 @@ export class CustomComboBox<T> extends React.PureComponent<CustomComboBoxProps<T
       viewMode: this.props.viewMode,
       maxRows: this.props.maxRows,
       preventIconsOffset: this.props.preventIconsOffset,
+      activeItemId: this.state.activeItemId,
+      onHighlight: this.handleHighlight,
+      isItemSelected: this.isItemSelected,
     };
 
     return (
@@ -422,6 +447,10 @@ export class CustomComboBox<T> extends React.PureComponent<CustomComboBoxProps<T
     });
   };
 
+  private handleHighlight = (id?: string) => {
+    this.dispatch({ type: 'HighlightItem', id });
+  };
+
   private handleFocus = () => {
     if (this.focused) {
       return;
@@ -487,5 +516,10 @@ export class CustomComboBox<T> extends React.PureComponent<CustomComboBoxProps<T
     }
 
     this.dispatch({ type: 'ArrowClick', isRequestActive: Boolean(this.cancelationToken) });
+  };
+
+  private isItemSelected = (item: T): boolean => {
+    const { value, itemToId } = this.props;
+    return value !== null && value !== undefined && itemToId(value) === itemToId(item);
   };
 }

@@ -12,6 +12,9 @@ import type { MenuItemState } from '../../components/MenuItem/index.js';
 import { responsiveLayout } from '../../components/ResponsiveLayout/decorator.js';
 import { Spinner } from '../../components/Spinner/index.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { getMenuPositions } from '../../lib/getMenuPositions.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
 import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode/index.js';
@@ -42,7 +45,7 @@ import { getComboBoxTheme } from './getComboBoxTheme.js';
 
 interface ComboBoxViewProps<T>
   extends
-    Pick<AriaAttributes, 'aria-describedby' | 'aria-label'>,
+    Pick<AriaAttributes, 'aria-labelledby' | 'aria-describedby' | 'aria-label'>,
     Pick<HTMLAttributes<HTMLElement>, 'id'>,
     CommonProps,
     Partial<Pick<MaskedInputProps, 'mask' | 'maskChar' | 'formatChars'>> {
@@ -112,6 +115,9 @@ interface ComboBoxViewProps<T>
   viewMode?: ComboBoxViewMode;
   maxRows?: number;
   preventIconsOffset?: boolean;
+  activeItemId?: string;
+  onHighlight?: (id?: string) => void;
+  isItemSelected?: (item: T) => boolean;
 }
 
 type DefaultProps<T> = Required<
@@ -137,6 +143,7 @@ export const ComboBoxViewIds = {
 interface ComboBoxViewState {
   anchorElement: Nullable<Element>;
   clearCrossShowed: boolean;
+  userInteracted: boolean;
 }
 
 @withRenderEnvironment
@@ -177,11 +184,13 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
   private cx!: Emotion['cx'];
   private theme!: Theme;
   private size!: SizeProp;
+  private featureFlags!: ReactUIFeatureFlags;
   private menuId = ComboBoxViewIds.menu + getRandomID();
 
   public state: ComboBoxViewState = {
     anchorElement: null,
     clearCrossShowed: this.props.showClearIcon === 'always' && !!this.props.value?.toString(),
+    userInteracted: false,
   };
 
   public componentDidMount() {
@@ -211,6 +220,10 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
     if (props.editing && !prevProps.editing && input) {
       input.focus();
     }
+
+    if (prevProps.opened && !props.opened) {
+      this.setState({ userInteracted: false });
+    }
   }
 
   public render() {
@@ -218,12 +231,19 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
     this.maskedInputStyles = getMaskedInputStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = getComboBoxTheme(theme);
-          return <ThemeContext.Provider value={this.theme}>{this.renderMain()}</ThemeContext.Provider>;
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
+          return (
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = getComboBoxTheme(theme);
+                return <ThemeContext.Provider value={this.theme}>{this.renderMain()}</ThemeContext.Provider>;
+              }}
+            </ThemeContext.Consumer>
+          );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -245,6 +265,8 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
             onMouseOver={onMouseOver}
+            onMouseDown={this.handleInteraction}
+            onKeyDown={this.handleInteraction}
             ref={this.setRootNode}
           >
             {input}
@@ -273,8 +295,11 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
       <ComboBoxMenu
         hasMargin={false}
         menuId={this.menuId}
+        aria-label={this.props['aria-label']}
+        aria-labelledby={this.props['aria-labelledby'] ?? this.props.id}
         items={items}
         loading={loading}
+        isItemSelected={this.state.userInteracted ? this.props.isItemSelected : undefined}
         maxMenuHeight={maxMenuHeight}
         onValueChange={this.handleItemSelect}
         opened={opened}
@@ -290,6 +315,7 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
         isMobile={this.isMobileLayout}
         size={this.size}
         preventIconsOffset={preventIconsOffset}
+        onHighlight={this.props.onHighlight}
       />
     );
   };
@@ -339,6 +365,18 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
       placeholder,
       rightIcon,
       size: themeGTE6_1 ? this.size : undefined,
+      ...(this.featureFlags?.enableDropdownsA11y
+        ? {
+            role: 'combobox',
+            'aria-expanded': true,
+            'aria-autocomplete': 'list' as const,
+            'aria-controls': this.menuId,
+            'aria-activedescendant': this.state.userInteracted ? this.props.activeItemId : undefined,
+          }
+        : {}),
+      'aria-label': this.props['aria-label'],
+      'aria-labelledby': this.props['aria-labelledby'],
+      'aria-describedby': this.props['aria-describedby'],
     };
 
     const themeDependantProps = themeGTE6_1
@@ -352,7 +390,13 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
 
     return (
       opened && (
-        <MobilePopup {...themeDependantProps} onCloseRequest={this.props.onMobileClose} opened>
+        <MobilePopup
+          {...themeDependantProps}
+          aria-label={this.props['aria-label']}
+          aria-labelledby={this.props['aria-labelledby']}
+          onCloseRequest={this.props.onMobileClose}
+          opened
+        >
           {this.getComboBoxMenu()}
         </MobilePopup>
       )
@@ -392,6 +436,7 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
       inputMode,
       'aria-describedby': ariaDescribedby,
       'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
       showClearIcon,
       mask,
       maskChar,
@@ -400,6 +445,7 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
     } = this.props;
 
     const rightIcon = this.getRightIcon();
+    const activeDescendant = this.props.opened && this.state.userInteracted ? this.props.activeItemId : undefined;
 
     const inputProps = {
       id,
@@ -409,7 +455,12 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
       error,
       maxLength: this.props.maxLength,
       onBlur: isMobile ? undefined : onInputBlur,
-      onValueChange: onInputValueChange,
+      onValueChange: (value: string) => {
+        this.handleInteraction();
+        if (onInputValueChange) {
+          onInputValueChange(value);
+        }
+      },
       onFocus: onInputFocus,
       onClick: isMobile ? this.handleMobileFocus : onInputClick,
       leftIcon,
@@ -425,8 +476,17 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
       'aria-describedby': ariaDescribedby,
       'aria-controls': this.menuId,
       'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
       showClearIcon,
       size: this.size,
+      ...(this.featureFlags?.enableDropdownsA11y
+        ? {
+            role: 'combobox',
+            'aria-expanded': !!this.props.opened,
+            'aria-autocomplete': 'list' as const,
+            'aria-activedescendant': activeDescendant,
+          }
+        : {}),
     };
 
     const multilineTextareaProps = {
@@ -478,10 +538,16 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
         width="100%"
         ref={refInputLikeText}
         aria-describedby={ariaDescribedby}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledby}
         aria-controls={this.menuId}
         showClearIcon={showClearIcon}
         className={this.cx(mask && this.maskedInputStyles.root(this.theme))}
         onClearCrossClick={this.props.onClearCrossClick}
+        role={inputProps.role}
+        aria-expanded={inputProps['aria-expanded']}
+        aria-autocomplete={inputProps['aria-autocomplete']}
+        aria-activedescendant={inputProps['aria-activedescendant']}
       >
         {isNonNullable(value) && renderValue ? renderValue(value) : null}
       </InputLikeText>
@@ -492,6 +558,12 @@ export class ComboBoxView<T> extends React.Component<ComboBoxViewProps<T>, Combo
     this.props.onInputClick?.();
 
     this.mobileInput?.focus();
+  };
+
+  private handleInteraction = () => {
+    if (!this.state.userInteracted) {
+      this.setState({ userInteracted: true });
+    }
   };
 
   private handleItemSelect = (item: T) => {

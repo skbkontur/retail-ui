@@ -1,5 +1,6 @@
 import type { Emotion } from '@emotion/css/create-instance';
-import React, { type JSX } from 'react';
+import type { AriaAttributes, HTMLAttributes, JSX } from 'react';
+import React from 'react';
 import warning from 'warning';
 
 import { CloseButtonIcon } from '../../internal/CloseButtonIcon/CloseButtonIcon.js';
@@ -11,10 +12,16 @@ import { RenderLayer } from '../../internal/RenderLayer/index.js';
 import type { RenderLayerProps } from '../../internal/RenderLayer/index.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import { isTestEnv } from '../../lib/currentEnvironment.js';
+import { getTabbableElements } from '../../lib/dom/tabbableHelpers.js';
+import { isKeyEscape, isKeyTab } from '../../lib/events/keyboard/identifiers.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject, SafeTimer } from '../../lib/globalObject.js';
 import type { InstanceWithAnchorElement } from '../../lib/InstanceWithAnchorElement.js';
 import { isInstanceOf } from '../../lib/isInstanceOf.js';
 import { containsTargetOrRenderContainer } from '../../lib/listenFocusOutside.js';
+import { locale } from '../../lib/locale/decorators.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
 import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode/index.js';
 import { rootNode } from '../../lib/rootNode/index.js';
@@ -23,10 +30,12 @@ import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../lib/theming/ThemeFactory.js';
 import type { SizeProp } from '../../lib/types/props.js';
-import { isNullable } from '../../lib/utils.js';
+import { getRandomID, isNullable } from '../../lib/utils.js';
 import type { MouseEventType } from '../../typings/event-types.js';
 import type { Nullable } from '../../typings/utility-types.js';
 import { ResponsiveLayout } from '../ResponsiveLayout/ResponsiveLayout.js';
+import type { TooltipLocale } from './locale/index.js';
+import { TooltipLocaleHelper } from './locale/index.js';
 import { getStyles } from './Tooltip.styles.js';
 
 export type TooltipTrigger =
@@ -47,7 +56,11 @@ export type TooltipTrigger =
   /** Управление через публичные функции show и hide */
   | 'manual';
 
-export interface TooltipProps extends CommonProps {
+export interface TooltipProps
+  extends
+    CommonProps,
+    Pick<AriaAttributes, 'aria-label'>,
+    Pick<HTMLAttributes<HTMLElement>, 'role'> {
   /** @ignore */
   children?: React.ReactNode;
 
@@ -175,6 +188,7 @@ type DefaultProps = Required<Pick<TooltipProps, 'trigger' | 'disableAnimations' 
 @withRenderEnvironment
 @rootNode
 @withSize
+@locale('Tooltip', TooltipLocaleHelper)
 export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> implements InstanceWithAnchorElement {
   public static __KONTUR_REACT_UI__ = 'Tooltip';
   public static displayName = 'Tooltip';
@@ -202,6 +216,8 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
   private isMobileLayout = false;
   private isMobileInteraction = false;
   private globalObject!: GlobalObject;
+  private featureFlags!: ReactUIFeatureFlags;
+  private readonly locale!: TooltipLocale;
   private emotion!: Emotion;
   private cx!: Emotion['cx'];
   private styles!: ReturnType<typeof getStyles>;
@@ -212,10 +228,12 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
   private clickTimeout: Nullable<number>;
   private contentElement: Nullable<HTMLElement> = null;
   private clickedOutside = true;
+  private hasWarnedAboutFocusableContent = false;
   public getRootNode!: TGetRootNode;
   private setRootNode!: TSetRootNode;
 
   private popupRef = React.createRef<Popup>();
+  private tooltipId = `Tooltip-${getRandomID()}`;
 
   public getAllowedPositions(): string[] {
     return this.props.allowedPositions ? this.props.allowedPositions : DefaultPositions;
@@ -225,54 +243,109 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
     this.validateProps(this.getProps());
   }
 
-  public componentDidUpdate() {
+  public componentDidUpdate(_prevProps: TooltipProps, prevState: TooltipState) {
     const { trigger } = this.getProps();
 
     this.validateProps(this.getProps());
     if (trigger === 'closed' && this.state.opened) {
       this.close();
     }
+
+    if (!prevState.opened && this.state.opened) {
+      this.globalObject.document?.addEventListener('keydown', this.handleKeyDown);
+    } else if (prevState.opened && !this.state.opened) {
+      this.globalObject.document?.removeEventListener('keydown', this.handleKeyDown);
+    }
   }
 
   public componentWillUnmount() {
     this.clearHoverTimeout();
     this.clearClickTimeout();
+    this.globalObject.document?.removeEventListener('keydown', this.handleKeyDown);
   }
+
+  private handleKeyDown = (event: KeyboardEvent) => {
+    if (!this.state.opened) {
+      return;
+    }
+
+    if (isKeyEscape(event) && this.featureFlags?.enableDropdownsA11y) {
+      event.stopPropagation();
+      if (this.props.onCloseRequest) {
+        this.props.onCloseRequest(event);
+      }
+      this.close();
+      const anchor = this.getAnchorElement();
+      if (isInstanceOf(anchor, this.globalObject.HTMLElement)) {
+        anchor.focus();
+      }
+    }
+
+    this.handleDialogTab(event);
+  };
+
+  private handleDialogTab = (event: KeyboardEvent) => {
+    if (!isKeyTab(event) || this.props.role !== 'dialog' || !this.contentElement) {
+      return;
+    }
+
+    const tabbables = getTabbableElements(this.contentElement);
+    const activeElement = this.globalObject.document?.activeElement;
+    const isOnFirst = activeElement === tabbables[0];
+    const isOnLast = activeElement === tabbables[tabbables.length - 1];
+    const shouldReturnFocusToAnchor = tabbables.length === 0 || (event.shiftKey ? isOnFirst : isOnLast);
+
+    if (shouldReturnFocusToAnchor) {
+      event.preventDefault();
+      const anchor = this.getAnchorElement();
+      if (isInstanceOf(anchor, this.globalObject.HTMLElement)) {
+        const firstTabbableInAnchor = getTabbableElements(anchor)[0];
+        (firstTabbableInAnchor ?? anchor).focus();
+      }
+    }
+  };
 
   public render(): React.JSX.Element {
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = theme;
-          this.sizeVariables = this.getSizeVariables();
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
           return (
-            <ThemeContext.Provider
-              value={ThemeFactory.create(
-                {
-                  popupBackground: theme.tooltipBg,
-                  popupBorder: theme.tooltipBorder,
-                  popupBorderRadius: this.sizeVariables.borderRadius,
-                  popupPinSize: this.sizeVariables.pinSize,
-                  popupPinOffsetX: this.sizeVariables.pinOffsetX,
-                  popupPinOffsetY: this.sizeVariables.pinOffsetY,
-                  popupMargin: this.sizeVariables.margin,
-                },
-                theme,
-              )}
-            >
-              <ResponsiveLayout customMediaQueries={{ canHover: '(hover: hover)' }}>
-                {(layout) => {
-                  this.isMobileLayout = layout.isMobile;
-                  this.isMobileInteraction = layout.isMobile && !layout.canHover;
-                  return this.renderMain();
-                }}
-              </ResponsiveLayout>
-            </ThemeContext.Provider>
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = theme;
+                this.sizeVariables = this.getSizeVariables();
+                return (
+                  <ThemeContext.Provider
+                    value={ThemeFactory.create(
+                      {
+                        popupBackground: theme.tooltipBg,
+                        popupBorder: theme.tooltipBorder,
+                        popupBorderRadius: this.sizeVariables.borderRadius,
+                        popupPinSize: this.sizeVariables.pinSize,
+                        popupPinOffsetX: this.sizeVariables.pinOffsetX,
+                        popupPinOffsetY: this.sizeVariables.pinOffsetY,
+                        popupMargin: this.sizeVariables.margin,
+                      },
+                      theme,
+                    )}
+                  >
+                    <ResponsiveLayout customMediaQueries={{ canHover: '(hover: hover)' }}>
+                      {(layout) => {
+                        this.isMobileLayout = layout.isMobile;
+                        this.isMobileInteraction = layout.isMobile && !layout.canHover;
+                        return this.renderMain();
+                      }}
+                    </ResponsiveLayout>
+                  </ThemeContext.Provider>
+                );
+              }}
+            </ThemeContext.Consumer>
           );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
 
@@ -304,9 +377,11 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
       return null;
     }
 
+    const isDialog = (this.props.role || 'tooltip') === 'dialog';
     const icon = (
       <CloseButtonIcon
-        tabbable={false}
+        aria-label={this.locale.closeButtonAriaLabel}
+        tabbable={this.featureFlags.enableDropdownsA11y && isDialog}
         side={parseInt(this.theme.tooltipCloseBtnSide)}
         color={this.theme.tooltipCloseBtnColor}
         colorHover={this.theme.tooltipCloseBtnHoverColor}
@@ -380,9 +455,27 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
   ) {
     const { disableAnimations } = this.getProps();
     const trigger = this.getTrigger();
+    const role = this.props.role || 'tooltip';
+    const isDialog = role === 'dialog';
+    const isOpened = popupProps.opened ?? this.state.opened;
+
+    const anchorAttributes: React.HTMLAttributes<HTMLElement> = isDialog
+      ? {
+          'aria-haspopup': 'dialog',
+          'aria-expanded': isOpened,
+          'aria-controls': this.tooltipId,
+        }
+      : {
+          'aria-describedby': isOpened ? this.tooltipId : undefined,
+        };
+    const gatedAnchorAttributes = this.featureFlags.enableDropdownsA11y ? anchorAttributes : {};
     return (
       <CommonWrapper rootNodeRef={this.setRootNode} {...this.props}>
         <Popup
+          id={this.featureFlags.enableDropdownsA11y ? this.tooltipId : undefined}
+          role={this.props.role || (this.featureFlags.enableDropdownsA11y ? role : undefined)}
+          aria-label={this.props['aria-label']}
+          anchorAttributes={gatedAnchorAttributes}
           data-tid={TooltipDataTids.root}
           anchorElement={anchorElement}
           getAnchorOffsetY={this.props.getAnchorOffsetY}
@@ -395,7 +488,7 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
           positions={this.getPositions()}
           pos={this.getPos()}
           ignoreHover={trigger === 'hoverAnchor'}
-          onOpen={this.props.onOpen}
+          onOpen={this.handleOpen}
           onClose={this.props.onClose}
           tryPreserveFirstRenderedPosition
           ref={this.popupRef}
@@ -434,13 +527,33 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
 
   private refContent = (node: HTMLElement | null) => {
     this.contentElement = node;
+    if (node) {
+      this.validateContentFocusability(node);
+    }
   };
+
+  private validateContentFocusability(node: HTMLElement): void {
+    const role = this.props.role || 'tooltip';
+    if (!this.featureFlags.enableDropdownsA11y || role === 'dialog' || this.hasWarnedAboutFocusableContent) {
+      return;
+    }
+
+    if (getTabbableElements(node).length > 0) {
+      this.hasWarnedAboutFocusableContent = true;
+      warning(
+        false,
+        `[Tooltip]: tooltip content contains focusable elements. If the content should be focusable, ` +
+          `pass the 'role="dialog"' prop to the Tooltip, e.g. <Tooltip role="dialog">.`,
+      );
+    }
+  }
 
   private getPopupAndLayerProps(): {
     layerProps?: Partial<RenderLayerProps>;
     popupProps: Partial<PopupProps>;
   } {
     const props = this.props;
+    const isDialog = this.props.role === 'dialog';
     const useWrapper = !!props.children && this.getProps().useWrapper;
     const trigger = this.getTrigger();
 
@@ -458,6 +571,7 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
           layerProps: {
             active: true,
             onClickOutside: this.handleClickOutsideAnchor,
+            onFocusOutside: isDialog ? this.handleFocusOutside : undefined,
           },
           popupProps: {
             opened: true,
@@ -478,12 +592,19 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
           popupProps: {
             useWrapper,
           },
+          layerProps: isDialog
+            ? {
+                active: this.state.opened,
+                onFocusOutside: this.handleFocusOutside,
+              }
+            : undefined,
         };
       case 'click':
         return {
           layerProps: {
             active: this.state.opened,
             onClickOutside: this.handleClickOutsideAnchor,
+            onFocusOutside: isDialog ? this.handleFocusOutside : undefined,
           },
           popupProps: {
             onClick: this.handleClick,
@@ -505,6 +626,7 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
           layerProps: {
             active: this.state.opened,
             onClickOutside: this.handleClickOutsideAnchor,
+            onFocusOutside: isDialog ? this.handleFocusOutside : undefined,
           },
           popupProps: {
             onFocus: this.handleFocus,
@@ -527,6 +649,22 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
   private open = () => this.setState({ opened: true });
 
   private close = () => this.setState({ opened: false });
+
+  private handleOpen = () => {
+    const trigger = this.getTrigger();
+
+    if (this.props.role === 'dialog' && this.contentElement && (trigger === 'click' || trigger === 'manual')) {
+      const [firstTabbable] = getTabbableElements(this.contentElement);
+      if (firstTabbable) {
+        firstTabbable.focus();
+      } else {
+        this.contentElement.setAttribute('tabindex', '-1');
+        this.contentElement.focus();
+      }
+    }
+
+    this.props.onOpen?.();
+  };
 
   private clearHoverTimeout() {
     if (this.hoverTimeout) {
@@ -627,6 +765,13 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
       if (this.props.onCloseRequest) {
         this.props.onCloseRequest(event);
       }
+      this.close();
+    }
+  };
+
+  private handleFocusOutside = (event: Event) => {
+    if (this.isClickOutsideContent(event)) {
+      this.props.onCloseRequest?.(event);
       this.close();
     }
   };

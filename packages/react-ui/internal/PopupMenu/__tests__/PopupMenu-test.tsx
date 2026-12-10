@@ -3,7 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 
 import { MenuItem } from '../../../components/MenuItem/index.js';
-import { PopupDataTids, PopupIds } from '../../Popup/index.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
+import { MenuDataTids } from '../../Menu/index.js';
+import { PopupIds } from '../../Popup/index.js';
 import { PopupMenu } from '../PopupMenu.js';
 import type { PopupMenuCaptionProps } from '../PopupMenu.js';
 
@@ -32,6 +34,43 @@ describe('PopupMenu', () => {
     // Now the contents of the menu should be visible
     const visibleMenuItem = screen.queryByText(menuItemContent);
     expect(visibleMenuItem).toBeInTheDocument();
+  });
+
+  it.each([true, false])(
+    'prefers aria-label and aria-labelledby from the caption element (enableDropdownsA11y=%s)',
+    (enabled) => {
+      const popupMenu = (
+        <PopupMenu
+          aria-label="popup-label"
+          aria-labelledby="popup-labelledby"
+          caption={
+            <button aria-label="caption-label" aria-labelledby="caption-labelledby">
+              caption content
+            </button>
+          }
+        >
+          <MenuItem>menu item content</MenuItem>
+        </PopupMenu>
+      );
+
+      renderWithReactUIFeatureFlags(popupMenu, { enableDropdownsA11y: enabled });
+
+      const button = screen.getByRole('button');
+      expect(button).toHaveAttribute('aria-label', 'caption-label');
+      expect(button).toHaveAttribute('aria-labelledby', 'caption-labelledby');
+    },
+  );
+
+  it('uses PopupMenu aria-label and aria-labelledby when caption has none', () => {
+    render(
+      <PopupMenu aria-label="popup-label" aria-labelledby="popup-labelledby" caption={<button>caption content</button>}>
+        <MenuItem>menu item content</MenuItem>
+      </PopupMenu>,
+    );
+
+    const button = screen.getByRole('button');
+    expect(button).toHaveAttribute('aria-label', 'popup-label');
+    expect(button).toHaveAttribute('aria-labelledby', 'popup-labelledby');
   });
 
   it('should accept function as the caption', async () => {
@@ -113,37 +152,84 @@ describe('PopupMenu', () => {
     expect(onCloseCallback).toHaveBeenCalledTimes(1);
   });
 
-  it('prop `popupMenuId` sets an `id` for root of the popup', async () => {
-    const menuId = 'menu';
-    render(
-      <PopupMenu caption={<button>test</button>} popupMenuId={menuId}>
-        <p>test</p>
-      </PopupMenu>,
-    );
-    await userEvent.click(screen.getByRole('button'));
-
-    const menu = screen.getByTestId(PopupDataTids.root);
-    expect(menu).toHaveAttribute('id', menuId);
-  });
-
   describe('a11y', () => {
-    it('should set default value for aria-controls attribute', async () => {
-      render(
-        <PopupMenu caption={<button>test</button>}>
-          <p>test</p>
-        </PopupMenu>,
-      );
-      const button = screen.getByRole('button');
-      await userEvent.click(screen.getByRole('button'));
+    it('sets accessible attributes on caption and menu', async () => {
+      const ariaLabel = 'aria-label';
+      const captionId = 'captionId';
+      const popupMenuId = 'popupMenuId';
 
-      expect(button).toHaveAttribute('aria-controls', expect.stringContaining(PopupIds.root));
+      renderWithReactUIFeatureFlags(
+        <PopupMenu aria-label={ariaLabel} id={captionId} popupMenuId={popupMenuId} caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </PopupMenu>,
+        { enableDropdownsA11y: true },
+      );
+
+      const button = screen.getByRole('button');
+
+      expect(button).toHaveAttribute('id', captionId);
+      expect(button).toHaveAttribute('aria-haspopup', 'menu');
+      expect(button).toHaveAttribute('aria-label', ariaLabel);
+      expect(button).toHaveAttribute('aria-controls', popupMenuId);
+
+      await userEvent.click(button);
+
+      const menu = screen.getByRole('menu');
+      expect(menu).toHaveAttribute('id', popupMenuId);
+      expect(menu).toHaveAttribute('aria-labelledby', captionId);
     });
 
-    it('should set value for aria-controls attribute', () => {
-      const ariaControls = 'test';
-      render(<PopupMenu popupMenuId={ariaControls} caption={<button>test</button>} />);
+    it('uses generated ids for caption and menu when popupMenuId is not passed', async () => {
+      renderWithReactUIFeatureFlags(
+        <PopupMenu caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </PopupMenu>,
+        { enableDropdownsA11y: true },
+      );
 
-      expect(screen.getByRole('button')).toHaveAttribute('aria-controls', ariaControls);
+      const button = screen.getByRole('button');
+      await userEvent.click(button);
+
+      expect(button).toHaveAttribute('aria-controls', expect.stringContaining(PopupIds.root));
+
+      const menu = screen.getByRole('menu');
+      expect(menu).toHaveAttribute('id', button.getAttribute('aria-controls'));
+      expect(menu).toHaveAttribute('aria-labelledby', button.getAttribute('id'));
+    });
+
+    it('does not generate caption id without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <PopupMenu caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </PopupMenu>,
+        { enableDropdownsA11y: false },
+      );
+
+      const button = screen.getByRole('button');
+      await userEvent.click(button);
+
+      const controls = button.getAttribute('aria-controls') as string;
+      expect(button).not.toHaveAttribute('id');
+      expect(screen.getByTestId(MenuDataTids.root)).not.toHaveAttribute('id', controls);
+    });
+
+    it('does not set menu role and related attributes without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <PopupMenu popupMenuId="popupMenuId" caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </PopupMenu>,
+        { enableDropdownsA11y: false },
+      );
+
+      const button = screen.getByRole('button');
+      expect(button).toHaveAttribute('aria-controls', 'popupMenuId');
+      expect(button).not.toHaveAttribute('aria-haspopup');
+
+      await userEvent.click(button);
+
+      const menu = screen.getByTestId(MenuDataTids.root);
+      expect(menu).not.toHaveAttribute('role');
+      expect(menu).not.toHaveAttribute('aria-labelledby');
     });
 
     it('should change value of aria-expanded when opening and closing', async () => {
@@ -157,17 +243,197 @@ describe('PopupMenu', () => {
       expect(button).toHaveAttribute('aria-expanded', 'true');
     });
 
-    it('sets value for aria-label attribute', () => {
-      const ariaLabel = 'aria-label';
-      render(<PopupMenu aria-label={ariaLabel} caption={<button>test</button>} />);
+    it('should close menu and move focus to caption on Escape', async () => {
+      render(
+        <PopupMenu caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </PopupMenu>,
+      );
+      const button = screen.getByRole('button', { name: 'test' });
+      await userEvent.click(button);
 
-      expect(screen.getByRole('button')).toHaveAttribute('aria-label', ariaLabel);
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(button).toHaveFocus();
     });
 
-    it('has id attribute', () => {
-      const popupMenuId = 'popupMenuId';
-      const result = render(<PopupMenu id={popupMenuId} caption={<button>test</button>} />);
-      expect(result.container.querySelector(`button#${popupMenuId}`)).not.toBeNull();
+    it('should move focus inside menu on open', async () => {
+      render(
+        <PopupMenu caption={<button>test</button>}>
+          <MenuItem>Item</MenuItem>
+        </PopupMenu>,
+      );
+      const button = screen.getByRole('button', { name: 'test' });
+      await userEvent.click(button);
+
+      const menu = screen.getByTestId(MenuDataTids.root);
+      expect(menu.contains(document.activeElement)).toBe(true);
+    });
+
+    it('should apply a11y attributes and make focusable if caption is a primitive', async () => {
+      renderWithReactUIFeatureFlags(
+        <PopupMenu caption="Primitive Caption">
+          <MenuItem>Item</MenuItem>
+        </PopupMenu>,
+        { enableDropdownsA11y: true },
+      );
+
+      const caption = screen.getByText('Primitive Caption');
+
+      expect(caption).toHaveAttribute('role', 'button');
+      expect(caption).toHaveAttribute('tabindex', '0');
+      expect(caption).toHaveAttribute('aria-expanded', 'false');
+
+      await userEvent.click(caption);
+
+      expect(caption).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it.each([
+      ['Enter', '{Enter}'],
+      ['Space', ' '],
+    ] as const)('opens menu with %s when function caption returns a primitive', async (_keyName, key) => {
+      renderWithReactUIFeatureFlags(
+        <PopupMenu caption={() => 'Primitive Caption'}>
+          <MenuItem>Item</MenuItem>
+        </PopupMenu>,
+        { enableDropdownsA11y: true },
+      );
+
+      const caption = screen.getByRole('button', { name: 'Primitive Caption' });
+      caption.focus();
+      await userEvent.keyboard(key);
+
+      expect(caption).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByText('Item')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['Enter', '{Enter}'],
+      ['Space', ' '],
+    ] as const)(
+      'does not make a function caption focusable without enableDropdownsA11y (%s)',
+      async (_keyName, key) => {
+        renderWithReactUIFeatureFlags(
+          <PopupMenu caption={() => 'Primitive Caption'}>
+            <MenuItem>Item</MenuItem>
+          </PopupMenu>,
+          { enableDropdownsA11y: false },
+        );
+
+        const caption = screen.getByText('Primitive Caption');
+
+        expect(caption).not.toHaveAttribute('role');
+        expect(caption).not.toHaveAttribute('tabindex');
+
+        await userEvent.keyboard(key);
+        expect(screen.queryByText('Item')).not.toBeInTheDocument();
+      },
+    );
+
+    it('does not apply a11y attributes if caption is a primitive without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <PopupMenu caption="Primitive Caption">
+          <MenuItem>Item</MenuItem>
+        </PopupMenu>,
+        { enableDropdownsA11y: false },
+      );
+
+      const caption = screen.getByText('Primitive Caption');
+
+      expect(caption).not.toHaveAttribute('role');
+      expect(caption).not.toHaveAttribute('tabindex');
+      expect(caption).not.toHaveAttribute('aria-expanded');
+
+      await userEvent.click(caption);
+
+      expect(caption).not.toHaveAttribute('aria-expanded');
+    });
+
+    it('preserves user-provided id on the caption element and passes it to menu', async () => {
+      renderWithReactUIFeatureFlags(
+        <PopupMenu caption={<button id="custom-caption-id">test</button>}>
+          <MenuItem>Item</MenuItem>
+        </PopupMenu>,
+        { enableDropdownsA11y: true },
+      );
+
+      const button = screen.getByRole('button');
+
+      expect(button).toHaveAttribute('id', 'custom-caption-id');
+
+      await userEvent.click(button);
+
+      const menu = screen.getByRole('menu');
+      expect(menu).toHaveAttribute('aria-labelledby', 'custom-caption-id');
+    });
+
+    it('does not preserve user-provided id without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <PopupMenu caption={<button id="custom-caption-id">test</button>}>
+          <MenuItem>Item</MenuItem>
+        </PopupMenu>,
+        { enableDropdownsA11y: false },
+      );
+
+      const button = screen.getByRole('button');
+      expect(button).not.toHaveAttribute('id');
+
+      await userEvent.click(button);
+
+      expect(screen.getByTestId(MenuDataTids.root)).not.toHaveAttribute('aria-labelledby');
+    });
+
+    it.each([
+      ['ArrowDown', '{ArrowDown}', 'Item 1'],
+      ['ArrowUp', '{ArrowUp}', 'Item 3'],
+    ] as const)(
+      'opens menu and activates the %s item when %s is pressed',
+      async (_arrowName, arrowKey, expectedItemText) => {
+        renderWithReactUIFeatureFlags(
+          <PopupMenu caption={<button>test</button>}>
+            <MenuItem id="item1">Item 1</MenuItem>
+            <MenuItem id="item2">Item 2</MenuItem>
+            <MenuItem id="item3">Item 3</MenuItem>
+          </PopupMenu>,
+          { enableDropdownsA11y: true },
+        );
+        const button = screen.getByRole('button');
+
+        button.focus();
+        await userEvent.keyboard(arrowKey);
+
+        const menu = screen.getByRole('menu');
+        expect(menu).toHaveFocus();
+
+        const activeDescendant = menu.getAttribute('aria-activedescendant');
+        expect(activeDescendant).toBeTruthy();
+        const activeItem = document.getElementById(activeDescendant as string);
+        expect(activeItem).toHaveTextContent(expectedItemText);
+      },
+    );
+
+    it('highlights the first item on ArrowUp without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(
+        <PopupMenu caption={<button>test</button>}>
+          <MenuItem id="item1">Item 1</MenuItem>
+          <MenuItem id="item2">Item 2</MenuItem>
+          <MenuItem id="item3">Item 3</MenuItem>
+        </PopupMenu>,
+        { enableDropdownsA11y: false },
+      );
+      const button = screen.getByRole('button');
+
+      button.focus();
+      await userEvent.keyboard('{ArrowUp}');
+
+      const menu = screen.getByTestId(MenuDataTids.root);
+      expect(menu).toHaveFocus();
+      expect(menu).not.toHaveAttribute('aria-activedescendant');
+      expect(screen.getByText('Item 1').closest('[data-visual-state-hover]')).not.toBeNull();
     });
   });
 });

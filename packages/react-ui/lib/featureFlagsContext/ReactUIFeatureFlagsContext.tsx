@@ -5,6 +5,7 @@ export interface ReactUIFeatureFlags {
   maskedInputUseLegacyBehavior?: boolean;
   selectAutoScrollToSelectedItem?: boolean;
   textareaAutoresizePlaceholder?: boolean;
+  enableDropdownsA11y?: boolean;
 }
 
 export const reactUIFeatureFlagsDefault: ReactUIFeatureFlags = {
@@ -12,6 +13,7 @@ export const reactUIFeatureFlagsDefault: ReactUIFeatureFlags = {
   selectAutoScrollToSelectedItem: false,
   maskedInputUseLegacyBehavior: false,
   textareaAutoresizePlaceholder: false,
+  enableDropdownsA11y: false,
 };
 
 export const ReactUIFeatureFlagsContext = React.createContext<ReactUIFeatureFlags>(reactUIFeatureFlagsDefault);

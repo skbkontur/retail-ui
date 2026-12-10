@@ -12,6 +12,9 @@ import { RenderLayer } from '../../internal/RenderLayer/index.js';
 import { blink } from '../../lib/blink.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import { isKeyBackspace, isKeyDelete, someKeys } from '../../lib/events/keyboard/identifiers.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import type { GlobalObject } from '../../lib/globalObject.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
 import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode/index.js';
@@ -72,6 +75,7 @@ export interface InputProps
       | 'aria-describedby'
       | 'aria-controls'
       | 'aria-label'
+      | 'aria-labelledby'
       | 'aria-haspopup'
       | 'aria-expanded'
       | 'aria-activedescendant'
@@ -214,6 +218,7 @@ export class Input extends React.Component<InputProps, InputState> {
   private cx!: Emotion['cx'];
   private styles!: ReturnType<typeof getStyles>;
   private theme!: Theme;
+  private featureFlags!: ReactUIFeatureFlags;
   public input: HTMLInputElement | null = null;
   public labelRef = createRef<HTMLLabelElement>();
   public getRootNode!: TGetRootNode;
@@ -325,9 +330,16 @@ export class Input extends React.Component<InputProps, InputState> {
         {(theme) => {
           this.theme = theme;
           return (
-            <CommonWrapper rootNodeRef={this.setRootNode} {...this.getProps()}>
-              {this.renderMain}
-            </CommonWrapper>
+            <ReactUIFeatureFlagsContext.Consumer>
+              {(flags) => {
+                this.featureFlags = getFullReactUIFlagsContext(flags);
+                return (
+                  <CommonWrapper rootNodeRef={this.setRootNode} {...this.getProps()}>
+                    {this.renderMain}
+                  </CommonWrapper>
+                );
+              }}
+            </ReactUIFeatureFlagsContext.Consumer>
           );
         }}
       </ThemeContext.Consumer>
@@ -398,6 +410,7 @@ export class Input extends React.Component<InputProps, InputState> {
       'aria-describedby': ariaDescribedby,
       'aria-controls': ariaControls,
       'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
       element,
       showClearIcon,
       ...rest
@@ -414,12 +427,12 @@ export class Input extends React.Component<InputProps, InputState> {
         [this.styles.warning(this.theme)]: warning,
         [this.styles.error(this.theme)]: error,
       }),
-      'aria-controls': ariaControls,
       style: { width, ...corners },
       onMouseEnter: this.handleMouseEnter,
       onMouseLeave: this.handleMouseLeave,
       onMouseOver,
       ref: this.labelRef,
+      ...(this.featureFlags.enableDropdownsA11y ? {} : { 'aria-controls': ariaControls }),
     };
 
     const inputProps: InputElementProps & ClassAttributes<HTMLInputElement> = {
@@ -442,6 +455,8 @@ export class Input extends React.Component<InputProps, InputState> {
       disabled,
       'aria-describedby': ariaDescribedby,
       'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
+      ...(this.featureFlags.enableDropdownsA11y ? { 'aria-controls': ariaControls } : {}),
     };
 
     const input = (

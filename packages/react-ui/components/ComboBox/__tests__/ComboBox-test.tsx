@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React, { useState } from 'react';
 
@@ -14,6 +14,8 @@ import { MenuDataTids } from '../../../internal/Menu/index.js';
 import { MenuMessageDataTids } from '../../../internal/MenuMessage/index.js';
 import { MobilePopupDataTids } from '../../../internal/MobilePopup/index.js';
 import { FocusLock } from '../../../internal/react-focus-lock/index.js';
+import { renderWithReactUIFeatureFlags } from '../../../lib/featureFlagsContext/__tests__/renderWithReactUIFeatureFlags.js';
+import { reactUIFeatureFlagsDefault } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { defaultLangCode } from '../../../lib/locale/constants.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
 import type { LocaleContextProps } from '../../../lib/locale/index.js';
@@ -25,6 +27,10 @@ import { MenuItem, MenuItemDataTids } from '../../MenuItem/index.js';
 import { SpinnerDataTids } from '../../Spinner/index.js';
 import { ComboBox } from '../ComboBox.js';
 import type { ComboBoxItem } from '../index.js';
+
+const getInputRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'combobox' : 'textbox');
+const getMenuItemRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'option' : 'button');
+const getLinkRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'option' : 'link');
 
 function searchFactory<T = string[]>(promise: Promise<T>): [ReturnType<typeof vi.fn>, Promise<void>] {
   let searchCalled: () => Promise<void>;
@@ -49,6 +55,7 @@ function searchFactory<T = string[]>(promise: Promise<T>): [ReturnType<typeof vi
   return [search, searchPromise];
 }
 
+
 describe('ComboBox', () => {
   const comboboxRef = React.createRef<ComboBox>();
   const testValues = [
@@ -71,7 +78,7 @@ describe('ComboBox', () => {
   it('focuses on click to input', async () => {
     render(<ComboBox getItems={() => Promise.resolve([])} />);
     await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
-    expect(screen.getByRole('textbox')).toHaveFocus();
+    expect(screen.getByRole(getInputRole())).toHaveFocus();
   });
 
   it('fetches item when focused', async () => {
@@ -86,7 +93,7 @@ describe('ComboBox', () => {
     render(<ComboBox getItems={search} />);
 
     await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'world' } });
+    fireEvent.change(screen.getByRole(getInputRole()), { target: { value: 'world' } });
 
     expect(search).toHaveBeenCalledTimes(2);
     expect((search.mock.calls as string[][])[1][0]).toBe('world');
@@ -144,7 +151,7 @@ describe('ComboBox', () => {
     await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
     await promise;
 
-    await userEvent.type(screen.getByRole('textbox'), '{enter}');
+    await userEvent.type(screen.getByRole(getInputRole()), '{enter}');
 
     expect(onValueChange).toHaveBeenCalledWith('one');
     expect(onValueChange).toHaveBeenCalledTimes(1);
@@ -210,7 +217,7 @@ describe('ComboBox', () => {
 
     await delay(100);
 
-    await userEvent.type(screen.getByRole('textbox'), '{enter}');
+    await userEvent.type(screen.getByRole(getInputRole()), '{enter}');
 
     await delay(0);
 
@@ -253,7 +260,7 @@ describe('ComboBox', () => {
     await delay(0);
 
     expect(search).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('textbox')).toHaveFocus();
+    expect(screen.getByRole(getInputRole())).toHaveFocus();
   });
 
   it('calls onUnexpectedInput on click outside', async () => {
@@ -264,7 +271,7 @@ describe('ComboBox', () => {
       await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
       await promise;
 
-      await userEvent.type(screen.getByRole('textbox'), 'one');
+      await userEvent.type(screen.getByRole(getInputRole()), 'one');
 
       await promise;
 
@@ -288,7 +295,7 @@ describe('ComboBox', () => {
     await act(async () => {
       await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
       await delay(0);
-      await userEvent.type(screen.getByRole('textbox'), 'one');
+      await userEvent.type(screen.getByRole(getInputRole()), 'one');
       clickOutside();
     });
 
@@ -299,7 +306,7 @@ describe('ComboBox', () => {
 
     await act(async () => {
       await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
-      await userEvent.type(screen.getByRole('textbox'), 'one');
+      await userEvent.type(screen.getByRole(getInputRole()), 'one');
       await delay(0);
       clickOutside();
     });
@@ -310,7 +317,7 @@ describe('ComboBox', () => {
 
     await act(async () => {
       await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
-      await userEvent.type(screen.getByRole('textbox'), 'one');
+      await userEvent.type(screen.getByRole(getInputRole()), 'one');
       await delay(0);
       clickOutside();
       await delay(0);
@@ -352,8 +359,8 @@ describe('ComboBox', () => {
       const getItems = (query: string) => Promise.resolve(testValues.filter((item) => item.label.includes(query)));
       render(<ComboBox mask="+7 999 999-99-99" getItems={getItems} />);
       await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
-      await userEvent.type(screen.getByRole('textbox'), '9120439827');
-      expect(screen.getByRole('textbox')).toHaveValue('+7 912 043-98-27');
+      await userEvent.type(screen.getByRole(getInputRole()), '9120439827');
+      expect(screen.getByRole(getInputRole())).toHaveValue('+7 912 043-98-27');
     });
 
     it('correct value on paste with mask', async () => {
@@ -382,7 +389,7 @@ describe('ComboBox', () => {
       await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
       await userEvent.paste(testValues[1].label);
       expect(maskOnBeforePasteHandler).toHaveBeenCalledTimes(1);
-      expect(screen.getByRole('textbox')).toHaveValue('+7 912 043-22-28');
+      expect(screen.getByRole(getInputRole())).toHaveValue('+7 912 043-22-28');
 
       await act(async () => {
         await delay(300);
@@ -412,8 +419,8 @@ describe('ComboBox', () => {
         const getItems = (query: string) => Promise.resolve(testValues.filter((item) => item.label.includes(query)));
         render(<ComboBox mask="+7 999 999-99-99" getItems={getItems} />);
         await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
-        await userEvent.type(screen.getByRole('textbox'), '9120439827');
-        expect(screen.getByRole('textbox')).toHaveValue('+7 912 043-98-27');
+        await userEvent.type(screen.getByRole(getInputRole()), '9120439827');
+        expect(screen.getByRole(getInputRole())).toHaveValue('+7 912 043-98-27');
       });
 
       it('correct value on paste with mask', async () => {
@@ -442,7 +449,7 @@ describe('ComboBox', () => {
         await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
         await userEvent.paste(testValues[1].label);
         expect(maskOnBeforePasteHandler).toHaveBeenCalledTimes(1);
-        expect(screen.getByRole('textbox')).toHaveValue('+7 912 043-22-28');
+        expect(screen.getByRole(getInputRole())).toHaveValue('+7 912 043-22-28');
 
         await act(async () => {
           await delay(300);
@@ -470,11 +477,11 @@ describe('ComboBox', () => {
 
     it('do not open dropdown', async () => {
       expect(screen.queryByTestId(`${ComboBoxMenuDataTids.items} ${MenuDataTids.root}`)).not.toBeInTheDocument();
-      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(screen.getByRole(getInputRole())).toHaveFocus();
     });
 
     it('click on input should open dropdown', async () => {
-      await userEvent.click(screen.getByRole('textbox'));
+      await userEvent.click(screen.getByRole(getInputRole()));
       expect(screen.queryByTestId(`${ComboBoxMenuDataTids.items} ${MenuDataTids.root}`)).toBeInTheDocument();
     });
 
@@ -520,12 +527,12 @@ describe('ComboBox', () => {
     it('calls onBlur on input blur when menu is closed', async () => {
       await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
       act(() => {
-        fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape', code: 'Escape' });
+        fireEvent.keyDown(screen.getByRole(getInputRole()), { key: 'Escape', code: 'Escape' });
       });
       expect(screen.queryByTestId(ComboBoxMenuDataTids.items)).not.toBeInTheDocument();
 
       await act(async () => {
-        fireEvent.blur(screen.getByRole('textbox'));
+        fireEvent.blur(screen.getByRole(getInputRole()));
         await delay(0);
       });
 
@@ -594,7 +601,7 @@ describe('ComboBox', () => {
     await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
     await promise;
 
-    const input = screen.getByRole('textbox');
+    const input = screen.getByRole(getInputRole());
     expect(input).toHaveProperty('maxLength', 2);
   });
 
@@ -611,12 +618,12 @@ describe('ComboBox', () => {
 
     await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
 
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'foo' } });
+    fireEvent.change(screen.getByRole(getInputRole()), { target: { value: 'foo' } });
     act(() => {
       clickOutside();
     });
 
-    expect(screen.getByRole('textbox')).toHaveTextContent('');
+    expect(screen.getByRole(getInputRole())).toHaveTextContent('');
   });
 
   it("shouldn't open on receive items if not focused", async () => {
@@ -654,18 +661,47 @@ describe('ComboBox', () => {
     expect(menuItems.find((element) => element.getAttribute('data-visual-state-hover') === '')).toBeFalsy();
   });
 
-  it('highlights menu item on focus with non-empty input', async () => {
-    const items = ['one', 'two', 'three'];
+  it.each([false, true])(
+    'highlights menu item on focus with non-empty input (enableDropdownsA11y=%s)',
+    async (enabled) => {
+      const items = ['one', 'two', 'three'];
+      const [search, promise] = searchFactory(Promise.resolve(items));
+      renderWithReactUIFeatureFlags(<ComboBox getItems={search} renderItem={(x) => x} value={'one'} />, {
+        enableDropdownsA11y: enabled,
+      });
+
+      await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
+      await promise;
+
+      // При включённом флаге выбранный пункт помечается состоянием selected, а не hover.
+      const highlightAttribute = enabled ? 'data-visual-state-selected' : 'data-visual-state-hover';
+      const menuItems = screen.getAllByTestId(ComboBoxMenuDataTids.item);
+      expect(menuItems.find((element) => element.hasAttribute(highlightAttribute))).toHaveAttribute(highlightAttribute);
+    },
+  );
+
+  it('highlights the first enabled menu item when the first item is disabled', async () => {
+    const items = [
+      <MenuItem disabled key="0">
+        Item 1
+      </MenuItem>,
+      'Item 2',
+    ];
     const [search, promise] = searchFactory(Promise.resolve(items));
-    render(<ComboBox getItems={search} renderItem={(x) => x} value={'one'} />);
+    render(<ComboBox getItems={search} />);
 
-    await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
-    await promise;
+    await act(async () => {
+      await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
+      await promise;
+      await userEvent.type(screen.getByRole(getInputRole()), 'y');
+      await promise;
+    });
 
-    const menuItems = screen.getAllByTestId(ComboBoxMenuDataTids.item);
-    expect(menuItems.find((element) => element.hasAttribute('data-visual-state-hover'))).toHaveAttribute(
-      'data-visual-state-hover',
-    );
+    await waitFor(() => {
+      expect(screen.getByText('Item 1').closest('button')).not.toHaveAttribute('data-visual-state-hover');
+      const contents = screen.getAllByTestId(MenuItemDataTids.content);
+      expect(contents[1].closest('button')).toHaveAttribute('data-visual-state-hover');
+    });
   });
 
   describe('update input text when value changes if there was no editing', () => {
@@ -714,9 +750,9 @@ describe('ComboBox', () => {
     render(<ComboBox getItems={() => Promise.resolve([])} ref={comboboxRef} />);
 
     await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'foo' } });
+    fireEvent.change(screen.getByRole(getInputRole()), { target: { value: 'foo' } });
 
-    expect(screen.getByRole('textbox')).toHaveValue('foo');
+    expect(screen.getByRole(getInputRole())).toHaveValue('foo');
 
     act(() => {
       clickOutside();
@@ -741,7 +777,7 @@ describe('ComboBox', () => {
     await act(async () => {
       await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
 
-      fireEvent.change(screen.getByRole('textbox'), { target: { value: testValues[1].label } });
+      fireEvent.change(screen.getByRole(getInputRole()), { target: { value: testValues[1].label } });
 
       await delay(300);
 
@@ -833,7 +869,7 @@ describe('ComboBox', () => {
       await userEvent.click(screen.getAllByTestId(ComboBoxMenuDataTids.item)[0]);
       await delay(0); // await for restore focus
 
-      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(screen.getByRole(getInputRole())).toHaveFocus();
 
       // input text is not selected
       expect((document.activeElement as HTMLInputElement).selectionStart).toBe(
@@ -850,7 +886,7 @@ describe('ComboBox', () => {
 
       await delay(0);
 
-      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(screen.getByRole(getInputRole())).toHaveFocus();
 
       // input text is not selected
       expect((document.activeElement as HTMLInputElement).selectionStart).toBe(
@@ -877,7 +913,7 @@ describe('ComboBox', () => {
 
         expect(screen.queryByTestId(ComboBoxMenuDataTids.items)).not.toBeInTheDocument();
 
-        await userEvent.click(screen.getByRole('textbox'));
+        await userEvent.click(screen.getByRole(getInputRole()));
         await delay(0);
 
         expect(screen.getByTestId(`${ComboBoxMenuDataTids.items} ${MenuDataTids.root}`)).toBeInTheDocument();
@@ -889,12 +925,12 @@ describe('ComboBox', () => {
         delay(0);
         expect(screen.queryByTestId(ComboBoxMenuDataTids.items)).not.toBeInTheDocument();
 
-        await userEvent.click(screen.getByRole('textbox'));
+        await userEvent.click(screen.getByRole(getInputRole()));
         expect(getItems).toHaveBeenCalledWith('');
       });
 
       it("doesn't run search if menu is open", async () => {
-        await userEvent.click(screen.getByRole('textbox'));
+        await userEvent.click(screen.getByRole(getInputRole()));
         expect(getItems).toHaveBeenCalledTimes(0);
       });
     });
@@ -908,19 +944,19 @@ describe('ComboBox', () => {
 
       it("doesn't open menu if it is closed", async () => {
         comboboxRef.current?.close();
-        await userEvent.click(screen.getByRole('textbox'));
+        await userEvent.click(screen.getByRole(getInputRole()));
 
         expect(screen.queryByTestId(ComboBoxMenuDataTids.items)).not.toBeInTheDocument();
       });
 
       it("doesn't run search if menu is closed", async () => {
         comboboxRef.current?.close();
-        await userEvent.click(screen.getByRole('textbox'));
+        await userEvent.click(screen.getByRole(getInputRole()));
         expect(getItems).toHaveBeenCalledTimes(0);
       });
 
       it("doesn't run search if menu is open", async () => {
-        await userEvent.click(screen.getByRole('textbox'));
+        await userEvent.click(screen.getByRole(getInputRole()));
         expect(getItems).toHaveBeenCalledTimes(0);
       });
     });
@@ -944,7 +980,7 @@ describe('ComboBox', () => {
       await userEvent.click(screen.getByTestId(ComboBoxViewIds.arrow));
       await delay(0);
 
-      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(screen.getByRole(getInputRole())).toHaveFocus();
       expect(screen.getByTestId(`${ComboBoxMenuDataTids.items} ${MenuDataTids.root}`)).toBeInTheDocument();
       expect(getItems).toHaveBeenCalledWith('');
       expect(getItems).toHaveBeenCalledTimes(1);
@@ -962,7 +998,7 @@ describe('ComboBox', () => {
       comboboxRef.current?.close();
       getItems.mockClear();
 
-      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(screen.getByRole(getInputRole())).toHaveFocus();
 
       await userEvent.click(screen.getByTestId(ComboBoxViewIds.arrow));
       await delay(0);
@@ -978,7 +1014,7 @@ describe('ComboBox', () => {
       await delay(0);
       getItems.mockClear();
 
-      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(screen.getByRole(getInputRole())).toHaveFocus();
       expect(screen.getByTestId(`${ComboBoxMenuDataTids.items} ${MenuDataTids.root}`)).toBeInTheDocument();
 
       await userEvent.click(screen.getByTestId(ComboBoxViewIds.arrow));
@@ -986,7 +1022,7 @@ describe('ComboBox', () => {
 
       expect(screen.queryByTestId(ComboBoxMenuDataTids.items)).not.toBeInTheDocument();
       expect(getItems).not.toHaveBeenCalled();
-      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(screen.getByRole(getInputRole())).toHaveFocus();
     });
 
     it('cancels pending search on second click', async () => {
@@ -1515,20 +1551,20 @@ describe('ComboBox', () => {
     const addNewElement = async () => {
       render(<Comp />);
       await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
-      await userEvent.clear(screen.getByRole('textbox'));
-      await userEvent.type(screen.getByRole('textbox'), 'newItem');
+      await userEvent.clear(screen.getByRole(getInputRole()));
+      await userEvent.type(screen.getByRole(getInputRole()), 'newItem');
       await delay(0);
       await userEvent.click(screen.getByTestId('addButton'));
     };
 
     it('add new element', async () => {
       await addNewElement();
-      expect(screen.getByRole('textbox')).toHaveValue('newItem');
+      expect(screen.getByRole(getInputRole())).toHaveValue('newItem');
     });
 
     it('show added item after blur', async () => {
       await addNewElement();
-      await userEvent.click(screen.getByRole('textbox'));
+      await userEvent.click(screen.getByRole(getInputRole()));
       await delay(0);
       expect(screen.getAllByTestId(ComboBoxMenuDataTids.item)).toHaveLength(4);
       await act(async () => {
@@ -1536,7 +1572,7 @@ describe('ComboBox', () => {
         await delay(0);
       });
       expect(screen.queryByTestId(ComboBoxMenuDataTids.item)).not.toBeInTheDocument();
-      await userEvent.click(screen.getByRole('textbox'));
+      await userEvent.click(screen.getByRole(getInputRole()));
       await delay(0);
       expect(screen.getAllByTestId(ComboBoxMenuDataTids.item)).toHaveLength(4);
     });
@@ -1566,8 +1602,8 @@ describe('ComboBox', () => {
 
     await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
     await delay(0);
-    expect(screen.getByRole('button', { name: 'First' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Second' })).toBeInTheDocument();
+    expect(screen.getByRole(getMenuItemRole(), { name: 'First' })).toBeInTheDocument();
+    expect(screen.getByRole(getLinkRole(), { name: 'Second' })).toBeInTheDocument();
   });
 
   it('should have disabled input', () => {
@@ -1579,69 +1615,423 @@ describe('ComboBox', () => {
   it('should disable default browser autofill', async () => {
     render(<ComboBox getItems={() => Promise.resolve([])} />);
     await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
-    expect(screen.getByRole('textbox')).toHaveAttribute('autocomplete', 'off');
+    expect(screen.getByRole(getInputRole())).toHaveAttribute('autocomplete', 'off');
   });
 
   describe('a11y', () => {
-    it('props aria-describedby applied correctly on Input', () => {
+    it.each([true, false])('props aria-describedby applied correctly on Input (enableDropdownsA11y=%s)', (enabled) => {
       const getItems = () => {
         return Promise.resolve([{ value: 1, label: 'First' }]);
       };
 
-      render(
+      renderWithReactUIFeatureFlags(
         <div>
-          <ComboBox aria-describedby="elementId" getItems={getItems} autoFocus />
+          <ComboBox aria-describedby="elementId" aria-label="ComboBox" getItems={getItems} autoFocus />
           <p id="elementId">Description</p>
         </div>,
+        { enableDropdownsA11y: enabled },
       );
-      const comboBox = screen.getByRole('textbox');
+      const comboBox = screen.getByRole(enabled ? 'combobox' : 'textbox');
       expect(comboBox).toHaveAttribute('aria-describedby', 'elementId');
       expect(comboBox).toHaveAccessibleDescription('Description');
     });
 
-    it('props aria-describedby applied correctly on InputLikeText', () => {
-      render(
-        <div>
-          <ComboBox getItems={vi.fn()} disabled aria-describedby="elementId" />
-          <p id="elementId">Description</p>
-        </div>,
-      );
-      const comboBox = screen.getByRole('textbox');
-      expect(comboBox).toHaveAttribute('aria-describedby', 'elementId');
-      expect(comboBox).toHaveAccessibleDescription('Description');
+    it.each([true, false])(
+      'props aria-describedby applied correctly on InputLikeText (enableDropdownsA11y=%s)',
+      (enabled) => {
+        renderWithReactUIFeatureFlags(
+          <div>
+            <ComboBox getItems={vi.fn()} disabled aria-label="ComboBox" aria-describedby="elementId" />
+            <p id="elementId">Description</p>
+          </div>,
+          { enableDropdownsA11y: enabled },
+        );
+        const comboBox = screen.getByRole(enabled ? 'combobox' : 'textbox');
+        expect(comboBox).toHaveAttribute('aria-describedby', 'elementId');
+        expect(comboBox).toHaveAccessibleDescription('Description');
+      },
+    );
+
+    it('applies aria-label on InputLikeText in collapsed state', () => {
+      render(<ComboBox getItems={vi.fn()} disabled aria-label="Label" />);
+
+      expect(screen.getByTestId(InputLikeTextDataTids.root)).toHaveAccessibleName('Label');
     });
 
     it('should connect input and dropdown through aria-controls', async () => {
-      render(<ComboBox getItems={vi.fn()} />);
+      renderWithReactUIFeatureFlags(
+        <ComboBox aria-label="ComboBox" getItems={() => Promise.resolve([{ value: 1, label: 'One' }])} />,
+        {
+          enableDropdownsA11y: true,
+        },
+      );
 
-      expect(screen.getByTestId(InputLikeTextDataTids.root)).toHaveAttribute(
+      expect(screen.getByRole('combobox')).toHaveAttribute(
         'aria-controls',
         expect.stringContaining(ComboBoxViewIds.menu),
       );
 
-      await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
+      await userEvent.click(screen.getByRole('combobox'));
 
-      expect(screen.getByTestId(InputDataTids.root)).toHaveAttribute(
+      expect(screen.getByRole('combobox')).toHaveAttribute(
         'aria-controls',
         expect.stringContaining(ComboBoxViewIds.menu),
       );
 
       await waitFor(() => {
-        expect(screen.getByTestId(MenuDataTids.root)).toHaveAttribute(
-          'id',
-          expect.stringContaining(ComboBoxViewIds.menu),
-        );
+        expect(screen.getByRole('listbox')).toHaveAttribute('id', expect.stringContaining(ComboBoxViewIds.menu));
       });
     });
 
-    it('sets value for aria-label attribute', async () => {
-      const ariaLabel = 'aria-label';
-      render(<ComboBox getItems={vi.fn()} aria-label={ariaLabel} />);
+    it('should connect input and dropdown through aria-controls without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(<ComboBox aria-label="ComboBox" getItems={vi.fn()} />, {
+        enableDropdownsA11y: false,
+      });
 
-      await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
+      const input = screen.getByRole('textbox');
+      expect(input).toHaveAttribute('aria-controls', expect.stringContaining(ComboBoxViewIds.menu));
 
-      expect(screen.getByRole('textbox')).toHaveAttribute('aria-label', ariaLabel);
+      await userEvent.click(input);
+
+      expect(input).toHaveAttribute('aria-controls', expect.stringContaining(ComboBoxViewIds.menu));
+
+      const controls = input.getAttribute('aria-controls') as string;
+      await waitFor(() => {
+        expect(document.getElementById(controls)).toBeInTheDocument();
+      });
+
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
+
+    it('sets accessible attributes on input', async () => {
+      const ariaLabel = 'aria-label';
+      renderWithReactUIFeatureFlags(<ComboBox getItems={vi.fn()} aria-label={ariaLabel} />, {
+        enableDropdownsA11y: true,
+      });
+      expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
+
+      await userEvent.click(screen.getByRole('combobox'));
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveAttribute('aria-label', ariaLabel);
+      expect(input).toHaveAttribute('role', 'combobox');
+      expect(input).toHaveAttribute('aria-autocomplete', 'list');
+    });
+
+    it('does not set combobox attributes without enableDropdownsA11y', async () => {
+      const ariaLabel = 'aria-label';
+      renderWithReactUIFeatureFlags(<ComboBox getItems={vi.fn()} aria-label={ariaLabel} />, {
+        enableDropdownsA11y: false,
+      });
+      const input = screen.getByRole('textbox');
+      expect(input).not.toHaveAttribute('aria-expanded');
+
+      await userEvent.click(input);
+      const openedInput = screen.getByRole('textbox');
+      expect(openedInput).toHaveAttribute('aria-label', ariaLabel);
+      expect(openedInput).not.toHaveAttribute('aria-autocomplete');
+    });
+
+    it('updates aria-expanded and aria-activedescendant dynamically', async () => {
+      const getItems = () =>
+        Promise.resolve([
+          { value: 1, label: 'One' },
+          { value: 2, label: 'Two' },
+        ]);
+      renderWithReactUIFeatureFlags(<ComboBox aria-label="ComboBox" getItems={getItems} />, {
+        enableDropdownsA11y: true,
+      });
+
+      screen.getByRole('combobox').focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      expect(input.getAttribute('aria-activedescendant')).toBeTruthy();
+    });
+
+    it('does not set aria-expanded and aria-activedescendant without enableDropdownsA11y', async () => {
+      const getItems = () =>
+        Promise.resolve([
+          { value: 1, label: 'One' },
+          { value: 2, label: 'Two' },
+        ]);
+      renderWithReactUIFeatureFlags(<ComboBox aria-label="ComboBox" getItems={getItems} />, {
+        enableDropdownsA11y: false,
+      });
+
+      const input = screen.getByRole('textbox');
+      input.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      expect(input).not.toHaveAttribute('aria-expanded');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+    });
+
+    it('handles ArrowLeft/ArrowRight, Home/End to move text cursor without losing focus', async () => {
+      render(<ComboBox aria-label="ComboBox" getItems={vi.fn()} value={{ value: 1, label: 'Hello' }} />);
+
+      await userEvent.click(screen.getByRole(getInputRole()));
+      const input = screen.getByRole(getInputRole()) as HTMLInputElement;
+      expect(input).toHaveFocus();
+
+      await userEvent.keyboard('{Home}');
+      expect(input.selectionStart).toBe(0);
+      expect(input).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowRight}');
+      expect(input.selectionStart).toBe(1);
+      expect(input).toHaveFocus();
+
+      await userEvent.keyboard('{End}');
+      expect(input.selectionStart).toBe(5);
+      expect(input).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(input.selectionStart).toBe(4);
+      expect(input).toHaveFocus();
+    });
+
+    it.each([true, false])('handles Enter to set value and close list (enableDropdownsA11y=%s)', async (enabled) => {
+      const getItems = () => Promise.resolve([{ value: 1, label: 'One' }]);
+      const onValueChange = vi.fn();
+      renderWithReactUIFeatureFlags(
+        <ComboBox aria-label="ComboBox" getItems={getItems} onValueChange={onValueChange} />,
+        {
+          enableDropdownsA11y: enabled,
+        },
+      );
+      const input = screen.getByRole(enabled ? 'combobox' : 'textbox');
+
+      input.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+      await userEvent.keyboard('{Enter}');
+
+      expect(onValueChange).toHaveBeenCalledWith({ value: 1, label: 'One' });
+      if (enabled) {
+        expect(input).toHaveAttribute('aria-expanded', 'false');
+      }
+      expect(screen.queryAllByTestId(ComboBoxMenuDataTids.item)).toHaveLength(0);
+    });
+
+    it('keeps the selected value when Escape closes the list and resets it on blur after clearing the text', async () => {
+      const onUnexpectedInput = vi.fn(() => null);
+
+      const App = () => {
+        const [selectedValue, setSelectedValue] = useState<ComboBoxItem | null>({ value: '1', label: 'One' });
+        const [inputText, setInputText] = useState('One');
+
+        return (
+          <>
+            <ComboBox
+              aria-label="ComboBox"
+              getItems={() => Promise.resolve([{ value: '1', label: 'One' }])}
+              onInputValueChange={setInputText}
+              onUnexpectedInput={onUnexpectedInput}
+              onValueChange={setSelectedValue}
+              value={selectedValue}
+            />
+            <output data-tid="app-state">
+              {`input text: "${inputText}", selected value: "${selectedValue?.label ?? 'none'}"`}
+            </output>
+          </>
+        );
+      };
+
+      renderWithReactUIFeatureFlags(<App />, { enableDropdownsA11y: true });
+
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.getByTestId('app-state')).toHaveTextContent('input text: "One", selected value: "One"');
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.getByTestId('app-state')).toHaveTextContent('input text: "", selected value: "One"');
+      expect(onUnexpectedInput).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fireEvent.blur(screen.getByRole('combobox'));
+        await delay(0);
+      });
+
+      expect(screen.getByTestId('app-state')).toHaveTextContent('input text: "", selected value: "none"');
+      expect(onUnexpectedInput).toHaveBeenCalledTimes(1);
+      expect(onUnexpectedInput).toHaveBeenCalledWith('');
+    });
+
+    it('keeps value on second Escape without enableDropdownsA11y', async () => {
+      const getItems = () => Promise.resolve([{ value: 1, label: 'One' }]);
+      const onValueChange = vi.fn();
+      renderWithReactUIFeatureFlags(
+        <ComboBox
+          aria-label="ComboBox"
+          getItems={getItems}
+          onValueChange={onValueChange}
+          value={{ value: 1, label: 'One' }}
+        />,
+        { enableDropdownsA11y: false },
+      );
+
+      await userEvent.click(screen.getByRole('textbox'));
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.getByRole('textbox')).toHaveValue('One');
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.getByRole('textbox')).toHaveValue('One');
+    });
+
+    it('cycles through list using ArrowUp and ArrowDown', async () => {
+      const getItems = () =>
+        Promise.resolve([
+          { value: 1, label: 'One' },
+          { value: 2, label: 'Two' },
+          { value: 3, label: 'Three' },
+        ]);
+      renderWithReactUIFeatureFlags(<ComboBox aria-label="ComboBox" getItems={getItems} />, {
+        enableDropdownsA11y: true,
+      });
+
+      screen.getByRole('combobox').focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      await userEvent.keyboard('{ArrowDown}');
+      let activeId = screen.getByRole('combobox').getAttribute('aria-activedescendant');
+      expect(activeId).toBeTruthy();
+
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(screen.getByRole('combobox').getAttribute('aria-activedescendant')).toBe(activeId);
+
+      await userEvent.keyboard('{ArrowUp}');
+      expect(screen.getByRole('combobox').getAttribute('aria-activedescendant')).not.toBe(activeId);
+    });
+
+    it('cycles through list using ArrowUp and ArrowDown without enableDropdownsA11y', async () => {
+      const getItems = () =>
+        Promise.resolve([
+          { value: 1, label: 'One' },
+          { value: 2, label: 'Two' },
+          { value: 3, label: 'Three' },
+        ]);
+      renderWithReactUIFeatureFlags(<ComboBox aria-label="ComboBox" getItems={getItems} />, {
+        enableDropdownsA11y: false,
+      });
+      const getActiveItem = () =>
+        screen.getAllByTestId(ComboBoxMenuDataTids.item).find((el) => el.hasAttribute('data-visual-state-hover')) ??
+        null;
+      const input = screen.getByRole('textbox');
+
+      input.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      await userEvent.keyboard('{ArrowDown}');
+      const activeItem = getActiveItem();
+      expect(activeItem).not.toBeNull();
+
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(getActiveItem()).toBe(activeItem);
+
+      await userEvent.keyboard('{ArrowUp}');
+      expect(getActiveItem()).not.toBe(activeItem);
+    });
+
+    it('updates aria-activedescendant on item hover', async () => {
+      const getItems = () => Promise.resolve([{ value: '1', label: 'Item 1' }]);
+      renderWithReactUIFeatureFlags(<ComboBox aria-label="ComboBox" getItems={getItems} />, {
+        enableDropdownsA11y: true,
+      });
+
+      await userEvent.click(screen.getByRole('combobox'));
+      await delay(100);
+
+      const option = screen.getByRole('option', { name: 'Item 1' });
+      await userEvent.hover(option);
+
+      expect(screen.getByRole('combobox')).toHaveAttribute('aria-activedescendant', option.id);
+    });
+
+    it('does not set aria-activedescendant on item hover without enableDropdownsA11y', async () => {
+      const getItems = () => Promise.resolve([{ value: '1', label: 'Item 1' }]);
+      renderWithReactUIFeatureFlags(<ComboBox aria-label="ComboBox" getItems={getItems} />, {
+        enableDropdownsA11y: false,
+      });
+
+      await userEvent.click(screen.getByRole('textbox'));
+      await delay(100);
+
+      await userEvent.hover(screen.getAllByTestId(ComboBoxMenuDataTids.item)[0]);
+
+      expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-activedescendant');
+    });
+
+    it('sets aria-selected="true" on interaction and not on focus', async () => {
+      const getItems = () =>
+        Promise.resolve([
+          { value: 1, label: 'One' },
+          { value: 2, label: 'Two' },
+        ]);
+      renderWithReactUIFeatureFlags(
+        <ComboBox aria-label="ComboBox" getItems={getItems} value={{ value: 2, label: 'Two' }} />,
+        {
+          enableDropdownsA11y: true,
+        },
+      );
+
+      await userEvent.tab();
+      await delay(100);
+
+      const options = screen.getAllByTestId(ComboBoxMenuDataTids.item);
+      expect(options[0]).toHaveAttribute('aria-selected', 'false');
+      expect(options[1]).toHaveAttribute('aria-selected', 'false');
+
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(options[0]).toHaveAttribute('aria-selected', 'false');
+      expect(options[1]).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('does not set aria-selected without enableDropdownsA11y', async () => {
+      const getItems = () =>
+        Promise.resolve([
+          { value: 1, label: 'One' },
+          { value: 2, label: 'Two' },
+        ]);
+      renderWithReactUIFeatureFlags(
+        <ComboBox aria-label="ComboBox" getItems={getItems} value={{ value: 2, label: 'Two' }} />,
+        {
+          enableDropdownsA11y: false,
+        },
+      );
+
+      await userEvent.tab();
+      await delay(100);
+
+      const items = screen.getAllByTestId(ComboBoxMenuDataTids.item);
+      expect(items[0]).not.toHaveAttribute('aria-selected');
+      expect(items[1]).not.toHaveAttribute('aria-selected');
+
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(items[0]).not.toHaveAttribute('aria-selected');
+      expect(items[1]).not.toHaveAttribute('aria-selected');
+    });
+
+
   });
 
   it('should focus by method', () => {
@@ -1650,7 +2040,7 @@ describe('ComboBox', () => {
     );
     render(<ComboBox getItems={getItems} ref={comboboxRef} />);
     comboboxRef.current?.focus();
-    expect(screen.getByRole('textbox')).toHaveFocus();
+    expect(screen.getByRole(getInputRole())).toHaveFocus();
   });
 
   it('should blur by method', async () => {
@@ -1659,7 +2049,7 @@ describe('ComboBox', () => {
     );
     render(<ComboBox getItems={getItems} ref={comboboxRef} />);
     comboboxRef.current?.focus();
-    expect(screen.getByRole('textbox')).toHaveFocus();
+    expect(screen.getByRole(getInputRole())).toHaveFocus();
     await act(async () => {
       comboboxRef.current?.blur();
       await delay(0);
@@ -1701,12 +2091,12 @@ describe('ComboBox', () => {
       act(() => {
         comboboxRef.current?.focus();
       });
-      expect(screen.getByRole('textbox')).toHaveValue(initialValue.label);
-      await userEvent.clear(screen.getByRole('textbox'));
+      expect(screen.getByRole(getInputRole())).toHaveValue(initialValue.label);
+      await userEvent.clear(screen.getByRole(getInputRole()));
 
-      expect(await screen.findByRole('textbox')).toHaveValue('');
+      expect(screen.getByRole(getInputRole())).toHaveValue('');
       await userEvent.click(screen.getByRole('button', { name: 'Обновить' }));
-      expect(await screen.findByRole('textbox')).toHaveValue(expectedValue.label);
+      expect(screen.getByRole(getInputRole())).toHaveValue(expectedValue.label);
     });
 
     it('should correctly render new value in menu without closing', async () => {
@@ -1715,7 +2105,7 @@ describe('ComboBox', () => {
       expect(await screen.findAllByTestId(ComboBoxMenuDataTids.item)).toHaveLength(testValues.length);
       rerender(<TestComponent testValue={expectedValue} />);
 
-      expect(await screen.findByRole('textbox')).toHaveValue(expectedValue.label);
+      expect(screen.getByRole(getInputRole())).toHaveValue(expectedValue.label);
       expect(await screen.findByTestId(ComboBoxMenuDataTids.item)).toHaveTextContent(expectedValue.label);
     });
   });
@@ -1731,7 +2121,7 @@ describe('ComboBox', () => {
       Promise.resolve(testValues.filter((x) => x.label.includes(searchQuery))),
     );
 
-    const getTextbox = () => screen.getByRole('textbox');
+    const getTextbox = () => screen.getByRole(getInputRole());
     const getClearCross = () => screen.getByTestId(InputDataTids.clearCross);
     const queryClearCross = () => screen.queryByTestId(InputDataTids.clearCross);
 
@@ -1794,7 +2184,7 @@ describe('ComboBox', () => {
       await userEvent.click(document.body);
       // necessary because userEvent.click(document.body) doesn't unhover previous hovered element
       await userEvent.unhover(texbox);
-      expect(screen.queryByRole('textbox')).not.toHaveFocus();
+      expect(screen.getByRole(getInputRole())).not.toHaveFocus();
       expect(queryClearCross()).toBeNull();
 
       await userEvent.hover(texbox);
@@ -1826,10 +2216,10 @@ describe('ComboBox', () => {
         </FocusLock>,
       );
 
-      await userEvent.click(screen.getByRole('textbox'));
+      await userEvent.click(screen.getByRole(getInputRole()));
       await userEvent.click(document.body);
 
-      expect(screen.queryByRole('textbox')).not.toHaveFocus();
+      expect(screen.getByRole(getInputRole())).not.toHaveFocus();
     });
   });
 });
@@ -1850,7 +2240,6 @@ describe('mobile comboBox', () => {
   });
 
   const comboBoxRef = React.createRef<ComboBox<{ value: number; label: string }>>();
-  const state = { value: 1, label: 'First' };
 
   const items = [
     { value: 1, label: 'First' },
@@ -1874,7 +2263,14 @@ describe('mobile comboBox', () => {
     window.matchMedia = oldMatchMedia;
   });
 
-  const TestComponent = () => <ComboBox ref={comboBoxRef} getItems={getItems} value={state} />;
+  const TestComponent = (props: { 'aria-label'?: string; 'aria-describedby'?: string }) => (
+    <ComboBox ref={comboBoxRef} getItems={getItems} {...props} />
+  );
+
+  const openMobilePopup = async () => {
+    await userEvent.click(screen.getByTestId(InputLikeTextDataTids.root));
+    await delay(500);
+  };
 
   it('should fully close by method', async () => {
     render(<TestComponent />);
@@ -1902,7 +2298,7 @@ describe('mobile comboBox', () => {
     });
 
     expect(screen.getByTestId(MobilePopupDataTids.root)).toBeInTheDocument();
-    expect(await screen.findAllByRole('button')).toHaveLength(menuItemsCount);
+    expect(await screen.findAllByRole(getMenuItemRole())).toHaveLength(menuItemsCount);
   });
 
   it('should fire onKeyDown on input value', async () => {
@@ -1911,5 +2307,60 @@ describe('mobile comboBox', () => {
 
     await userEvent.type(screen.getByTestId(InputLikeTextDataTids.root), 'ab');
     expect(onInputKeyDown).toHaveBeenCalledTimes(2);
+  });
+
+  describe('a11y', () => {
+    it('sets accessible attributes on mobile input when popup is opened', async () => {
+      const ariaLabel = 'Mobile Label';
+      const ariaDescribedby = 'descId';
+
+      renderWithReactUIFeatureFlags(<TestComponent aria-label={ariaLabel} aria-describedby={ariaDescribedby} />, {
+        enableDropdownsA11y: true,
+      });
+
+      await openMobilePopup();
+
+      const mobileInput = within(screen.getByTestId(MobilePopupDataTids.container)).getByRole('combobox');
+
+      expect(mobileInput).toHaveAttribute('aria-expanded', 'true');
+      expect(mobileInput).toHaveAttribute('aria-autocomplete', 'list');
+      expect(mobileInput).toHaveAttribute('aria-controls', expect.stringContaining(ComboBoxViewIds.menu));
+      expect(mobileInput).toHaveAttribute('aria-label', ariaLabel);
+      expect(mobileInput).toHaveAttribute('aria-describedby', ariaDescribedby);
+    });
+
+    it('updates aria-activedescendant on mobile input', async () => {
+      renderWithReactUIFeatureFlags(<TestComponent aria-label="ComboBox" />, { enableDropdownsA11y: true });
+
+      await openMobilePopup();
+
+      const popupContainer = screen.getByTestId(MobilePopupDataTids.container);
+      const mobileInput = within(popupContainer).getByRole('combobox');
+
+      await act(async () => {
+        await userEvent.type(mobileInput, 'First');
+        await delay(100);
+      });
+
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+
+      expect(mobileInput.getAttribute('aria-activedescendant')).toBeTruthy();
+    });
+
+    it('does not set combobox attributes on mobile input without enableDropdownsA11y', async () => {
+      renderWithReactUIFeatureFlags(<TestComponent aria-label="ComboBox" />, { enableDropdownsA11y: false });
+      await openMobilePopup();
+
+      const mobileInput = within(screen.getByTestId(MobilePopupDataTids.container)).getByRole('textbox');
+
+      expect(mobileInput).not.toHaveAttribute('aria-expanded');
+      expect(mobileInput).not.toHaveAttribute('aria-autocomplete');
+      expect(mobileInput).not.toHaveAttribute('aria-activedescendant');
+
+      await userEvent.keyboard('{ArrowDown}');
+      await delay(100);
+      expect(mobileInput).not.toHaveAttribute('aria-activedescendant');
+    });
   });
 });

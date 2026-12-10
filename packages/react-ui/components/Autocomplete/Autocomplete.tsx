@@ -13,6 +13,9 @@ import { ZIndex } from '../../internal/ZIndex/index.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import { getDOMRect } from '../../lib/dom/getDOMRect.js';
 import { isKeyArrowDown, isKeyArrowUp, isKeyEnter, isKeyEscape } from '../../lib/events/keyboard/identifiers.js';
+import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
+import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { getMenuPositions } from '../../lib/getMenuPositions.js';
 import { locale } from '../../lib/locale/decorators.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
@@ -98,6 +101,8 @@ export interface AutocompleteProps
 
         /** Текст заголовка выпадающего списка в мобильной версии. */
         mobileMenuHeaderText?: string;
+
+        /** Задает функцию, которая должна возвращать aria-label для пункта меню. */
       }
     > {
   /** Расположение выпадающего списка — над или под полем. */
@@ -109,6 +114,7 @@ export interface AutocompleteState {
   selected: number;
   focused: boolean;
   isMobileOpened: boolean;
+  activeItemId: string | undefined;
 }
 
 export const AutocompleteDataTids = {
@@ -148,6 +154,7 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
     selected: -1,
     focused: false,
     isMobileOpened: false,
+    activeItemId: undefined,
   };
 
   private emotion!: Emotion;
@@ -169,6 +176,7 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
   private getProps = createPropsGetter(Autocomplete.defaultProps);
   public getRootNode!: TGetRootNode;
   private setRootNode!: TSetRootNode;
+  private featureFlags!: ReactUIFeatureFlags;
 
   /** Программно устанавливает фокус на автокомплит.
    * @public
@@ -202,18 +210,25 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
     this.styles = getStyles(this.emotion);
 
     return (
-      <ThemeContext.Consumer>
-        {(theme) => {
-          this.theme = getAutocompleteTheme(theme);
+      <ReactUIFeatureFlagsContext.Consumer>
+        {(flags) => {
+          this.featureFlags = getFullReactUIFlagsContext(flags);
           return (
-            <ThemeContext.Provider value={this.theme}>
-              <CommonWrapper rootNodeRef={this.setRootNode} {...this.getProps()}>
-                {this.renderMain}
-              </CommonWrapper>
-            </ThemeContext.Provider>
+            <ThemeContext.Consumer>
+              {(theme) => {
+                this.theme = getAutocompleteTheme(theme);
+                return (
+                  <ThemeContext.Provider value={this.theme}>
+                    <CommonWrapper rootNodeRef={this.setRootNode} {...this.getProps()}>
+                      {this.renderMain}
+                    </CommonWrapper>
+                  </ThemeContext.Provider>
+                );
+              }}
+            </ThemeContext.Consumer>
           );
         }}
-      </ThemeContext.Consumer>
+      </ReactUIFeatureFlagsContext.Consumer>
     );
   }
   public renderMain = (props: CommonWrapperRestProps<AutocompleteProps>): React.JSX.Element => {
@@ -244,12 +259,20 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
       ...rest,
       width: '100%',
       autoComplete: 'off',
+      ...(this.featureFlags.enableDropdownsA11y
+        ? {
+            role: this.props.role || 'combobox',
+            'aria-autocomplete': 'list' as const,
+            'aria-expanded': this.opened,
+            'aria-activedescendant': this.state.activeItemId,
+          }
+        : {}),
       'aria-controls': this.menuId,
       onValueChange: this.handleValueChange,
       onKeyDown: this.handleKeyDown,
       onFocus: this.handleFocus,
       ref: this.refInput,
-    };
+    } as const;
 
     return (
       <RenderLayer onFocusOutside={this.handleBlur} onClickOutside={this.handleClickOutside} active={focused}>
@@ -300,6 +323,8 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
       hasMargin: false,
       width: calculatedMenuWidth,
       preventWindowScroll,
+      ...(this.featureFlags.enableDropdownsA11y ? { role: 'listbox' } : {}),
+      onHighlight: this.handleHighlight,
     };
     if (!items || items.length === 0) {
       return null;
@@ -309,7 +334,7 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
       <Popup
         opened
         hasShadow={hasShadow}
-        id={this.menuId}
+        id={!this.featureFlags.enableDropdownsA11y ? this.menuId : undefined}
         priority={ZIndex.priorities.PopupMenu}
         data-tid={AutocompleteDataTids.menu}
         anchorElement={this.getAnchor()}
@@ -319,7 +344,9 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
         positions={getMenuPositions(menuPos, menuAlign)}
         margin={parseInt(this.theme.menuOffsetY) - 1}
       >
-        <Menu {...menuProps}>{this.getItems()}</Menu>
+        <Menu id={this.featureFlags.enableDropdownsA11y ? this.menuId : undefined} {...menuProps}>
+          {this.getItems()}
+        </Menu>
       </Popup>
     );
   }
@@ -342,6 +369,13 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
       autoComplete: 'off',
       autoFocus: true,
       width: '100%',
+      ...(this.featureFlags.enableDropdownsA11y
+        ? {
+            role: this.props.role || 'combobox',
+            'aria-autocomplete': 'list' as const,
+            'aria-activedescendant': this.state.activeItemId ?? undefined,
+          }
+        : {}),
       onValueChange: this.handleValueChange,
       onKeyPress: this.handleKeyPressMobile,
       value: this.props.value,
@@ -350,10 +384,12 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
       inputMode: this.props.inputMode,
       'aria-label': this.props['aria-label'],
       'aria-controls': this.menuId,
+      'aria-expanded': this.featureFlags.enableDropdownsA11y ? true : undefined,
       size: isThemeGTE(this.theme, '6.1') ? this.size : undefined,
     };
 
     const items = this.state.items;
+    const menuRole = this.featureFlags.enableDropdownsA11y && items && items.length > 0 ? 'listbox' : undefined;
 
     const themeDependantProps = isThemeGTE(this.theme, '6.1')
       ? {
@@ -366,14 +402,23 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
 
     return (
       <MobilePopup
-        id={this.menuId}
         {...themeDependantProps}
+        id={!this.featureFlags.enableDropdownsA11y ? this.menuId : undefined}
+        aria-label={this.props['aria-label']}
         caption={this.props.mobileMenuHeaderText}
         opened={this.state.isMobileOpened}
         onCloseRequest={this.handleCloseMobile}
         ref={this.refMobilePopup}
       >
-        <Menu ref={this.refMenu} onItemClick={this.mobilePopup?.close} disableScrollContainer maxHeight={'auto'}>
+        <Menu
+          id={this.featureFlags.enableDropdownsA11y ? this.menuId : undefined}
+          ref={this.refMenu}
+          onItemClick={this.mobilePopup?.close}
+          disableScrollContainer
+          maxHeight={'auto'}
+          role={menuRole}
+          onHighlight={this.handleHighlight}
+        >
           {items && items.length > 0 && this.getItems()}
           {this.renderHints()}
         </Menu>
@@ -388,7 +433,14 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
     return items
       ? items.map((item, i) => {
           return (
-            <MenuItem onClick={this.handleMenuItemClick(i)} key={i} isMobile={isMobile} size={this.size}>
+            <MenuItem
+              onClick={this.handleMenuItemClick(i)}
+              key={i}
+              isMobile={isMobile}
+              size={this.size}
+              role={this.featureFlags.enableDropdownsA11y ? 'option' : undefined}
+              state={this.featureFlags.enableDropdownsA11y && item === this.props.value ? 'selected' : null}
+            >
               {this.getProps().renderItem(item)}
             </MenuItem>
           );
@@ -416,6 +468,10 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
     }
   };
 
+  private handleHighlight = (id: string | undefined) => {
+    this.setState({ activeItemId: id });
+  };
+
   private handleFocus = (event: React.FocusEvent<HTMLInputElement>) => {
     if (this.isMobileLayout) {
       this.setState({ isMobileOpened: true });
@@ -438,7 +494,7 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
     }
 
     this.opened = false;
-    this.setState({ items: null, focused: false });
+    this.setState({ items: null, focused: false, activeItemId: undefined });
 
     if (this.input) {
       this.input.blur();
@@ -460,18 +516,31 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
     switch (true) {
       case isKeyEscape(e):
         e.preventDefault();
-        this.setState({ items: null });
+        this.opened = false;
+        this.setState({ items: null, activeItemId: undefined });
         return;
       case isKeyArrowUp(e):
         e.preventDefault();
         if (this.menu) {
           this.menu.up();
+        } else if (this.featureFlags.enableDropdownsA11y) {
+          this.opened = true;
+          const promise = this.updateItems(this.props.value || '');
+          if (promise) {
+            promise.then(() => this.menu?.up());
+          }
         }
         return;
       case isKeyArrowDown(e):
         e.preventDefault();
         if (this.menu) {
           this.menu.down();
+        } else if (this.featureFlags.enableDropdownsA11y) {
+          this.opened = true;
+          const promise = this.updateItems(this.props.value || '');
+          if (promise) {
+            promise.then(() => this.menu?.down());
+          }
         }
         return;
       case isKeyEnter(e):
@@ -510,15 +579,18 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
     this.setState({
       selected: -1,
       items: null,
+      activeItemId: undefined,
     });
 
     this.fireChange(value);
 
-    // NOTE: этот таймаут - костыль. Проблема в старом ReactInputMask, он сеттит пустой value при потере фокуса.
-    // Можно будет убрать после полного перехода на MaskedInput
-    setTimeout(() => {
-      this.blur();
-    }, 0);
+    if (!this.featureFlags.enableDropdownsA11y) {
+      // NOTE: этот таймаут - костыль. Проблема в старом ReactInputMask, он сеттит пустой value при потере фокуса.
+      // Можно будет убрать после полного перехода на MaskedInput
+      setTimeout(() => {
+        this.blur();
+      }, 0);
+    }
   }
 
   private updateItems(value: string) {
@@ -540,11 +612,16 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
     } else {
       promise = match(pattern, source);
     }
-    promise.then((items) => {
+    return promise.then((items) => {
       if (this.opened && expectingId === this.requestId) {
-        this.setState({
-          items,
-          selected: -1,
+        return new Promise<void>((resolve) => {
+          this.setState(
+            {
+              items,
+              selected: -1,
+            },
+            resolve,
+          );
         });
       }
     });
