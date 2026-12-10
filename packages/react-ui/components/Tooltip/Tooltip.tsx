@@ -60,7 +60,7 @@ export interface TooltipProps
   extends
     CommonProps,
     Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'>,
-    Pick<HTMLAttributes<HTMLElement>, 'role'> {
+    Pick<HTMLAttributes<HTMLElement>, 'id' | 'role'> {
   /** @ignore */
   children?: React.ReactNode;
 
@@ -233,7 +233,7 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
   private setRootNode!: TSetRootNode;
 
   private popupRef = React.createRef<Popup>();
-  private tooltipId = `Tooltip-${getRandomID()}`;
+  private tooltipId = this.props.id || `Tooltip-${getRandomID()}`;
 
   public getAllowedPositions(): string[] {
     return this.props.allowedPositions ? this.props.allowedPositions : DefaultPositions;
@@ -472,7 +472,7 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
     return (
       <CommonWrapper rootNodeRef={this.setRootNode} {...this.props}>
         <Popup
-          id={this.featureFlags.enableDropdownsA11y ? this.tooltipId : undefined}
+          id={this.featureFlags.enableDropdownsA11y || this.props.id ? this.tooltipId : undefined}
           role={this.props.role || (this.featureFlags.enableDropdownsA11y ? role : undefined)}
           aria-label={this.props['aria-label']}
           aria-labelledby={this.props['aria-labelledby']}
