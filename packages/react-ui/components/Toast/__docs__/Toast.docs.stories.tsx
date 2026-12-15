@@ -1,3 +1,4 @@
+import { IconInfoCircleSolid20 } from '@skbkontur/icons/IconInfoCircleSolid20';
 import { Button, Gapped, Toast } from '@skbkontur/react-ui';
 import React from 'react';
 
@@ -32,7 +33,7 @@ export const PushShowTimeExample: Story = () => {
   return (
     <>
       <Toast ref={toastRef} />
-      <Button onClick={() => toastRef.current?.push('Текст', { showTime: 15_000 })}>Показать 15 с</Button>
+      <Button onClick={() => toastRef.current?.push('Текст сообщения', { showTime: 15_000 })}>Показать 15 с</Button>
     </>
   );
 };
@@ -84,11 +85,40 @@ export const PushWithCloseIconExample: Story = () => {
   return (
     <>
       <Toast ref={toastRef} />
-      <Button onClick={() => toastRef.current?.push('Текст', { showCloseIcon: true })}>Показать с крестиком</Button>
+      <Button onClick={() => toastRef.current?.push('Текст сообщения', { showCloseIcon: true })}>
+        Показать с крестиком
+      </Button>
     </>
   );
 };
 PushWithCloseIconExample.storyName = 'Иконка закрытия рядом с текстом';
+
+/**
+ * Поле `icon` из второго аргумента метода `push` добавляет иконку слева от текста;
+ *
+ * Для тоста подходят иконки Solid 20. По умолчанию иконка окрашивается в цвет текста тоста, свой цвет можно задать самому.
+ */
+export const PushWithIconExample: Story = () => {
+  const toastRef = React.useRef<Toast>(null);
+
+  return (
+    <Gapped>
+      <Toast ref={toastRef} />
+      <Button
+        onClick={() =>
+          toastRef.current?.push('Текст сообщения', {
+            icon: <IconInfoCircleSolid20 />,
+            action: { label: 'Вернуть', handler: () => toastRef.current?.close() },
+            showTime: 99999,
+          })
+        }
+      >
+        Показать тост
+      </Button>
+    </Gapped>
+  );
+};
+PushWithIconExample.storyName = 'Иконка слева от текста';
 
 /**
  * Поле `action` из второго аргумента метода`push` добавляет кнопку с вашим `label` и `handler`;
@@ -104,8 +134,8 @@ export const PushWithActionExample: Story = () => {
       <Gapped>
         <Button
           onClick={() =>
-            toastRef.current?.push('Текст', {
-              action: { label: 'Отмена', handler: () => toastRef.current?.close() },
+            toastRef.current?.push('Текст сообщения', {
+              action: { label: 'Вернуть', handler: () => toastRef.current?.close() },
             })
           }
         >
@@ -113,7 +143,7 @@ export const PushWithActionExample: Story = () => {
         </Button>
         <Button
           onClick={() =>
-            toastRef.current?.push('Текст', {
+            toastRef.current?.push('Текст сообщения', {
               action: {
                 label: 'Ок',
                 handler: () => toastRef.current?.close(),
@@ -156,7 +186,7 @@ export const CloseMethodExample: Story = () => {
   return (
     <Gapped>
       <Toast ref={toastRef} />
-      <Button onClick={() => toastRef.current?.push('Текст')}>Показать тост</Button>
+      <Button onClick={() => toastRef.current?.push('Текст сообщения')}>Показать тост</Button>
       <Button onClick={() => toastRef.current?.close()}>close()</Button>
     </Gapped>
   );
@@ -177,7 +207,7 @@ export const OnPushExample: Story = () => {
         onPush={(notification) => setLast(typeof notification === 'string' ? notification : 'ReactNode')}
       />
       <div>onPush: {last}</div>
-      <Button onClick={() => toastRef.current?.push('Текст')}>Показать тост</Button>
+      <Button onClick={() => toastRef.current?.push('Текст сообщения')}>Показать тост</Button>
     </Gapped>
   );
 };
@@ -194,7 +224,7 @@ export const OnCloseExample: Story = () => {
     <Gapped vertical>
       <Toast ref={toastRef} onClose={() => setLast(String(Date.now()))} />
       <div>onClose (метка): {last}</div>
-      <Button onClick={() => toastRef.current?.push('Текст')}>Показать тост</Button>
+      <Button onClick={() => toastRef.current?.push('Текст сообщения')}>Показать тост</Button>
     </Gapped>
   );
 };
@@ -208,7 +238,7 @@ export const RefExample: Story = () => {
     private notifier = React.createRef<Toast>();
 
     showNotification() {
-      this.notifier.current?.push('Текст');
+      this.notifier.current?.push('Текст сообщения');
     }
 
     render() {
@@ -234,7 +264,7 @@ export const CustomizationThemeExample: Story = () => {
   return (
     <>
       <Toast ref={toastRef} theme={{ toastBg: '#00BEA2', toastColor: '#ffffff' }} />
-      <Button onClick={() => toastRef.current?.push('Текст')}>Показать тост</Button>
+      <Button onClick={() => toastRef.current?.push('Текст сообщения')}>Показать тост</Button>
     </>
   );
 };

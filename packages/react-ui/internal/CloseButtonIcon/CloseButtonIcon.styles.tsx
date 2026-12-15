@@ -20,6 +20,10 @@ export const getStyles = (emotion: Emotion) =>
         &:enabled:hover {
           color: ${t.closeBtnIconHoverColor};
         }
+
+        &:enabled:active {
+          color: ${t.closeBtnIconActiveColor};
+        }
       `;
     },
     rootDisabled(t: Theme) {

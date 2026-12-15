@@ -1,3 +1,4 @@
+import { IconInfoCircleSolid20 } from '@skbkontur/icons/IconInfoCircleSolid20';
 import { Button, Gapped, SingleToast } from '@skbkontur/react-ui';
 import React from 'react';
 
@@ -55,6 +56,24 @@ export const PushWithCloseIconExample: Story = () => (
   <Button onClick={() => SingleToast.push('Текст', { showCloseIcon: true })}>Показать с крестиком</Button>
 );
 PushWithCloseIconExample.storyName = 'Иконка закрытия рядом с текстом';
+
+/**
+ * Передайте в `icon` иконку Solid размером 20×20 px.
+ */
+export const PushWithIconExample: Story = () => (
+  <Button
+    onClick={() =>
+      SingleToast.push('Текст сообщения', {
+        icon: <IconInfoCircleSolid20 />,
+        action: { label: 'Вернуть', handler: SingleToast.close },
+        showTime: Infinity,
+      })
+    }
+  >
+    Показать с иконкой
+  </Button>
+);
+PushWithIconExample.storyName = 'Иконка слева от текста';
 
 /**
  * Поле `action` из второго аргумента метода `push` добавляет кнопку с вашим `label` и `handler`;

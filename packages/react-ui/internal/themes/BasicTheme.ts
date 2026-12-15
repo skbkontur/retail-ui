@@ -1569,6 +1569,7 @@ export class BasicThemeClass {
   public static toastLinkBgActiveError = colors.shapeConstBacklessWhiteHover;
   public static toastLinkColorActiveError = colors.textConstHeavyWhite;
   public static toastLinkPadding = '12px';
+  public static toastFocusColor = colors.lineInvertedAccentBold;
   public static toastClosePadding = '16px';
   public static toastCloseColor = colors.textInvertedNeutralSoft;
   public static toastCloseColorError = colors.textConstSoftWhite;

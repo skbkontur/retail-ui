@@ -39,6 +39,7 @@ export type ToastUse = 'default' | 'error';
 export interface ToastState {
   notification: Nullable<React.ReactNode>;
   action: Nullable<Action>;
+  icon: Nullable<React.ReactNode>;
   id: number;
   showTime: Nullable<number>;
   showCloseIcon?: boolean;
@@ -60,6 +61,8 @@ export interface ToastProps extends Pick<AriaAttributes, 'aria-label'>, CommonPr
 export interface ToastPushConfig {
   /** Добавляет кнопку действия в тост. */
   action?: Nullable<Action>;
+  /** Добавляет иконку слева от текста тоста. */
+  icon?: Nullable<React.ReactNode>;
   /** Длительность показа в миллисекундах. При `showTime: Infinity` тост не закрывается сам. */
   showTime?: number;
   /** Показывает кнопку закрытия рядом с текстом. */
@@ -103,6 +106,7 @@ export class Toast extends React.Component<ToastProps, ToastState> {
     this.state = {
       notification: null,
       action: null,
+      icon: null,
       id: 0,
       showTime: null,
       showCloseIcon: false,
@@ -156,6 +160,7 @@ export class Toast extends React.Component<ToastProps, ToastState> {
       ({ id }) => ({
         notification,
         action: config?.action,
+        icon: config?.icon ?? null,
         id: id + 1,
         showTime: config?.showTime,
         showCloseIcon: config?.showCloseIcon,
@@ -172,11 +177,11 @@ export class Toast extends React.Component<ToastProps, ToastState> {
    */
   public close = (): void => {
     safelyCall(this.props.onClose, this.state.notification, this.state.action);
-    this.setState({ notification: null, action: null });
+    this.setState({ notification: null, action: null, icon: null });
   };
 
   private _renderToast() {
-    const { notification, action, id, showCloseIcon, currentUse } = this.state;
+    const { notification, action, icon, id, showCloseIcon, currentUse } = this.state;
 
     if (!notification) {
       return null;
@@ -189,6 +194,7 @@ export class Toast extends React.Component<ToastProps, ToastState> {
       children: notification,
       'aria-label': this.props['aria-label'],
       action,
+      icon,
       showCloseIcon,
       use: currentUse,
     };

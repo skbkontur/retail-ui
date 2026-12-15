@@ -18,6 +18,7 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
       border: ${t.toastBorder};
       display: inline-flex;
       font-size: ${t.toastFontSize};
+      font-weight: ${t.toastFontWeight};
       line-height: ${t.toastLineHeight};
       opacity: 1;
       padding: ${paddingTop} ${t.toastPaddingX} ${paddingBottom};
@@ -37,6 +38,31 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
        */
       min-height: ${minHeight}px;
       padding: 0;
+    `;
+  },
+
+  root6_8(t: Theme) {
+    return css`
+      padding: 0 ${t.toastContentPaddingX};
+
+      & > button {
+        position: relative;
+      }
+
+      & > button:focus-visible,
+      & > span > button:focus-visible {
+        outline: none;
+        box-shadow: none;
+
+        &::after {
+          content: '';
+          position: absolute;
+          inset: 4px 0;
+          border-radius: ${t.btnBorderRadiusMedium};
+          box-shadow: inset 0 0 0 ${t.controlOutlineWidth} ${t.toastFocusColor};
+          pointer-events: none;
+        }
+      }
     `;
   },
 
@@ -82,7 +108,41 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
   content(t: Theme) {
     const [paddingTop, paddingBottom] = getVerticalPaddings(t);
     return css`
-      padding: ${paddingTop} ${t.toastPaddingX} ${paddingBottom};
+      padding: ${paddingTop} ${t.toastContentPaddingX} ${paddingBottom};
+    `;
+  },
+
+  content6_8() {
+    return css`
+      padding-left: 0;
+      padding-right: 0;
+    `;
+  },
+
+  text(t: Theme) {
+    return css`
+      padding: 0 ${t.toastTextPaddingX};
+    `;
+  },
+
+  controlMargin(t: Theme) {
+    return css`
+      margin-left: ${t.toastGapToControl};
+    `;
+  },
+
+  closeFlush(t: Theme) {
+    return css`
+      margin-right: -${t.toastContentPaddingX};
+
+      && > button {
+        box-sizing: border-box;
+        padding-right: calc(${t.toastContentPaddingX} - ${t.toastLinkPadding});
+
+        &:focus-visible::after {
+          right: calc(${t.toastContentPaddingX} - ${t.toastLinkPadding});
+        }
+      }
     `;
   },
 
@@ -118,22 +178,23 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
     return css`
       border: none;
       font: inherit;
+      font-weight: ${t.toastActionFontWeight};
       color: ${t.toastLinkColor};
       cursor: pointer;
       display: inline-block;
-      font-weight: 600;
       background-color: transparent;
 
       margin: -${paddingTop} 0 -${paddingBottom} ${t.toastPaddingX};
 
       padding: ${padding};
-      transition: background ${t.transitionDuration} ${t.transitionTimingFunction};
+      transition:
+        background ${t.transitionDuration} ${t.transitionTimingFunction},
+        color ${t.transitionDuration} ${t.transitionTimingFunction};
       &:hover {
         background: ${t.toastLinkBgHover};
         text-decoration: ${t.toastLinkTextDecorationHover};
       }
       padding: ${padding};
-      transition: background ${t.transitionDuration} ${t.transitionTimingFunction};
     `;
   },
 
@@ -165,13 +226,37 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
       color: ${t.toastLinkColor};
 
       &:hover {
+        color: ${t.toastLinkColorHover};
         background: ${t.toastLinkBgHover};
         text-decoration: ${t.toastLinkTextDecorationHover};
       }
 
       &:active {
+        color: ${t.toastLinkColorActive};
         background: ${t.toastLinkBgActive};
       }
+    `;
+  },
+
+  contentWithIcon() {
+    return css`
+      display: flex;
+      align-items: center;
+    `;
+  },
+
+  iconRow() {
+    return css`
+      display: flex;
+      align-items: center;
+    `;
+  },
+
+  iconWrapper(t: Theme) {
+    return css`
+      display: flex;
+      flex: none;
+      margin-right: calc(${t.toastIconGap} - ${t.toastTextPaddingX});
     `;
   },
 }));

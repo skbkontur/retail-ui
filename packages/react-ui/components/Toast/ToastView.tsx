@@ -26,6 +26,8 @@ export interface ToastViewProps extends Pick<AriaAttributes, 'aria-label'>, Comm
   children?: React.ReactNode;
   /** Добавляет кнопку действия в тост. */
   action?: Nullable<Action>;
+  /** Иконка слева от текста тоста. */
+  icon?: Nullable<React.ReactNode>;
   /** Показывает кнопку закрытия рядом с текстом. */
   showCloseIcon?: boolean;
   /** Вызывается при закрытии тоста из разметки. */
@@ -66,18 +68,21 @@ export class ToastView extends React.Component<ToastViewProps> {
   }
 
   private renderMain = () => {
-    const { action, showCloseIcon, onClose, onMouseEnter, onMouseLeave, use } = this.props;
+    const { action, showCloseIcon, onClose, onMouseEnter, onMouseLeave, use, icon } = this.props;
 
     const isTheme6_1 = isThemeGTE(this.theme, '6.1');
+    const isTheme6_8 = isThemeGTE(this.theme, '6.8');
 
     const toastCloseColors =
       use === 'error'
         ? {
             hover: this.theme.toastCloseHoverColorError,
+            active: this.theme.toastCloseHoverColorError,
             default: this.theme.toastCloseColorError,
           }
         : {
             hover: this.theme.toastCloseHoverColor,
+            active: this.theme.toastCloseActiveColor,
             default: this.theme.toastCloseColor,
           };
 
@@ -86,7 +91,7 @@ export class ToastView extends React.Component<ToastViewProps> {
     const toastActionClassNames = this.cx(
       this.styles.link(this.theme),
       isTheme6_1 && this.styles.link6_1(this.theme),
-
+      isTheme6_8 && this.styles.controlMargin(this.theme),
       toastActionColorsClassName,
     );
 
@@ -107,12 +112,20 @@ export class ToastView extends React.Component<ToastViewProps> {
             height: '100%',
           },
           side: parseInt(this.theme.toastCloseBtnSide),
+          size: parseInt(this.theme.toastCloseIconSize),
         }
-      : { side: 40, size: parseInt(this.theme.toastCloseSize) };
+      : { side: 44, size: parseInt(this.theme.toastCloseSize) };
 
     const close =
       action || showCloseIcon ? (
-        <span className={this.cx(this.styles.closeWrapper(this.theme), isTheme6_1 && this.styles.closeWrapper6_1())}>
+        <span
+          className={this.cx(
+            this.styles.closeWrapper(this.theme),
+            isTheme6_1 && this.styles.closeWrapper6_1(),
+            isTheme6_8 && !action && this.styles.controlMargin(this.theme),
+            isTheme6_8 && this.styles.closeFlush(this.theme),
+          )}
+        >
           <CloseButtonIcon
             aria-label={this.locale.closeButtonAriaLabel}
             data-tid={ToastDataTids.close}
@@ -120,7 +133,8 @@ export class ToastView extends React.Component<ToastViewProps> {
             {...themeDependantProps}
             color={toastCloseColors.default}
             colorHover={toastCloseColors.hover}
-            tabbable={false}
+            colorActive={toastCloseColors.active}
+            tabbable={isTheme6_8}
           />
         </span>
       ) : null;
@@ -128,6 +142,7 @@ export class ToastView extends React.Component<ToastViewProps> {
     const rootClassName = this.cx(
       this.styles.root(this.theme),
       isTheme6_1 && this.styles.root6_1(this.theme),
+      isTheme6_8 && this.styles.root6_8(this.theme),
       isTheme6_1 && this.isMobileLayout && this.styles.rootMobile(this.theme),
       this.styles[use ?? 'default'](this.theme),
     );
@@ -145,13 +160,28 @@ export class ToastView extends React.Component<ToastViewProps> {
             onMouseLeave={onMouseLeave}
           >
             {isTheme6_1 ? (
-              <span className={this.styles.content(this.theme)}>
-                <span className={this.cx(this.isMobileLayout && this.styles.ellipsisContent())}>
+              <span
+                className={this.cx(
+                  this.styles.content(this.theme),
+                  isTheme6_8 && this.styles.content6_8(),
+                  !!icon && this.styles.contentWithIcon(),
+                )}
+              >
+                {icon && <span className={this.styles.iconWrapper(this.theme)}>{icon}</span>}
+                <span
+                  className={this.cx(
+                    this.styles.text(this.theme),
+                    this.isMobileLayout && this.styles.ellipsisContent(),
+                  )}
+                >
                   {this.props.children}
                 </span>
               </span>
             ) : (
-              <span>{this.props.children}</span>
+              <span className={this.cx(!!icon && this.styles.iconRow())}>
+                {icon && <span className={this.styles.iconWrapper(this.theme)}>{icon}</span>}
+                {this.props.children}
+              </span>
             )}
             {link}
             {close}

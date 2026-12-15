@@ -8,8 +8,9 @@ import { ThemeFactory } from '../../lib/theming/ThemeFactory.js';
 import type { CommonProps } from '../CommonWrapper/index.js';
 import { CommonWrapper } from '../CommonWrapper/index.js';
 import { DEFAULT_ICON_SIZE } from '../icons2022/iconConstants.js';
+import { XIcon16Light } from '../icons2022/XIcon/XIcon16Light.js';
+import { XIcon20Light } from '../icons2022/XIcon/XIcon20Light.js';
 import { getStyles } from './CloseButtonIcon.styles.js';
-import { CrossIcon } from './CrossIcon.js';
 
 export interface CloseButtonIconProps
   extends Pick<AriaAttributes, 'aria-label'>, React.ButtonHTMLAttributes<HTMLButtonElement>, CommonProps {
@@ -38,6 +39,12 @@ export interface CloseButtonIconProps
    */
   colorHover?: CSSProperties['color'];
   /**
+   * Цвет иконки при нажатии
+   *
+   * Переменная темы: `closeBtnIconActiveColor`
+   */
+  colorActive?: CSSProperties['color'];
+  /**
    * Возможность сфокусироваться на кнопке клавишей TAB
    *
    * @default true
@@ -50,6 +57,7 @@ export const CloseButtonIcon: React.FunctionComponent<CloseButtonIconProps> = ({
   size = DEFAULT_ICON_SIZE,
   color,
   colorHover,
+  colorActive,
   tabbable = true,
   style,
   ...rest
@@ -62,6 +70,7 @@ export const CloseButtonIcon: React.FunctionComponent<CloseButtonIconProps> = ({
     {
       closeBtnIconColor: color ?? _theme.closeBtnIconColor,
       closeBtnIconHoverColor: colorHover ?? _theme.closeBtnIconHoverColor,
+      closeBtnIconActiveColor: colorActive ?? _theme.closeBtnIconActiveColor,
     },
     _theme,
   );
@@ -79,6 +88,7 @@ export const CloseButtonIcon: React.FunctionComponent<CloseButtonIconProps> = ({
   };
   const handleBlur = () => setFocusedByTab(false);
 
+  const Icon = size === 20 ? XIcon20Light : XIcon16Light;
   const tabIndex = !tabbable || rest.disabled ? -1 : 0;
 
   return (
@@ -96,7 +106,7 @@ export const CloseButtonIcon: React.FunctionComponent<CloseButtonIconProps> = ({
         {...rest}
       >
         <span className={styles.wrapper()}>
-          <CrossIcon size={side < size ? side : size} focusable={tabIndex >= 0} />
+          <Icon size={size} focusable={tabIndex >= 0} />
         </span>
       </button>
     </CommonWrapper>
