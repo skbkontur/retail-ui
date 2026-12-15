@@ -156,6 +156,24 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
     `;
   },
 
+  boxSmall(t: Theme) {
+    return css`
+      border-radius: ${t.checkboxBorderRadiusSmall};
+    `;
+  },
+
+  boxMedium(t: Theme) {
+    return css`
+      border-radius: ${t.checkboxBorderRadiusMedium};
+    `;
+  },
+
+  boxLarge(t: Theme) {
+    return css`
+      border-radius: ${t.checkboxBorderRadiusLarge};
+    `;
+  },
+
   input() {
     return css`
       display: inline-block;

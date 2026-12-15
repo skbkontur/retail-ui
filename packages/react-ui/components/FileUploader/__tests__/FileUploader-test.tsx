@@ -7,6 +7,8 @@ import { BasicTheme } from '../../../internal/themes/BasicTheme.js';
 import { defaultLangCode } from '../../../lib/locale/constants.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
 import { SizeControlContext } from '../../../lib/size/SizeControlContext.js';
+import { ThemeContext } from '../../../lib/theming/ThemeContext.js';
+import { LIGHT_THEME_6_8 } from '../../../lib/theming/themes/LightTheme.js';
 import type { SizeProp } from '../../../lib/types/props.js';
 import { delay } from '../../../lib/utils.js';
 import { FileUploader, FileUploaderDataTids } from '../FileUploader.js';
@@ -804,6 +806,52 @@ describe('FileUploader', () => {
       const className = styles.windowDragOver(BasicTheme);
       expect(typeof className).toBe('string');
       expect(className.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('progressive border radius', () => {
+    const sizes: Array<[SizeProp, string]> = [
+      ['small', '8px'],
+      ['medium', '10px'],
+      ['large', '12px'],
+    ];
+
+    it.each(sizes)('row view: %s size uses %s on root, upload button, file wrapper and remove icon', (size, radius) => {
+      const { container } = render(
+        <ThemeContext.Provider value={LIGHT_THEME_6_8}>
+          <FileUploader size={size} multiple initialFiles={[createFile('test.txt')]} />
+        </ThemeContext.Provider>,
+      );
+
+      const root = screen.getByTestId(FileUploaderDataTids.root);
+      const uploadButton = container.querySelector('label');
+      const fileRoot = screen.getByTestId(FileUploaderFileDataTids.file);
+      const fileWrapper = fileRoot.parentElement?.parentElement;
+      const removeIcon = within(fileRoot).getByTestId(FileUploaderFileDataTids.fileIcon);
+
+      expect(getComputedStyle(root).borderRadius).toBe(radius);
+      expect(uploadButton).not.toBeNull();
+      expect(getComputedStyle(uploadButton as HTMLLabelElement).borderRadius).toBe(radius);
+      expect(fileWrapper).not.toBeNull();
+      expect(getComputedStyle(fileWrapper as Element).borderRadius).toBe(radius);
+      expect(getComputedStyle(removeIcon).borderRadius).toBe(radius);
+    });
+
+    it.each(sizes)('tile view: %s size uses %s on root, upload button and file type icon', (size, radius) => {
+      const { container } = render(
+        <ThemeContext.Provider value={LIGHT_THEME_6_8}>
+          <FileUploader size={size} view="tile" multiple initialFiles={[createFile('test.txt')]} />
+        </ThemeContext.Provider>,
+      );
+
+      const root = screen.getByTestId(FileUploaderDataTids.root);
+      const uploadButton = container.querySelector('label');
+      const fileTypeIcon = screen.getByTestId(FileUploaderFileDataTids.fileTypeIcon);
+
+      expect(getComputedStyle(root).borderRadius).toBe(radius);
+      expect(uploadButton).not.toBeNull();
+      expect(getComputedStyle(uploadButton as HTMLLabelElement).borderRadius).toBe(radius);
+      expect(getComputedStyle(fileTypeIcon).borderRadius).toBe(radius);
     });
   });
 });

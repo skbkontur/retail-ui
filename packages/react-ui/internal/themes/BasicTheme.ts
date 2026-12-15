@@ -178,17 +178,41 @@ export class BasicThemeClass {
 
   public static tokenPaddingYSmall = '1px';
   public static tokenPaddingXSmall = '3px';
+  public static get tokenPaddingLeftSmall(): string {
+    return this.tokenPaddingXSmall;
+  }
   public static tokenPaddingYMedium = '2px';
   public static tokenPaddingXMedium = '5px';
+  public static get tokenPaddingLeftMedium(): string {
+    return this.tokenPaddingXMedium;
+  }
   public static tokenPaddingYLarge = '3px';
   public static tokenPaddingXLarge = '7px';
+  public static get tokenPaddingLeftLarge(): string {
+    return this.tokenPaddingXLarge;
+  }
   public static tokenMarginBeforeIcon = '4px';
   public static tokenRemoveIconSize = '16px';
   public static tokenRemoveIconPaddingY = '0px';
   public static tokenRemoveIconPaddingX = '0px';
+  /**
+   * @deprecated используется tokenRemoveIconGap[Small/Medium/Large]
+   */
   public static tokenRemoveIconGap = '4px';
+  public static tokenRemoveIconGapSmall = '4px';
+  public static tokenRemoveIconGapMedium = '4px';
+  public static tokenRemoveIconGapLarge = '4px';
   public static tokenRemoveIconBoxSizing = 'content-box';
+  /**
+   * @deprecated используется tokenBorderRadius[Small/Medium/Large]
+   */
   public static tokenBorderRadius = '2px';
+  public static tokenBorderRadiusSmall = '2px';
+  public static tokenBorderRadiusMedium = '2px';
+  public static tokenBorderRadiusLarge = '2px';
+  /**
+   * @deprecated Не работает с версии `6.8` и будет удалена в `7.0`.
+   */
   public static tokenBorderWidth = '1px';
   public static tokenBorderColorDisabled = 'transparent';
   public static get tokenBorderColorWarning(): string {
@@ -198,6 +222,9 @@ export class BasicThemeClass {
     return this.borderColorError;
   }
   public static tokenOutlineWidth = '1px';
+  public static get tokenValidationOutlineWidth(): string {
+    return this.tokenOutlineWidth;
+  }
 
   public static get tokenPaddingYDisabled(): string {
     return this.tokenPaddingYSmall;
@@ -262,6 +289,9 @@ export class BasicThemeClass {
     return this.inputBorderTopColor;
   }
   public static tokenInputBorderRadius = '2px';
+  public static tokenInputBorderRadiusSmall = '2px';
+  public static tokenInputBorderRadiusMedium = '2px';
+  public static tokenInputBorderRadiusLarge = '2px';
   public static get tokenInputPlaceholderColor(): string {
     return this.inputPlaceholderColor;
   }
@@ -575,6 +605,7 @@ export class BasicThemeClass {
   }
   public static btnPayActiveShadow = 'none';
   public static btnMenuArrowColor = colors.textNeutralSoft;
+  public static btnFontWeight = 'normal';
   public static get btnFontSizeSmall(): string {
     return this.fontSizeSmall;
   }
@@ -839,6 +870,24 @@ export class BasicThemeClass {
     return this.fontSizeSmall;
   }
   public static selectPaddingXSmall = '7px';
+  public static get selectButtonTextPaddingSmallLeft(): string {
+    return this.btnIconGapSmallLeft;
+  }
+  public static get selectButtonTextPaddingSmallRight(): string {
+    return this.btnIconGapSmallRight;
+  }
+  public static get selectButtonTextPaddingMediumLeft(): string {
+    return this.btnIconGapMediumLeft;
+  }
+  public static get selectButtonTextPaddingMediumRight(): string {
+    return this.btnIconGapMediumRight;
+  }
+  public static get selectButtonTextPaddingLargeLeft(): string {
+    return this.btnIconGapLargeLeft;
+  }
+  public static get selectButtonTextPaddingLargeRight(): string {
+    return this.btnIconGapLargeRight;
+  }
   public static get selectPaddingYSmall(): string {
     return this.controlPaddingYSmall;
   }
@@ -1482,6 +1531,8 @@ export class BasicThemeClass {
 
   //#endregion Hint
   //#region Toast
+  public static toastFontWeight = 'inherit';
+  public static toastActionFontWeight = 'inherit';
   public static get toastFontSize(): string {
     return this.fontSizeSmall;
   }
@@ -1490,6 +1541,11 @@ export class BasicThemeClass {
   }
   public static toastPaddingY = '10px';
   public static toastPaddingX = '16px';
+  public static get toastContentPaddingX(): string {
+    return this.toastPaddingX;
+  }
+  public static toastTextPaddingX = '0px';
+  public static toastGapToControl = '0px';
   public static toastBorderRadius = '8px';
   public static toastBorder = 'none';
   public static toastTop = '24px';
@@ -1497,7 +1553,14 @@ export class BasicThemeClass {
   public static toastErrorBg = colors.shapeBoldError;
   public static toastColor = colors.textInvertedNeutralHeavy;
   public static toastColorError = colors.textConstHeavyWhite;
+  public static toastIconGap = '8px';
   public static toastLinkColor = colors.textInvertedNeutralHeavy;
+  public static get toastLinkColorHover(): string {
+    return this.toastLinkColor;
+  }
+  public static get toastLinkColorActive(): string {
+    return this.toastLinkColor;
+  }
   public static toastLinkColorError = colors.textConstHeavyWhite;
   public static toastLinkTextDecorationHover = '';
   public static toastLinkBgHover = colors.shapeInvertedBacklessHover;
@@ -1511,6 +1574,10 @@ export class BasicThemeClass {
   public static toastCloseColorError = colors.textConstSoftWhite;
   public static toastCloseHoverColor = colors.textInvertedNeutralHeavy;
   public static toastCloseHoverColorError = colors.textConstHeavyWhite;
+  public static get toastCloseActiveColor(): string {
+    return this.toastCloseHoverColor;
+  }
+  public static toastCloseIconSize = '16px';
   /**
    * @deprecated Не работает с версии `6.1` и будет удалена в `7.0`.
    * @see {@link toastCloseBtnSide} */
@@ -1608,6 +1675,9 @@ export class BasicThemeClass {
     return this.bgSecondary;
   }
   public static menuBorderRadius = '8px';
+  public static menuBorderRadiusSmall = '8px';
+  public static menuBorderRadiusMedium = '8px';
+  public static menuBorderRadiusLarge = '8px';
   public static menuBorder = 'none';
   public static menuShadow = '0px 32px 32px -16px rgba(0, 0, 0, 0.08), 0px 0px 24px 0px rgba(0, 0, 0, 0.12)';
   public static menuPaddingY = '0px';
@@ -1685,6 +1755,9 @@ export class BasicThemeClass {
   public static menuItemPaddingYLarge = '12px';
 
   public static menuItemBorderRadius = '6px';
+  public static menuItemBorderRadiusSmall = '6px';
+  public static menuItemBorderRadiusMedium = '6px';
+  public static menuItemBorderRadiusLarge = '6px';
 
   public static menuItemCommentColor = colors.textNeutralSoft;
   public static menuItemCommentOpacity = '1';
@@ -2112,6 +2185,9 @@ export class BasicThemeClass {
   //#region Popup
   public static popupBorder = 'none';
   public static popupBorderRadius = '8px';
+  public static popupBorderRadiusSmall = '8px';
+  public static popupBorderRadiusMedium = '8px';
+  public static popupBorderRadiusLarge = '8px';
   public static popupBorderColor = 'transparent';
   public static popupDropShadow =
     'drop-shadow(0px 32px 32px rgba(0, 0, 0, 0.08)) drop-shadow(0px 0px 24px rgba(0, 0, 0, 0.12))';
@@ -2370,6 +2446,9 @@ export class BasicThemeClass {
     return `0 0 0 ${this.checkboxBorderWidth} ${this.checkboxCheckedHoverBg}`;
   }
   public static checkboxBorderRadius = '4px';
+  public static checkboxBorderRadiusSmall = '4px';
+  public static checkboxBorderRadiusMedium = '4px';
+  public static checkboxBorderRadiusLarge = '4px';
   public static get checkboxOutlineWidth(): string {
     return this.controlOutlineWidth;
   }
@@ -2435,6 +2514,9 @@ export class BasicThemeClass {
     return this.controlLineHeightLarge;
   }
   public static textareaBorderRadius = '2px';
+  public static textareaBorderRadiusSmall = '2px';
+  public static textareaBorderRadiusMedium = '2px';
+  public static textareaBorderRadiusLarge = '2px';
   public static get textareaBorderWidth(): string {
     return this.controlBorderWidth;
   }
@@ -2654,6 +2736,7 @@ export class BasicThemeClass {
   }
   //#endregion
   //#region Tab/Tabs
+  public static tabFontWeight = 'inherit';
   public static get tabFontSizeSmall(): string {
     return this.fontSizeSmall;
   }
@@ -2699,6 +2782,13 @@ export class BasicThemeClass {
   public static get tabTextColorDefault(): string {
     return this.textColorDefault;
   }
+  public static get tabTextColorActive(): string {
+    return this.tabTextColorDefault;
+  }
+  public static get tabTextColorDisabled(): string {
+    return `color-mix(in srgb, ${this.tabTextColorDefault}, transparent 50%)`;
+  }
+  public static tabDisabledOpacity = '1';
   public static get tabColorFocus(): string {
     return this.borderColorFocus;
   }
@@ -2745,6 +2835,14 @@ export class BasicThemeClass {
   public static tabColorHoverPrimary = colors.lineAccentPale;
   public static tabColorPressed = colors.lineNeutralPalePressed;
 
+  public static tabDividerColor = colors.lineNeutralFaint;
+  public static tabIconSizeSmall = '16px';
+  public static tabIconSizeMedium = '20px';
+  public static tabIconSizeLarge = '24px';
+  public static tabIconGapSmall = '4px';
+  public static tabIconGapMedium = '6px';
+  public static tabIconGapLarge = '8px';
+
   public static tabIndicatorBorderRadius = '2px';
   //#endregion Tab/Tabs
   //#region Spinner
@@ -2789,7 +2887,59 @@ export class BasicThemeClass {
   public static spinnerCaptionMarginLarge = '0 0 0 6px';
   //#endregion
   //#region Switcher
+  /**
+   * @deprecated Не работает с версии `6.8` и будет удалена в `7.0`.
+   * @see {@link switcherBorderRadiusSmall}
+   */
   public static switcherBorderRadius = '8px';
+  public static switcherBorderRadiusSmall = '8px';
+  public static switcherBorderRadiusMedium = '10px';
+  public static switcherBorderRadiusLarge = '12px';
+  public static switcherItemBorderRadiusSmall = '4px';
+  public static switcherItemBorderRadiusMedium = '6px';
+  public static switcherItemBorderRadiusLarge = '8px';
+  public static switcherBg = colors.surfaceBase;
+  public static switcherBorderColor = colors.lineNeutralPale;
+  public static switcherBorderWidth = '1px';
+  public static switcherPadding = '4px';
+  public static switcherHeightSmall = '32px';
+  public static switcherHeightMedium = '40px';
+  public static switcherHeightLarge = '48px';
+  public static switcherSeparatorColor = colors.lineNeutralFaint;
+  public static switcherSeparatorHeightSmall = '16px';
+  public static switcherSeparatorHeightMedium = '20px';
+  public static switcherSeparatorHeightLarge = '24px';
+  public static switcherItemGap = '1px';
+  public static switcherItemHeightSmall = '24px';
+  public static switcherItemHeightMedium = '32px';
+  public static switcherItemHeightLarge = '40px';
+  public static switcherItemPaddingXSmall = '6px';
+  public static switcherItemPaddingXMedium = '10px';
+  public static switcherItemPaddingXLarge = '12px';
+  public static switcherItemPaddingYSmall = '2px';
+  public static switcherItemPaddingYMedium = '5px';
+  public static switcherItemPaddingYLarge = '8px';
+  public static switcherItemTextPaddingXSmall = '4px';
+  public static switcherItemTextPaddingXMedium = '6px';
+  public static switcherItemTextPaddingXLarge = '8px';
+  public static switcherItemBg = 'transparent';
+  public static switcherItemPressedTextColor = colors.textNeutralSoft;
+  public static switcherItemSelectedBg = colors.shapeFaintNeutralAlpha;
+  public static switcherItemTextColor = colors.textNeutralHeavy;
+  public static switcherItemSelectedTextColor = colors.textNeutralHeavy;
+  public static switcherItemDisabledTextColor = colors.textNeutralFaint;
+  public static switcherItemDisabledBg = 'transparent';
+  public static switcherItemSelectedDisabledBg = colors.shapeOtherDisabled;
+  public static get switcherItemFocusOutlineColor(): string {
+    return this.borderColorFocus;
+  }
+  public static get switcherItemFocusInsetColor(): string {
+    return this.switcherItemFocusOutlineColor;
+  }
+  public static switcherItemFocusOutlineWidth = '1px';
+  public static switcherItemFocusInsetWidth = '1px';
+  public static switcherItemFocusHoverOutlineColor = colors.lineAccentBoldHover;
+  public static switcherItemFocusPressedOutlineColor = colors.lineAccentBoldPressed;
   public static get switcherTextColor(): string {
     return this.textColorDefault;
   }
@@ -3007,6 +3157,12 @@ export class BasicThemeClass {
     return this.textColorDefault;
   }
   public static fileUploaderBorderRadius = '8px';
+  public static fileUploaderBorderRadiusSmall = '8px';
+  public static fileUploaderBorderRadiusMedium = '8px';
+  public static fileUploaderBorderRadiusLarge = '8px';
+  public static fileUploaderFileBorderRadiusSmall = '8px';
+  public static fileUploaderFileBorderRadiusMedium = '8px';
+  public static fileUploaderFileBorderRadiusLarge = '8px';
   public static fileUploaderBorderColor = colors.lineNeutralPale;
   public static get fileUploaderBorderWidth(): string {
     return this.controlBorderWidth;
@@ -3205,6 +3361,9 @@ export class BasicThemeClass {
   public static closeBtnIconColor = colors.textNeutralPale;
   public static closeBtnIconDisabledColor = colors.textNeutralFaint;
   public static closeBtnIconHoverColor = colors.textNeutralHeavy;
+  public static get closeBtnIconActiveColor(): string {
+    return this.closeBtnIconHoverColor;
+  }
   public static closeBtnIconBorderRadius = '4px';
   public static get closeBtnIconFocusShadow(): string {
     return `inset 0 0 0 1px ${this.borderColorFocus}, inset 0 0 0 2px ${this.outlineColorFocus}`;

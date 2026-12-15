@@ -12,6 +12,7 @@ import { isTestEnv } from '../../lib/currentEnvironment.js';
 import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode//rootNodeDecorator.js';
 import { rootNode } from '../../lib/rootNode/index.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
+import type { SizeProp } from '../../lib/types/props.js';
 import type { Nullable } from '../../typings/utility-types.js';
 import { getDropdownMenuTheme } from './getDropdownMenuTheme.js';
 
@@ -21,6 +22,8 @@ export interface DropdownMenuProps
     Pick<HTMLAttributes<HTMLElement>, 'id'>,
     Pick<PopupMenuProps, 'onOpen' | 'onClose' | 'popupMenuId' | 'preventIconsOffset'>,
     CommonProps {
+  /** Размер выпадающего меню. По умолчанию: `'small'`. */
+  size?: SizeProp;
   /** Максимальная высота меню. */
   menuMaxHeight?: React.CSSProperties['maxWidth'];
   /** Ширина раскрывающегося меню. */
@@ -134,6 +137,7 @@ export class DropdownMenu extends React.Component<DropdownMenuProps> {
           onClose={this.props.onClose}
           onOpen={this.props.onOpen}
           popupMenuId={this.props.popupMenuId}
+          size={this.props.size}
         >
           {this.props.children}
         </PopupMenu>

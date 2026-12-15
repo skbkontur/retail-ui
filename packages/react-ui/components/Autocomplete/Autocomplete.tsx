@@ -21,9 +21,12 @@ import { locale } from '../../lib/locale/decorators.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
 import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode/index.js';
 import { getRootNode, rootNode } from '../../lib/rootNode/index.js';
+import { SizeControlContext } from '../../lib/size/SizeControlContext.js';
 import { withSize } from '../../lib/size/SizeDecorator.js';
+import { getMenuProgressiveRadius } from '../../lib/theming/getMenuProgressiveRadius.js';
 import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
+import { ThemeFactory } from '../../lib/theming/ThemeFactory.js';
 import { isThemeGTE } from '../../lib/theming/ThemeHelpers.js';
 import type { SizeProp } from '../../lib/types/props.js';
 import { getRandomID, isNullable } from '../../lib/utils.js';
@@ -217,12 +220,19 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
           return (
             <ThemeContext.Consumer>
               {(theme) => {
-                this.theme = getAutocompleteTheme(theme);
+                this.theme = ThemeFactory.create(
+                  {
+                    ...getMenuProgressiveRadius(theme, this.size),
+                  },
+                  getAutocompleteTheme(theme),
+                );
                 return (
                   <ThemeContext.Provider value={this.theme}>
-                    <CommonWrapper rootNodeRef={this.setRootNode} {...this.getProps()}>
-                      {this.renderMain}
-                    </CommonWrapper>
+                    <SizeControlContext.Provider value={{ size: this.size }}>
+                      <CommonWrapper rootNodeRef={this.setRootNode} {...this.getProps()}>
+                        {this.renderMain}
+                      </CommonWrapper>
+                    </SizeControlContext.Provider>
                   </ThemeContext.Provider>
                 );
               }}

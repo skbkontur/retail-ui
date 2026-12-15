@@ -84,7 +84,7 @@ export const getJsStyles = memoizeGetStyles(({ css }: Emotion) => ({
       align-items: center;
       justify-content: center;
       width: ${t.fileUploaderTileIconSizeSmall};
-      border-radius: ${t.fileUploaderBorderRadius};
+      border-radius: ${t.fileUploaderFileBorderRadiusSmall};
       cursor: pointer;
       text-align: center;
       outline: none;
@@ -164,6 +164,7 @@ export const getJsRowStyles = memoizeGetStyles(({ css }: Emotion) => {
       return css`
         height: ${t.fileUploaderFileIconSizeSmall};
         width: ${t.fileUploaderFileIconSizeSmall};
+        border-radius: ${t.fileUploaderFileBorderRadiusSmall};
       `;
     },
 
@@ -171,6 +172,7 @@ export const getJsRowStyles = memoizeGetStyles(({ css }: Emotion) => {
       return css`
         height: ${t.fileUploaderFileIconSizeMedium};
         width: ${t.fileUploaderFileIconSizeMedium};
+        border-radius: ${t.fileUploaderFileBorderRadiusMedium};
       `;
     },
 
@@ -178,6 +180,7 @@ export const getJsRowStyles = memoizeGetStyles(({ css }: Emotion) => {
       return css`
         height: ${t.fileUploaderFileIconSizeLarge};
         width: ${t.fileUploaderFileIconSizeLarge};
+        border-radius: ${t.fileUploaderFileBorderRadiusLarge};
       `;
     },
 
@@ -249,7 +252,6 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
 
     iconAction(t: Theme) {
       return css`
-        border-radius: ${t.fileUploaderBorderRadius};
         opacity: 0;
         background: ${t.fileUploaderTileIconColorBg};
         transition: background-color ${t.transitionDuration} ${t.transitionTimingFunction};
@@ -277,6 +279,7 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
         padding: ${t.fileUploaderTileIconActionPaddingSmall};
         top: ${t.fileUploaderTileIconActionPositionSmall};
         right: ${t.fileUploaderTileIconActionPositionSmall};
+        border-radius: ${t.fileUploaderFileBorderRadiusSmall};
       `;
     },
 
@@ -287,6 +290,7 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
         padding: ${t.fileUploaderTileIconActionPaddingMedium};
         top: ${t.fileUploaderTileIconActionPositionMedium};
         right: ${t.fileUploaderTileIconActionPositionMedium};
+        border-radius: ${t.fileUploaderFileBorderRadiusMedium};
       `;
     },
 
@@ -297,6 +301,7 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
         padding: ${t.fileUploaderTileIconActionPaddingLarge};
         top: ${t.fileUploaderTileIconActionPositionLarge};
         right: ${t.fileUploaderTileIconActionPositionLarge};
+        border-radius: ${t.fileUploaderFileBorderRadiusLarge};
       `;
     },
 
@@ -304,7 +309,6 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
       return css`
         width: 100%;
         border: 1px solid ${t.fileUploaderDisabledBorderColor};
-        border-radius: ${t.fileUploaderBorderRadius};
         box-sizing: border-box;
         display: flex;
         align-items: center;
@@ -324,6 +328,7 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
       return css`
         margin-bottom: ${t.fileUploaderIconGapSmall};
         height: ${t.fileUploaderTileTypeIconHeightSmall};
+        border-radius: ${t.fileUploaderFileBorderRadiusSmall};
       `;
     },
 
@@ -331,6 +336,7 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
       return css`
         margin-bottom: ${t.fileUploaderIconGapMedium};
         height: ${t.fileUploaderTileTypeIconHeightMedium};
+        border-radius: ${t.fileUploaderFileBorderRadiusMedium};
       `;
     },
 
@@ -338,6 +344,7 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
       return css`
         margin-bottom: ${t.fileUploaderIconGapLarge};
         height: ${t.fileUploaderTileTypeIconHeightLarge};
+        border-radius: ${t.fileUploaderFileBorderRadiusLarge};
       `;
     },
 

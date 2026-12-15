@@ -179,6 +179,7 @@ export class Kebab extends React.Component<KebabProps, KebabState> {
           onOpen={onOpen}
           onClose={onClose}
           popupMenuId={this.props.popupMenuId}
+          size={this.size}
           aria-label={this.props['aria-label']}
           aria-labelledby={this.props['aria-labelledby']}
         >

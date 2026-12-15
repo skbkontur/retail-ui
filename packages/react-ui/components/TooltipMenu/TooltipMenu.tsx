@@ -13,6 +13,7 @@ import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode//rootNodeDec
 import { rootNode } from '../../lib/rootNode/index.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../lib/theming/ThemeFactory.js';
+import type { SizeProp } from '../../lib/types/props.js';
 import type { MenuHeaderProps } from '../MenuHeader/index.js';
 import type { MenuItemProps } from '../MenuItem/index.js';
 
@@ -24,6 +25,8 @@ export interface TooltipMenuProps
     Pick<HTMLAttributes<HTMLElement>, 'id'>,
     CommonProps,
     Pick<PopupMenuProps, 'onOpen' | 'onClose' | 'preventIconsOffset'> {
+  /** Размер выпадающего меню. По умолчанию: `'small'`. */
+  size?: SizeProp;
   /** Элемент или функция, которая возвращает кнопку-меню.
    * Примечание: при использовании функции, нее необходимо управлять открытием и закрытием меню. */
   caption: PopupMenuProps['caption'];
@@ -132,6 +135,7 @@ export class TooltipMenu extends React.Component<TooltipMenuProps> {
           onClose={this.props.onClose}
           popupHasPin
           disableAnimations={disableAnimations}
+          size={this.props.size}
         >
           {this.props.children}
         </PopupMenu>

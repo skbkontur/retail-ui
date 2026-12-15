@@ -30,6 +30,50 @@ export const ExampleBasic: Story = () => {
 };
 ExampleBasic.storyName = 'Базовый пример';
 
+/** Проп `size` задаёт размер выпадающего меню. */
+export const ExampleSize: Story = () => {
+  return (
+    <Gapped vertical gap={20}>
+      <TooltipMenu
+        size="small"
+        caption={
+          <Button size="small" use="accent">
+            Маленький
+          </Button>
+        }
+      >
+        <MenuItem>Пункт 1</MenuItem>
+        <MenuItem>Пункт 2</MenuItem>
+      </TooltipMenu>
+
+      <TooltipMenu
+        size="medium"
+        caption={
+          <Button size="medium" use="accent">
+            Средний
+          </Button>
+        }
+      >
+        <MenuItem>Пункт 1</MenuItem>
+        <MenuItem>Пункт 2</MenuItem>
+      </TooltipMenu>
+
+      <TooltipMenu
+        size="large"
+        caption={
+          <Button size="large" use="accent">
+            Большой
+          </Button>
+        }
+      >
+        <MenuItem>Пункт 1</MenuItem>
+        <MenuItem>Пункт 2</MenuItem>
+      </TooltipMenu>
+    </Gapped>
+  );
+};
+ExampleSize.storyName = 'Размер';
+
 /** В проп `caption` можно передать любой элемент для кнопки открытия. */
 export const ExampleCaption: Story = () => {
   return (

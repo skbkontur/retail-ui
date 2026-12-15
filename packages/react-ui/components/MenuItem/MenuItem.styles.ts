@@ -34,6 +34,7 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
 
   rootSmall(t: Theme) {
     return css`
+      border-radius: ${t.menuItemBorderRadiusSmall};
       ${menuItemSizeMixin(
         t.menuItemPaddingXSmall,
         t.menuItemPaddingYSmall,
@@ -44,6 +45,7 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
   },
   rootMedium(t: Theme) {
     return css`
+      border-radius: ${t.menuItemBorderRadiusMedium};
       ${menuItemSizeMixin(
         t.menuItemPaddingXMedium,
         t.menuItemPaddingYMedium,
@@ -54,6 +56,7 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
   },
   rootLarge(t: Theme) {
     return css`
+      border-radius: ${t.menuItemBorderRadiusLarge};
       ${menuItemSizeMixin(
         t.menuItemPaddingXLarge,
         t.menuItemPaddingYLarge,

@@ -20,8 +20,12 @@ import type { GlobalObject } from '../../lib/globalObject.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
 import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode/index.js';
 import { rootNode } from '../../lib/rootNode/index.js';
+import { SizeControlContext } from '../../lib/size/SizeControlContext.js';
+import { withSize } from '../../lib/size/SizeDecorator.js';
+import { getMenuProgressiveRadius } from '../../lib/theming/getMenuProgressiveRadius.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../lib/theming/ThemeFactory.js';
+import type { SizeProp } from '../../lib/types/props.js';
 import { getRandomID } from '../../lib/utils.js';
 import type { HTMLProps } from '../../typings/html.js';
 import type { Nullable } from '../../typings/utility-types.js';
@@ -89,6 +93,9 @@ export interface PopupMenuProps
   /** `id` выпадающего меню. */
   popupMenuId?: HTMLProps['id'];
 
+  /** Размер выпадающего меню. */
+  size?: SizeProp;
+
   /** @ignore */
   corners?: React.CSSProperties;
 }
@@ -123,6 +130,7 @@ type DefaultProps = Required<Pick<PopupMenuProps, 'positions' | 'type' | 'popupH
 @withRenderEnvironment
 @rootNode
 @responsiveLayout
+@withSize
 export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
   public static __KONTUR_REACT_UI__ = 'PopupMenu';
   public static displayName = 'PopupMenu';
@@ -131,6 +139,7 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
   private emotion!: Emotion;
   private styles!: ReturnType<typeof getStyles>;
   private isMobileLayout!: boolean;
+  private size!: SizeProp;
   private rootId = PopupIds.root + getRandomID();
   private fallbackCaptionId = `PopupMenuCaption-${getRandomID()}`;
   private featureFlags!: ReactUIFeatureFlags;
@@ -185,11 +194,14 @@ export class PopupMenu extends React.Component<PopupMenuProps, PopupMenuState> {
                     value={ThemeFactory.create(
                       {
                         menuOffsetY: theme.popupMenuMenuOffsetY,
+                        ...getMenuProgressiveRadius(theme, this.size),
                       },
                       theme,
                     )}
                   >
-                    {this.renderMain()}
+                    <SizeControlContext.Provider value={{ size: this.size }}>
+                      {this.renderMain()}
+                    </SizeControlContext.Provider>
                   </ThemeContext.Provider>
                 );
               }}

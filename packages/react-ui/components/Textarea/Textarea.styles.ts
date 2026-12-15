@@ -47,7 +47,6 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
         border-color ${t.transitionDuration} ${t.transitionTimingFunction},
         height 0.2s ease-out;
       vertical-align: ${t.textareaVerticalAlign};
-      border-radius: ${t.textareaBorderRadius};
       white-space: pre-wrap;
 
       &:focus {
@@ -76,16 +75,19 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
   },
   textareaSmall(t: Theme) {
     return css`
+      border-radius: ${t.textareaBorderRadiusSmall};
       ${textareaSizeMixin(t.textareaPaddingYSmall, t.textareaPaddingXSmall, t.textareaMinHeightSmall)};
     `;
   },
   textareaMedium(t: Theme) {
     return css`
+      border-radius: ${t.textareaBorderRadiusMedium};
       ${textareaSizeMixin(t.textareaPaddingYMedium, t.textareaPaddingXMedium, t.textareaMinHeightMedium)};
     `;
   },
   textareaLarge(t: Theme) {
     return css`
+      border-radius: ${t.textareaBorderRadiusLarge};
       ${textareaSizeMixin(t.textareaPaddingYLarge, t.textareaPaddingXLarge, t.textareaMinHeightLarge)};
     `;
   },

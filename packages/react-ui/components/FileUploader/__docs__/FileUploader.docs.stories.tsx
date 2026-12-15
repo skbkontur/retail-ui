@@ -225,14 +225,19 @@ export const ExampleManualList: Story = () => {
 };
 ExampleManualList.storyName = 'Скрытие списка файлов';
 
-/** Переменные темы `fileUploaderLinkColor`, `fileUploaderBorderRadius`, `fileUploaderBorderStyle`. */
+/** Переменные темы `fileUploaderLinkColor`, `fileUploaderBorderStyle`, `fileUploaderBorderRadiusSmall/Medium/Large`, `fileUploaderFileBorderRadiusSmall/Medium/Large`. */
 export const ExampleCustomizationTheme: Story = () => {
   const initialFiles = [createFile('test1.txt'), createFile('test2.txt')];
   return (
     <ThemeContext.Provider
       value={ThemeFactory.create({
         fileUploaderLinkColor: 'green',
-        fileUploaderBorderRadius: '0',
+        fileUploaderBorderRadiusSmall: '0',
+        fileUploaderBorderRadiusMedium: '0',
+        fileUploaderBorderRadiusLarge: '0',
+        fileUploaderFileBorderRadiusSmall: '0',
+        fileUploaderFileBorderRadiusMedium: '0',
+        fileUploaderFileBorderRadiusLarge: '0',
         fileUploaderBorderStyle: 'dotted',
       })}
     >

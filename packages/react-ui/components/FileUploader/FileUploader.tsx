@@ -405,10 +405,17 @@ const _FileUploader = forwardRefAndName<FileUploaderRef, _FileUploaderProps>('Fi
   const hasError = !!error || files[0]?.status === FileUploaderFileStatus.Error;
   const hasWarning = !!warning || files[0]?.status === FileUploaderFileStatus.Warning;
 
+  const borderRadiusClass = useFileUploaderSize(size, {
+    small: jsStyles.borderRadiusSmall(theme),
+    medium: jsStyles.borderRadiusMedium(theme),
+    large: jsStyles.borderRadiusLarge(theme),
+  });
+
   const uploadButtonClassNames = cx(
     jsStyles.uploadButton(theme),
     jsViewStyles.uploadButton(),
     sizeClassName,
+    borderRadiusClass,
     hasOneFileForSingle && jsViewStyles.uploadButtonWithFile(theme),
     focusedByTab && jsStyles.uploadButtonFocus(theme),
     disabled && {
@@ -439,6 +446,7 @@ const _FileUploader = forwardRefAndName<FileUploaderRef, _FileUploaderProps>('Fi
       [sizeWrapperEmptyFileClass]: !hasOneFileForSingle,
     },
     jsViewStyles.uploadButtonWrapper(),
+    borderRadiusClass,
     canDrop && jsStyles.windowDragOver(theme),
   );
 
@@ -449,7 +457,7 @@ const _FileUploader = forwardRefAndName<FileUploaderRef, _FileUploaderProps>('Fi
     uploadButtonIconGapClass,
   );
 
-  const rootClassNames = cx(jsStyles.root(theme), !isTileView && jsRowStyles.root());
+  const rootClassNames = cx(jsStyles.root(theme), borderRadiusClass, !isTileView && jsRowStyles.root());
 
   const contentClassNames = cx(jsViewStyles.content(), {
     [jsViewStyles.contentWithFiles()]: hasOneFileForSingle,

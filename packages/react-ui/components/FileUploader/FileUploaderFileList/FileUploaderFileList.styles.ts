@@ -13,7 +13,7 @@ export const getJsStyles = memoizeGetStyles(({ css }: Emotion) => {
         display: flex;
         align-items: center;
         box-sizing: border-box;
-        border-radius: ${t.fileUploaderBorderRadius};
+        border-radius: ${t.fileUploaderFileBorderRadiusSmall};
         border: ${t.fileUploaderBorderWidth} solid transparent;
         box-shadow: 0 0 0 1px transparent;
         cursor: pointer;
@@ -28,7 +28,7 @@ export const getJsStyles = memoizeGetStyles(({ css }: Emotion) => {
           content: ' ';
           width: 100%;
           height: 100%;
-          border-radius: ${t.fileUploaderBorderRadius};
+          border-radius: inherit;
           border: ${t.fileUploaderBorderWidth} solid transparent;
           box-shadow: 0 0 0 1px transparent;
           top: -1px;
@@ -59,7 +59,6 @@ export const getJsStyles = memoizeGetStyles(({ css }: Emotion) => {
         transition: background-color ${t.transitionDuration} ${t.transitionTimingFunction};
         &:hover {
           background: ${t.fileUploaderWarningBgHoverColor};
-          border-radius: ${t.fileUploaderBorderRadius};
         }
         &:active {
           background: ${t.fileUploaderWarningBgPressedColor};
@@ -77,7 +76,6 @@ export const getJsStyles = memoizeGetStyles(({ css }: Emotion) => {
         transition: background-color ${t.transitionDuration} ${t.transitionTimingFunction};
         &:hover {
           background: ${t.fileUploaderErrorBgHoverColor};
-          border-radius: ${t.fileUploaderBorderRadius};
         }
         &:active {
           background: ${t.fileUploaderErrorBgPressedColor};
@@ -179,18 +177,21 @@ export const getJsRowStyles = memoizeGetStyles(({ css }: Emotion) => {
     fileWrapperSmall(t: Theme) {
       return css`
         padding: ${t.fileUploaderPaddingYSmall} ${t.fileUploaderPaddingXSmall};
+        border-radius: ${t.fileUploaderFileBorderRadiusSmall};
       `;
     },
 
     fileWrapperMedium(t: Theme) {
       return css`
         padding: ${t.fileUploaderPaddingYMedium} ${t.fileUploaderPaddingXMedium};
+        border-radius: ${t.fileUploaderFileBorderRadiusMedium};
       `;
     },
 
     fileWrapperLarge(t: Theme) {
       return css`
         padding: ${t.fileUploaderPaddingYLarge} ${t.fileUploaderPaddingXLarge};
+        border-radius: ${t.fileUploaderFileBorderRadiusLarge};
       `;
     },
 
@@ -198,7 +199,6 @@ export const getJsRowStyles = memoizeGetStyles(({ css }: Emotion) => {
       return css`
         background: ${t.fileUploaderErrorBgHoverColor};
         border: ${t.fileUploaderBorderWidth} solid ${t.fileUploaderBorderColorError};
-        border-radius: ${t.fileUploaderBorderRadius} !important;
         box-shadow: 0 0 0 1px ${t.fileUploaderBorderColorError};
       `;
     },
@@ -207,7 +207,6 @@ export const getJsRowStyles = memoizeGetStyles(({ css }: Emotion) => {
       return css`
         background: ${t.fileUploaderWarningBgHoverColor};
         border: ${t.fileUploaderBorderWidth} solid ${t.fileUploaderBorderColorWarning};
-        border-radius: ${t.fileUploaderBorderRadius} !important;
         box-shadow: 0 0 0 1px ${t.fileUploaderBorderColorWarning};
       `;
     },
@@ -233,6 +232,7 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
       return css`
         padding: ${t.fileUploaderTileFilePaddingSmall};
         width: ${t.fileUploaderTileWidthSmall};
+        border-radius: ${t.fileUploaderFileBorderRadiusSmall};
       `;
     },
 
@@ -241,6 +241,7 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
         padding: ${t.fileUploaderTileFilePaddingMedium};
         width: ${t.fileUploaderTileWidthMedium};
         height: ${t.fileUploaderTileHeightMedium};
+        border-radius: ${t.fileUploaderFileBorderRadiusMedium};
       `;
     },
 
@@ -249,13 +250,13 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
         padding: ${t.fileUploaderTileFilePaddingLarge};
         width: ${t.fileUploaderTileWidthLarge};
         height: ${t.fileUploaderTileHeightLarge};
+        border-radius: ${t.fileUploaderFileBorderRadiusLarge};
       `;
     },
 
     errorFileFocus(t: Theme) {
       return css`
         border: ${t.fileUploaderBorderWidth} solid ${t.fileUploaderBorderColorError};
-        border-radius: ${t.fileUploaderBorderRadius} !important;
         box-shadow: 0 0 0 1px ${t.fileUploaderBorderColorError};
       `;
     },
@@ -263,7 +264,6 @@ export const getJsTileStyles = memoizeGetStyles(({ css }: Emotion) => {
     warningFileFocus(t: Theme) {
       return css`
         border: ${t.fileUploaderBorderWidth} solid ${t.fileUploaderBorderColorWarning};
-        border-radius: ${t.fileUploaderBorderRadius} !important;
         box-shadow: 0 0 0 1px ${t.fileUploaderBorderColorWarning};
       `;
     },

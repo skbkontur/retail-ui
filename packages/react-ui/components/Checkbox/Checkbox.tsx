@@ -112,6 +112,18 @@ export class Checkbox extends React.PureComponent<CheckboxProps, CheckboxState> 
     }
   }
 
+  private getBoxSizeClassName() {
+    switch (this.size) {
+      case 'large':
+        return this.styles.boxLarge(this.theme);
+      case 'medium':
+        return this.styles.boxMedium(this.theme);
+      case 'small':
+      default:
+        return this.styles.boxSmall(this.theme);
+    }
+  }
+
   private getCheckboxBoxSize() {
     switch (this.size) {
       case 'large':
@@ -303,7 +315,7 @@ export class Checkbox extends React.PureComponent<CheckboxProps, CheckboxState> 
         })}
       >
         <div
-          className={this.cx(this.styles.box(this.theme), globalClasses.box, {
+          className={this.cx(this.styles.box(this.theme), this.getBoxSizeClassName(), globalClasses.box, {
             [this.styles.boxChecked(this.theme)]: this.props.checked || isIndeterminate,
             [this.styles.boxFocus(this.theme)]: this.state.focusedByTab,
             [this.styles.boxError(this.theme)]: this.props.error,

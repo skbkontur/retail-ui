@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 
 import { ThemeContext } from '../../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../../lib/theming/ThemeFactory.js';
+import { LIGHT_THEME_6_8 } from '../../../lib/theming/themes/LightTheme.js';
+import type { SizeProp } from '../../../lib/types/props.js';
 import { Textarea, TextareaDataTids } from '../Textarea.js';
 
 describe('Textarea', () => {
@@ -344,6 +346,24 @@ describe('Textarea', () => {
       render(<Textarea aria-controls={ariaControls} />);
 
       expect(screen.getByRole('textbox')).toHaveAttribute('aria-controls', ariaControls);
+    });
+  });
+
+  describe('progressive border radius', () => {
+    const cases: Array<[SizeProp, string]> = [
+      ['small', '2px'],
+      ['medium', '3px'],
+      ['large', '4px'],
+    ];
+
+    it.each(cases)('%s size uses %s radius', (size, radius) => {
+      render(
+        <ThemeContext.Provider value={LIGHT_THEME_6_8}>
+          <Textarea size={size} />
+        </ThemeContext.Provider>,
+      );
+
+      expect(getComputedStyle(screen.getByRole('textbox')).borderRadius).toBe(radius);
     });
   });
 });

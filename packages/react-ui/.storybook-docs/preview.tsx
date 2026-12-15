@@ -1,4 +1,5 @@
 import { IconArrowARightLight20 } from '@skbkontur/icons/IconArrowARightLight20';
+import { IconArrowARightRegular20 } from '@skbkontur/icons/IconArrowARightRegular20';
 import { IconArrowARightRegular24 } from '@skbkontur/icons/IconArrowARightRegular24';
 import { IconArrowUiCornerOutUpRightRegular16 } from '@skbkontur/icons/IconArrowUiCornerOutUpRightRegular16';
 import { IconCheckALight16 } from '@skbkontur/icons/IconCheckALight16';
@@ -7,6 +8,7 @@ import { IconCopyRegular16 } from '@skbkontur/icons/IconCopyRegular16';
 import { IconDocPlusLight16 } from '@skbkontur/icons/IconDocPlusLight16';
 import { IconHandThumbDownRegular16 } from '@skbkontur/icons/IconHandThumbDownRegular16';
 import { IconHandThumbUpRegular16 } from '@skbkontur/icons/IconHandThumbUpRegular16';
+import { IconInfoCircleSolid20 } from '@skbkontur/icons/IconInfoCircleSolid20';
 import { IconLightbulbRegular32 } from '@skbkontur/icons/IconLightbulbRegular32';
 import { IconMathFunctionRegular16 } from '@skbkontur/icons/IconMathFunctionRegular16';
 import { IconMinusCircleRegular16 } from '@skbkontur/icons/IconMinusCircleRegular16';
@@ -14,9 +16,12 @@ import { IconMoneyTypeCoinsRegular16 } from '@skbkontur/icons/IconMoneyTypeCoins
 import { IconNatureFxLightningALight16 } from '@skbkontur/icons/IconNatureFxLightningALight16';
 import { IconNotificationBellAlarmRegular64 } from '@skbkontur/icons/IconNotificationBellAlarmRegular64';
 import { IconNotificationBellAlarmSolid16 } from '@skbkontur/icons/IconNotificationBellAlarmSolid16';
+import { IconNotificationBellRegular20 } from '@skbkontur/icons/IconNotificationBellRegular20';
 import { IconPeople3Regular16 } from '@skbkontur/icons/IconPeople3Regular16';
 import { IconPlusLight16 } from '@skbkontur/icons/IconPlusLight16';
 import { IconPlusLight20 } from '@skbkontur/icons/IconPlusLight20';
+import { IconPlusRegular16 } from '@skbkontur/icons/IconPlusRegular16';
+import { IconPlusRegular20 } from '@skbkontur/icons/IconPlusRegular20';
 import { IconQuestionCircleLight16 } from '@skbkontur/icons/IconQuestionCircleLight16';
 import { IconQuestionCircleLight20 } from '@skbkontur/icons/IconQuestionCircleLight20';
 import { IconQuestionCircleRegular16 } from '@skbkontur/icons/IconQuestionCircleRegular16';
@@ -37,6 +42,7 @@ import { IconToolPencilLineRegular24 } from '@skbkontur/icons/IconToolPencilLine
 import { IconTrashCanLight16 } from '@skbkontur/icons/IconTrashCanLight16';
 import { IconTrashCanLight20 } from '@skbkontur/icons/IconTrashCanLight20';
 import { IconTrashCanRegular16 } from '@skbkontur/icons/IconTrashCanRegular16';
+import { IconTrashCanRegular20 } from '@skbkontur/icons/IconTrashCanRegular20';
 import { IconTrashCanRegular24 } from '@skbkontur/icons/IconTrashCanRegular24';
 import { IconUiFilterFunnelRegular16 } from '@skbkontur/icons/IconUiFilterFunnelRegular16';
 import { IconUiMenuBars3HRegular16 } from '@skbkontur/icons/IconUiMenuBars3HRegular16';
@@ -71,6 +77,7 @@ import {
 } from '../components/MaskedInput/__docs__/MaskedInput.examples.js';
 import { getStyles } from '../components/Tabs/Indicator.styles.js';
 import * as ReactUi from '../index.js';
+import { SearchLoupeIcon16Regular } from '../internal/icons2022/SearchLoupeIcon/SearchLoupeIcon16Regular.js';
 import { ShowcaseGroup } from '../internal/ThemePlayground/ShowcaseGroup.js';
 import { ThemeContextPlayground } from '../internal/ThemePlayground/ThemeContextPlayground.js';
 import { emit } from '../lib/LayoutEvents.js';
@@ -236,6 +243,7 @@ addons.setConfig({
       IconUiMenuBars3HRegular16,
       IconPeople3Regular16,
       IconSearchLoupeRegular16,
+      SearchLoupeIcon16Regular,
       IconQuestionCircleLight16,
       IconQuestionCircleRegular16,
       IconQuestionCircleLight20,
@@ -246,10 +254,14 @@ addons.setConfig({
       IconNotificationBellAlarmSolid16,
       IconCheckALight16,
       IconArrowARightLight20,
+      IconArrowARightRegular20,
       IconArrowARightRegular24,
       IconPlusLight16,
+      IconPlusRegular16,
       IconPlusLight20,
+      IconPlusRegular20,
       IconTrashCanLight20,
+      IconTrashCanRegular20,
       IconXRegular16,
       IconMinusCircleRegular16,
       IconCheckARegular16,
@@ -265,6 +277,7 @@ addons.setConfig({
       IconTrashCanRegular24,
       IconTechPhoneSmartRegular16,
       IconLightbulbRegular32,
+      IconNotificationBellRegular20,
       IconNotificationBellAlarmRegular64,
       IconUiFilterFunnelRegular16,
       IconTechScreenMonitorLight16,
@@ -277,6 +290,7 @@ addons.setConfig({
       IconTimeClockStopwatchLight16,
       IconTimeClockStopwatchLight20,
       IconTimeClockStopwatchRegular24,
+      IconInfoCircleSolid20,
       ShowcaseGroup,
       ThemeContext,
       ThemeContextPlayground,

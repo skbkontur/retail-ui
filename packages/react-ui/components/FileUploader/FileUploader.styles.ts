@@ -34,6 +34,21 @@ export const getJsStyles = memoizeGetStyles(({ css, keyframes }: Emotion) => {
         background-color: ${t.fileUploaderBg};
       `;
     },
+    borderRadiusSmall(t: Theme) {
+      return css`
+        border-radius: ${t.fileUploaderBorderRadiusSmall};
+      `;
+    },
+    borderRadiusMedium(t: Theme) {
+      return css`
+        border-radius: ${t.fileUploaderBorderRadiusMedium};
+      `;
+    },
+    borderRadiusLarge(t: Theme) {
+      return css`
+        border-radius: ${t.fileUploaderBorderRadiusLarge};
+      `;
+    },
     uploadButton(t: Theme) {
       return css`
         width: 100%;
@@ -87,14 +102,12 @@ export const getJsStyles = memoizeGetStyles(({ css, keyframes }: Emotion) => {
     dragOver(t: Theme) {
       return css`
         border: 1px solid ${t.fileUploaderDragOverBorderColor};
-        border-radius: ${t.fileUploaderBorderRadius};
         box-shadow: ${t.fileUploaderDragOverShadow};
       `;
     },
 
     windowDragOver(t: Theme) {
       return css`
-        border-radius: ${t.fileUploaderBorderRadius};
         animation: ${calcPulse(t)} 1.5s infinite;
       `;
     },
