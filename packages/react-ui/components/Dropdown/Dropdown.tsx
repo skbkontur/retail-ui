@@ -184,6 +184,7 @@ export class Dropdown extends React.Component<DropdownProps> {
           value={caption}
           items={items}
           _icon={icon}
+          _isDropdown
           _renderButton={rest._renderButton ?? (useNewButtonLayout ? this.renderButton : undefined)}
           renderValue={renderValue}
           role={this.featureFlags.enableDropdownsA11y ? 'button' : undefined}

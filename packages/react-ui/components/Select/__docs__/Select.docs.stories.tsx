@@ -18,6 +18,20 @@ export const ExampleBasic: Story = () => {
   return <Select items={items} value={value} onValueChange={setValue} />;
 };
 
+/**
+ * Проп `use` задаёт внешний вид кнопки, которая открывает список.
+ *
+ * По умолчанию кнопка отображается с обводкой — `use="outline"`.
+ * При `use="text"` у кнопки нет обводки, а фон появляется при наведении и нажатии.
+ */
+export const ExampleUse: Story = () => (
+  <Gapped>
+    <Select use="outline" items={['Счёт-фактура', 'Акт', 'Накладная', 'Договор']} />
+    <Select use="text" items={['Счёт-фактура', 'Акт', 'Накладная', 'Договор']} />
+  </Gapped>
+);
+ExampleUse.storyName = 'Внешний вид';
+
 /** Проп `size` задаёт размер раскрывающегося списка. */
 export const ExampleSize: Story = () => {
   const [valueSmall, setValueSmall] = React.useState('Маленький');
@@ -220,15 +234,24 @@ export const ExampleDisabled: Story = () => {
 };
 ExampleDisabled.storyName = 'Состояние блокировки';
 
-/** Проп `error` переводит раскрывающийся список в состояние ошибки. */
+/** Проп `error` выделяет ошибку, а `warning` — предупреждение. */
 export const ExampleError: Story = () => {
-  const [value, setValue] = React.useState();
+  const items = ['Счёт-фактура', 'Акт', 'Накладная', 'Договор'];
 
-  const items = ['Любой', 'Счёт-фактура', 'Акт', 'Накладная', 'Договор'];
-
-  return <Select items={items} value={value} onValueChange={setValue} error />;
+  return (
+    <Gapped vertical>
+      <Gapped>
+        <Select items={items} placeholder="Ошибка" error />
+        <Select items={items} placeholder="Предупреждение" warning />
+      </Gapped>
+      <Gapped>
+        <Select use="text" items={items} placeholder="Ошибка" error />
+        <Select use="text" items={items} placeholder="Предупреждение" warning />
+      </Gapped>
+    </Gapped>
+  );
 };
-ExampleError.storyName = 'Состояние ошибки';
+ExampleError.storyName = 'Ошибка и предупреждение';
 
 /**
  * Если элемент в пропе `items` имеет кастомный тип, то компоненту нужны подсказки по работе с ним.
@@ -283,5 +306,30 @@ export const ExampleRenderButton: Story = () => {
   return <Select items={items} value={value} onValueChange={setValue} _renderButton={renderLinkButton} />;
 };
 ExampleRenderButton.storyName = 'Кастомизация кнопки';
+
+/**
+ * По умолчанию углы кнопки `Select` скруглены так же, как у `Input`.
+ * В примере через проп `theme` заданы радиусы кнопки `Button` из темы 6.8.
+ */
+export const ExampleButtonRadius: Story = () => {
+  const items = ['Счёт-фактура', 'Акт', 'Накладная', 'Договор'];
+  const theme = {
+    selectBorderRadiusSmall: '8px',
+    selectBorderRadiusMedium: '10px',
+    selectBorderRadiusLarge: '12px',
+  };
+
+  return (
+    <Gapped vertical>
+      {(['small', 'medium', 'large'] as const).map((size) => (
+        <Gapped key={size}>
+          <Select size={size} use="outline" items={items} theme={theme} />
+          <Select size={size} use="text" items={items} theme={theme} />
+        </Gapped>
+      ))}
+    </Gapped>
+  );
+};
+ExampleButtonRadius.storyName = 'Скругления как у Button';
 
 export default meta;

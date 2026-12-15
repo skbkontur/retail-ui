@@ -12,6 +12,9 @@ import {
 } from '../../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { defaultLangCode } from '../../../lib/locale/constants.js';
 import { LangCodes, LocaleContext } from '../../../lib/locale/index.js';
+import { ThemeContext } from '../../../lib/theming/ThemeContext.js';
+import { DARK_THEME_6_8 } from '../../../lib/theming/themes/DarkTheme.js';
+import { LIGHT_THEME_6_3, LIGHT_THEME_6_8 } from '../../../lib/theming/themes/LightTheme.js';
 import { InputDataTids } from '../../Input/index.js';
 import { MenuItemDataTids } from '../../MenuItem/index.js';
 import { Modal } from '../../Modal/index.js';
@@ -19,7 +22,7 @@ import * as ResponsiveLayoutHooks from '../../ResponsiveLayout/useResponsiveLayo
 import { ScrollContainer } from '../../ScrollContainer/index.js';
 import { SidePage } from '../../SidePage/index.js';
 import { SelectLocaleHelper } from '../locale/index.js';
-import { Select, SelectDataTids, SelectIds } from '../Select.js';
+import { Select, SelectDataTids, SelectIds, type SelectUse } from '../Select.js';
 
 const itemsObject = {
   first: 'One',
@@ -38,6 +41,92 @@ const getTriggerRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? '
 const getMenuItemRole = () => (reactUIFeatureFlagsDefault.enableDropdownsA11y ? 'option' : 'button');
 
 describe('Select', () => {
+  describe('use', () => {
+    it('defaults to outline without rendering Button', () => {
+      const { container, rerender } = render(<Select items={['One']} />);
+      const defaultClassName = screen.getByRole('button').className;
+
+      expect(Select.defaultProps.use).toBe('outline');
+      expect(container.querySelector('[data-tid="Button__root"]')).toBeNull();
+      expect(screen.getByRole('button')).toHaveAttribute('type', 'button');
+      expect(screen.getByRole('button')).not.toHaveAttribute('size');
+
+      rerender(<Select use="outline" items={['One']} />);
+      expect(screen.getByRole('button').className).toBe(defaultClassName);
+    });
+
+    it.each(['outline', 'text'] as const)('supports selection and focus with use="%s"', async (use) => {
+      const onValueChange = vi.fn();
+      const selectRef = React.createRef<Select<string>>();
+      const { container } = render(
+        <Select ref={selectRef} use={use} items={['One', 'Two']} onValueChange={onValueChange} />,
+      );
+      expect(container.querySelector('[data-tid="Button__root"]')).toBeNull();
+
+      const button = screen.getByRole('button');
+      act(() => selectRef.current?.focus());
+      expect(button).toHaveFocus();
+      await userEvent.keyboard('{arrowdown}');
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      await userEvent.click(screen.getByText('Two'));
+
+      expect(onValueChange).toHaveBeenCalledWith('Two');
+      expect(screen.getByRole('button')).toHaveTextContent('Two');
+      expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.getByRole('button')).toHaveFocus();
+    });
+
+    it.each(['small', 'medium', 'large'] as const)('renders size="%s" without Button', (size) => {
+      const { container } = render(<Select size={size} use="outline" items={['One']} />);
+      expect(screen.getByRole('button')).toBeInTheDocument();
+      expect(container.querySelector('[data-tid="Button__root"]')).toBeNull();
+    });
+
+    it.each([
+      ['small', '2px', 'selectBorderRadiusSmall'],
+      ['medium', '3px', 'selectBorderRadiusMedium'],
+      ['large', '4px', 'selectBorderRadiusLarge'],
+    ] as const)('uses and overrides border radius for size="%s"', (size, radius, variable) => {
+      const { rerender } = render(<Select size={size} theme={LIGHT_THEME_6_8} />);
+      expect(screen.getByRole('button')).toHaveStyle({ borderRadius: radius });
+
+      rerender(<Select size={size} theme={DARK_THEME_6_8} />);
+      expect(screen.getByRole('button')).toHaveStyle({ borderRadius: radius });
+
+      rerender(
+        <ThemeContext.Provider value={LIGHT_THEME_6_3}>
+          <Select size={size} />
+        </ThemeContext.Provider>,
+      );
+      expect(screen.getByRole('button')).toHaveStyle({ borderRadius: '2px' });
+
+      rerender(<Select size={size} theme={{ [variable]: '16px' }} />);
+      expect(screen.getByRole('button')).toHaveStyle({ borderRadius: '16px' });
+    });
+
+    it.each(['outline', 'text'] as const)('does not open when disabled with use="%s"', async (use) => {
+      const onOpen = vi.fn();
+      render(<Select use={use} disabled items={['One']} onOpen={onOpen} />);
+      expect(screen.getByRole('button')).toBeDisabled();
+      await userEvent.click(screen.getByRole('button'));
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it.each<SelectUse>(['default', 'fill', 'accent', 'danger', 'success', 'pay', 'link', 'backless', 'primary'])(
+      'preserves deprecated use="%s" and warns about it',
+      (use) => {
+        const warningSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+          const { container } = render(<Select use={use} items={['One']} />);
+          expect(container.querySelector('[data-tid="Button__root"]')).not.toBeNull();
+          expect(warningSpy).toHaveBeenCalledWith(expect.stringContaining(`[Select]: use="${use}"`));
+        } finally {
+          warningSpy.mockRestore();
+        }
+      },
+    );
+  });
+
   it('uses areValuesEqual for comparing value with item in menu', async () => {
     interface ValueType {
       id: number;

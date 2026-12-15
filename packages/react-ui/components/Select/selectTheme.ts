@@ -41,6 +41,12 @@ export const getSelectTheme = (theme: Theme, props: SelectProps<any, any>): Them
 
       btnDefaultHoverBorderColor: theme.selectBorderColorHover,
       btnBorderColorTransition: theme.selectBorderColorTransition,
+      btnIconGapSmallLeft: theme.selectButtonTextPaddingSmallLeft,
+      btnIconGapSmallRight: theme.selectButtonTextPaddingSmallRight,
+      btnIconGapMediumLeft: theme.selectButtonTextPaddingMediumLeft,
+      btnIconGapMediumRight: theme.selectButtonTextPaddingMediumRight,
+      btnIconGapLargeLeft: theme.selectButtonTextPaddingLargeLeft,
+      btnIconGapLargeRight: theme.selectButtonTextPaddingLargeRight,
     },
     theme,
   );

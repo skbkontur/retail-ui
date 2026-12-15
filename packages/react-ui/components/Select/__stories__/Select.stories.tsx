@@ -285,6 +285,12 @@ export const WithNull = () => <SelectWithNull />;
 WithNull.storyName = 'With null';
 WithNull.parameters = { creevey: { skip: true } };
 
+export const UseOutline: Story = () => <Select use="outline" items={['one', 'two', 'three']} />;
+UseOutline.storyName = 'use outline';
+
+export const UseText: Story = () => <Select use="text" items={['one', 'two', 'three']} />;
+UseText.storyName = 'use text';
+
 export const UseLink: Story = () => <Select use="link" items={['one', 'two', 'three']} />;
 UseLink.storyName = 'use link';
 

@@ -3,6 +3,7 @@ import invariant from 'invariant';
 import debounce from 'lodash.debounce';
 import type { AriaAttributes, HTMLAttributes, ReactNode, ReactPortal } from 'react';
 import React from 'react';
+import warning from 'warning';
 
 import type { CommonProps } from '../../internal/CommonWrapper/index.js';
 import { CommonWrapper } from '../../internal/CommonWrapper/index.js';
@@ -34,7 +35,9 @@ import { reactGetTextContent } from '../../lib/reactGetTextContent.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
 import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode/index.js';
 import { getRootNode, rootNode } from '../../lib/rootNode/index.js';
+import { SizeControlContext } from '../../lib/size/SizeControlContext.js';
 import { withSize } from '../../lib/size/SizeDecorator.js';
+import { getMenuProgressiveRadius } from '../../lib/theming/getMenuProgressiveRadius.js';
 import type { Theme, ThemeIn } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../lib/theming/ThemeFactory.js';
@@ -42,7 +45,7 @@ import { isThemeGTE } from '../../lib/theming/ThemeHelpers.js';
 import type { SizeProp } from '../../lib/types/props.js';
 import { getRandomID, isFunction, isNonNullable, isReactUINode } from '../../lib/utils.js';
 import type { Nullable } from '../../typings/utility-types.js';
-import type { ButtonProps, ButtonUse } from '../Button/index.js';
+import type { ButtonProps } from '../Button/index.js';
 import { Button } from '../Button/index.js';
 import { Input } from '../Input/index.js';
 import { getStyles as getLinkStyles } from '../Link/Link.styles.js';
@@ -114,6 +117,28 @@ type SelectItem<TValue, TItem> =
   | React.ReactElement
   | (() => React.ReactElement);
 
+export type SelectUse =
+  | 'outline'
+  | 'text'
+  /** @deprecated Используйте use="outline" или use="text" */
+  | 'default'
+  /** @deprecated Используйте use="outline" или use="text" */
+  | 'fill'
+  /** @deprecated Используйте use="outline" или use="text" */
+  | 'accent'
+  /** @deprecated Используйте use="outline" или use="text" */
+  | 'danger'
+  /** @deprecated Используйте use="outline" или use="text" */
+  | 'success'
+  /** @deprecated Используйте use="outline" или use="text" */
+  | 'pay'
+  /** @deprecated Используйте use="text" или компонент Link */
+  | 'link'
+  /** @deprecated Используйте use="outline" */
+  | 'backless'
+  /** @deprecated Используйте use="outline" или use="text" */
+  | 'primary';
+
 export interface SelectProps<TValue, TItem>
   extends
     CommonProps,
@@ -121,6 +146,9 @@ export interface SelectProps<TValue, TItem>
     Pick<HTMLAttributes<HTMLElement>, 'id' | 'role'> {
   /** @ignore */
   _icon?: React.ReactNode;
+
+  /** @ignore */
+  _isDropdown?: boolean;
 
   /** Отрисовывает кнопку. */
   _renderButton?: (params: ButtonParams) => React.ReactNode;
@@ -239,8 +267,16 @@ export interface SelectProps<TValue, TItem>
   /** Переводит компонент в состояние предупреждения. */
   warning?: boolean;
 
-  /** Стиль кнопки. Примеры стилей смотрите [в документации компонента Button](https://tech.skbkontur.ru/kontur-ui/?path=/docs/react-ui_button-button--docs). */
-  use?: ButtonUse;
+  /**
+   * Внешний вид кнопки, которая открывает список.
+   *
+   * - `outline` — с обводкой (по умолчанию)
+   * - `text` — без фона и обводки
+   *
+   * ⚠️ Значения `default`, `fill`, `accent`, `danger`, `success`, `pay`, `link`, `backless` и `primary` устарели.
+   * @default outline
+   */
+  use?: SelectUse;
 
   /** Размер раскрывающегося списка.
    * @default small
@@ -297,7 +333,7 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
     renderItem,
     areValuesEqual,
     filterItem,
-    use: 'default',
+    use: 'outline',
   };
 
   public static Item = Item;
@@ -340,7 +376,14 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
   private setRootNode!: TSetRootNode;
   private featureFlags!: ReactUIFeatureFlags;
 
-  public componentDidUpdate(_prevProps: SelectProps<TValue, TItem>, prevState: SelectState<TValue>) {
+  public componentDidMount() {
+    this.warnForDeprecatedUse();
+  }
+
+  public componentDidUpdate(prevProps: SelectProps<TValue, TItem>, prevState: SelectState<TValue>) {
+    if (prevProps.use !== this.props.use) {
+      this.warnForDeprecatedUse();
+    }
     if (!prevState.opened && this.state.opened) {
       this.globalObject.addEventListener?.('popstate', this.close);
       this.scheduleScrollToSelectedItem();
@@ -348,6 +391,18 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
     if (prevState.opened && !this.state.opened) {
       this.globalObject.removeEventListener?.('popstate', this.close);
     }
+  }
+
+  private warnForDeprecatedUse() {
+    if (this.props._isDropdown) {
+      return;
+    }
+
+    const use = this.getProps().use;
+    warning(
+      use === 'outline' || use === 'text',
+      `[Select]: use="${use}" has been deprecated. Please, use use="outline" or use="text" instead.`,
+    );
   }
 
   public render(): React.JSX.Element {
@@ -364,10 +419,17 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
                 this.theme = ThemeFactory.create(
                   {
                     menuOffsetY: theme.selectMenuOffsetY,
+                    ...getMenuProgressiveRadius(theme, this.size),
                   },
                   theme,
                 );
-                return <ThemeContext.Provider value={this.theme}>{this.renderMain()}</ThemeContext.Provider>;
+                return (
+                  <ThemeContext.Provider value={this.theme}>
+                    <SizeControlContext.Provider value={{ size: this.size }}>
+                      {this.renderMain()}
+                    </SizeControlContext.Provider>
+                  </ThemeContext.Provider>
+                );
               }}
             </ThemeContext.Consumer>
           );
@@ -433,11 +495,14 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
   private renderMain() {
     const buttonParams = this.getDefaultButtonParams();
     const dataTid = this.getProps()['data-tid'] ?? SelectDataTids.root;
-    const button = (
-      <ThemeContext.Provider value={getSelectTheme(this.theme, this.props)}>
-        {this.getButton(buttonParams)}
-      </ThemeContext.Provider>
-    );
+    const use = this.getProps().use;
+    const button = this.getButton(buttonParams);
+    const themedButton =
+      !this.props._renderButton && (use === 'outline' || use === 'text') ? (
+        button
+      ) : (
+        <ThemeContext.Provider value={getSelectTheme(this.theme, this.props)}>{button}</ThemeContext.Provider>
+      );
 
     const isMobile = this.isMobileLayout;
 
@@ -452,7 +517,7 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
         className={this.cx({ [this.styles.root()]: true, [this.styles.rootMobile(this.theme)]: isMobile })}
         style={style}
       >
-        {button}
+        {themedButton}
         {this.getMenuRenderer()}
       </span>
     );
@@ -503,23 +568,92 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
     };
   }
 
-  private getLeftIconClass(size: SizeProp | undefined) {
+  private getLeftIconClass(size: SizeProp | undefined, theme = this.theme) {
     if (this.getProps().use === 'link') {
       return this.styles.leftIconLink(this.theme);
     }
 
     switch (size) {
       case 'large':
-        return this.styles.leftIconLarge(this.theme);
+        return this.styles.leftIconLarge(theme);
       case 'medium':
-        return this.styles.leftIconMedium(this.theme);
+        return this.styles.leftIconMedium(theme);
       case 'small':
       default:
-        return this.styles.leftIconSmall(this.theme);
+        return this.styles.leftIconSmall(theme);
     }
   }
 
   private renderDefaultButton(params: ButtonParams) {
+    const use = this.getProps().use;
+    if (use === 'outline' || use === 'text') {
+      return this.renderSelectButton(params, use);
+    }
+    return this.renderDeprecatedButton(params);
+  }
+
+  private renderSelectButton(params: ButtonParams, use: 'outline' | 'text') {
+    const theme = this.props.theme ? ThemeFactory.create(this.props.theme, this.theme) : this.theme;
+    const { id, disabled, error, warning, corners, onMouseEnter, onMouseLeave, onMouseOver } = this.props;
+    const sizeClass = {
+      small: this.styles.buttonSmall,
+      medium: this.styles.buttonMedium,
+      large: this.styles.buttonLarge,
+    }[params.size](theme);
+    const iconPadding = {
+      small: theme.btnPaddingXSmall,
+      medium: theme.btnPaddingXMedium,
+      large: theme.btnPaddingXLarge,
+    }[params.size];
+
+    return (
+      <button
+        type="button"
+        id={id}
+        tabIndex={disabled ? -1 : 0}
+        disabled={disabled}
+        data-opened={params.opened || undefined}
+        onClick={params.onClick}
+        onKeyDown={params.onKeyDown}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+        onMouseOver={onMouseOver}
+        style={{
+          ...corners,
+          ...(this.props._icon ? { paddingLeft: iconPadding } : undefined),
+        }}
+        className={this.cx(
+          sizeClass,
+          use === 'text' && this.styles.buttonText(theme),
+          warning && this.styles.buttonWarning(theme),
+          error && this.styles.buttonError(theme),
+        )}
+      >
+        <div className={this.styles.selectButtonContainer()}>
+          {this.props._icon && <div className={this.getLeftIconClass(params.size, theme)}>{this.props._icon}</div>}
+          <span
+            data-tid={SelectDataTids.label}
+            className={this.cx(this.styles.label(), {
+              [this.styles.placeholder(theme)]: params.isPlaceholder,
+              [this.styles.placeholderDisabled(theme)]: params.isPlaceholder && disabled,
+            })}
+            style={{ paddingRight: this.getSelectIconGap(theme) }}
+          >
+            {params.label}
+          </span>
+          <div
+            className={this.cx(this.styles.arrowWrap(theme), {
+              [this.styles.arrowDisabled(theme)]: disabled,
+            })}
+          >
+            <ArrowDownIcon size={params.size} />
+          </div>
+        </div>
+      </button>
+    );
+  }
+
+  private renderDeprecatedButton(params: ButtonParams) {
     const buttonProps: ButtonProps = {
       ...filterProps(this.props, PASS_BUTTON_PROPS),
       align: 'left' as React.CSSProperties['textAlign'],
@@ -529,8 +663,8 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
       onKeyDown: params.onKeyDown,
       active: params.opened,
       size: params.size,
-      // TODO: remove in React UI 7.x with use="default"
       _noWarningForUseDefault: true,
+      _noWarningForDeprecatedUse: true,
     };
     const use = this.getProps().use;
 
@@ -552,7 +686,7 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
     const icon = <ArrowDownIcon size={this.size} />;
 
     return (
-      <Button {...buttonProps} className={this.styles.buttonWrapper()}>
+      <Button {...buttonProps}>
         <div
           className={this.cx(this.styles.selectButtonContainer(), {
             [this.linkStyles.root(this.theme)]: use === 'link',
@@ -574,16 +708,16 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
     );
   }
 
-  private getSelectIconGap(): number {
+  private getSelectIconGap(theme = this.theme): number {
     const getArrowPadding = () => {
       switch (this.size) {
         case 'large':
-          return this.theme.selectIconGapLarge;
+          return theme.selectIconGapLarge;
         case 'medium':
-          return this.theme.selectIconGapMedium;
+          return theme.selectIconGapMedium;
         case 'small':
         default:
-          return this.theme.selectIconGapSmall;
+          return theme.selectIconGapSmall;
       }
     };
     const arrowLeftPadding = parseFloat(getArrowPadding()) || 0;
@@ -1007,7 +1141,7 @@ export class Select<TValue = {}, TItem = {}> extends React.Component<SelectProps
       ref: this.buttonRef,
       onFocus: this.props.onFocus,
       onBlur: this.props.onBlur,
-      size: this.size,
+      ...(typeof buttonElement.type === 'string' ? {} : { size: this.size }),
       ...(this.props.id ? { id: this.props.id } : {}),
       ...(this.props.role ? { role: this.props.role } : {}),
       'aria-describedby': ariaDescribedBy,
