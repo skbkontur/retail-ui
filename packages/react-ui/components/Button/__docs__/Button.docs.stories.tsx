@@ -1,9 +1,9 @@
-import { IconArrowARightLight20 } from '@skbkontur/icons/IconArrowARightLight20';
+import { IconArrowARightRegular20 } from '@skbkontur/icons/IconArrowARightRegular20';
 import { IconArrowARightRegular24 } from '@skbkontur/icons/IconArrowARightRegular24';
 import { IconMinusCircleRegular16 } from '@skbkontur/icons/IconMinusCircleRegular16';
-import { IconPlusLight16 } from '@skbkontur/icons/IconPlusLight16';
-import { IconPlusLight20 } from '@skbkontur/icons/IconPlusLight20';
-import { IconTrashCanLight20 } from '@skbkontur/icons/IconTrashCanLight20';
+import { IconPlusRegular16 } from '@skbkontur/icons/IconPlusRegular16';
+import { IconPlusRegular20 } from '@skbkontur/icons/IconPlusRegular20';
+import { IconTrashCanRegular20 } from '@skbkontur/icons/IconTrashCanRegular20';
 import { Button, Gapped } from '@skbkontur/react-ui';
 import React from 'react';
 
@@ -107,16 +107,16 @@ ExampleAlign.storyName = 'Выравнивание текста';
  * Если не передавать текст кнопки, будет отображаться кнопка-иконка. Для кнопки-иконки есть рекомендации по соблюдению доступности, изучите раздел <a href="#доступность" target="-_self"> Доступность </a>.
  *
  * Под разный размер кнопок используйте подходящие начертания и размер иконок:
- * - Small — Light 16
- * - Medium — Light 20
+ * - Small — Regular 16
+ * - Medium — Regular 20
  * - Large — Regular 24
  */
 export const ExampleIcon: Story = () => {
   return (
     <Gapped gap={5}>
-      <Button icon={<IconPlusLight16 />}></Button>
-      <Button icon={<IconPlusLight16 />}>Создать</Button>
-      <Button size="medium" icon={<IconPlusLight20 />} rightIcon={<IconArrowARightLight20 />}>
+      <Button icon={<IconPlusRegular16 />}></Button>
+      <Button icon={<IconPlusRegular16 />}>Создать</Button>
+      <Button size="medium" icon={<IconPlusRegular20 />} rightIcon={<IconArrowARightRegular20 />}>
         Создать
       </Button>
       <Button size="large" rightIcon={<IconArrowARightRegular24 />}>
@@ -294,7 +294,7 @@ export const ExampleHoverColor: Story = () => {
     <Button
       use="text"
       size="medium"
-      icon={<IconTrashCanLight20 />}
+      icon={<IconTrashCanRegular20 />}
       theme={{ btnTextHoverBg: '#ED3F3F', btnTextActiveBg: '#DD3333', btnTextHoverTextColor: '#FFF' }}
     >
       Удалить

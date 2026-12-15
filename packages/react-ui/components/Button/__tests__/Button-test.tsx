@@ -5,12 +5,74 @@ import React, { useState } from 'react';
 
 import { ThemeContext } from '../../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../../lib/theming/ThemeFactory.js';
-import { LIGHT_THEME } from '../../../lib/theming/themes/LightTheme.js';
+import { LIGHT_THEME, LIGHT_THEME_6_5, LIGHT_THEME_6_8 } from '../../../lib/theming/themes/LightTheme.js';
 import { Button, ButtonDataTids } from '../Button.js';
 import type { ButtonType } from '../Button.js';
 import { globalClasses } from '../Button.styles.js';
 
 describe('Button', () => {
+  describe('icon layout', () => {
+    it('gives a numeric zero the same layout as a text label', () => {
+      const button = (label: string | number) => <Button icon={<span />}>{label}</Button>;
+      const { rerender } = render(button('0'));
+      const textLayout = screen.getByRole('button').outerHTML;
+      rerender(button(0));
+      expect(screen.getByRole('button').outerHTML).toBe(textLayout);
+    });
+
+    it('uses the local theme for icon sizes and independent text-side gaps', () => {
+      render(
+        <Button
+          size="medium"
+          theme={{ btnIconSizeMedium: '24px', btnIconGapMediumLeft: '7px', btnIconGapMediumRight: '11px' }}
+          icon={<span data-tid="left-icon" />}
+          rightIcon={<span data-tid="right-icon" />}
+        >
+          Add
+        </Button>,
+      );
+      expect(screen.getByText('Add')).toHaveStyle({ paddingLeft: '7px', paddingRight: '11px' });
+      expect(screen.getByTestId('left-icon').parentElement).toHaveStyle({ width: '24px', marginRight: '0px' });
+      expect(screen.getByTestId('right-icon').parentElement).toHaveStyle({ width: '24px', marginLeft: '0px' });
+    });
+  });
+
+  describe.each([
+    { version: '6.8', theme: LIGHT_THEME_6_8 },
+    { version: '6.5', theme: LIGHT_THEME_6_5 },
+  ])('documented loading behavior in theme $version', ({ theme }) => {
+    it.each([
+      { name: 'no icons', left: false, right: false },
+      { name: 'left icon', left: true, right: false },
+      { name: 'right icon', left: false, right: true },
+      { name: 'both icons', left: true, right: true },
+    ])('replaces the correct content with a spinner for $name', ({ left, right }) => {
+      render(
+        <ThemeContext.Provider value={theme}>
+          <Button
+            loading
+            icon={left ? <span data-tid="left-icon" /> : undefined}
+            rightIcon={right ? <span data-tid="right-icon" /> : undefined}
+          >
+            Add
+          </Button>
+        </ThemeContext.Provider>,
+      );
+      expect(screen.getAllByTestId(ButtonDataTids.spinner)).toHaveLength(1);
+      expect(screen.getByRole('button')).toBeDisabled();
+      expect(screen.queryByTestId('left-icon')).not.toBeInTheDocument();
+      if (left || right) {
+        expect(screen.getByText('Add')).toBeVisible();
+      } else {
+        expect(screen.getByText('Add')).not.toBeVisible();
+      }
+      if (left && right) {
+        expect(screen.getByTestId('right-icon')).toBeVisible();
+      } else {
+        expect(screen.queryByTestId('right-icon')).not.toBeInTheDocument();
+      }
+    });
+  });
   it('has id attribute', () => {
     const buttonId = 'buttonId';
     const result = render(<Button id={buttonId}>Foo</Button>);
@@ -351,7 +413,7 @@ describe('Button', () => {
       const arrows = container.querySelectorAll(`.${globalClasses.arrow}`);
       expect(arrows).toHaveLength(2);
       arrows.forEach((arrow) => {
-        expect(arrow).toHaveStyle({ width: '28px', paddingLeft: '14px', paddingRight: '14px' });
+        expect(arrow).toHaveStyle({ width: '28px', paddingLeft: 'calc(13px)', paddingRight: 'calc(13px)' });
       });
     });
 
@@ -401,8 +463,7 @@ describe('Button', () => {
         </Button>,
       );
 
-      expect(screen.getByTestId('left-icon').parentElement).toHaveStyle({ marginRight: '11px' });
-      expect(screen.getByTestId('right-icon').parentElement).toHaveStyle({ marginLeft: '17px' });
+      expect(screen.getByText('Caption')).toHaveStyle({ paddingLeft: '11px', paddingRight: '17px' });
     });
 
     it('updates icon spacing when theme prop changes', () => {
@@ -412,10 +473,10 @@ describe('Button', () => {
         </Button>
       );
       const { rerender } = render(button('13px'));
-      expect(screen.getByTestId('icon').parentElement).toHaveStyle({ marginRight: '13px' });
+      expect(screen.getByText('Caption')).toHaveStyle({ paddingLeft: '13px' });
 
       rerender(button('19px'));
-      expect(screen.getByTestId('icon').parentElement).toHaveStyle({ marginRight: '19px' });
+      expect(screen.getByText('Caption')).toHaveStyle({ paddingLeft: '19px' });
     });
 
     it.each(['none', 'icon', 'rightIcon'] as const)(

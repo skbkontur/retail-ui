@@ -5,7 +5,6 @@ import warning from 'warning';
 
 import type { CommonProps, CommonWrapperRestProps } from '../../internal/CommonWrapper/index.js';
 import { CommonWrapper } from '../../internal/CommonWrapper/index.js';
-import type { IconProps } from '../../internal/icons2022/BaseIcon.js';
 import { isSafari } from '../../lib/client.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import { KeyListener } from '../../lib/events/keyListener.js';
@@ -21,13 +20,13 @@ import { isThemeGTE } from '../../lib/theming/ThemeHelpers.js';
 import type { ButtonLinkAllowedValues } from '../../lib/types/button-link.js';
 import type { PolymorphicPropsWithoutRef } from '../../lib/types/polymorphic-component.js';
 import type { SizeProp } from '../../lib/types/props.js';
-import { isKonturIcon } from '../../lib/utils.js';
 import { Link } from '../Link/index.js';
 import { getActiveStyles, getStyles, globalClasses } from './Button.styles.js';
 import { useButtonArrow as getButtonArrow } from './ButtonArrow.js';
-import { ButtonIcon, getButtonIconSizes } from './ButtonIcon.js';
+import { ButtonIcon } from './ButtonIcon.js';
 import type { ButtonIconProps } from './ButtonIcon.js';
 import { getInnerLinkTheme } from './getInnerLinkTheme.js';
+import { getSizedButtonIcon } from './helpers/getSizedButtonIcon.js';
 import { LoadingButtonIcon } from './LoadingButtonIcon.js';
 
 export type ButtonType = 'button' | 'submit' | 'reset';
@@ -60,6 +59,9 @@ export interface ButtonInnerProps extends CommonProps {
    */
   _noWarningForUseDefault?: boolean;
 
+  /** @ignore */
+  _noWarningForDeprecatedUse?: boolean;
+
   /** Применяет к кнопке стили псевдокласса `:active`. */
   active?: boolean;
 
@@ -80,7 +82,10 @@ export interface ButtonInnerProps extends CommonProps {
    * Альтернативный вариант использования — use="fill" или переменную темы `btnBorderWidth` */
   borderless?: boolean;
 
-  /** @ignore */
+  /**
+   * @ignore
+   * @deprecated Состояние выбранного пункта Switcher. В темах 6.8+ Switcher не использует Button. Проп будет удален в 7.0.
+   */
   checked?: boolean;
 
   /** @ignore */
@@ -92,7 +97,10 @@ export interface ButtonInnerProps extends CommonProps {
   /** Блокирует кнопку и перекрашивает в серый. */
   disabled?: boolean;
 
-  /** @ignore */
+  /**
+   * @ignore
+   * @deprecated Нужен Switcher, чтобы фокус оставался на скрытом поле. В темах 6.8+ не используется. Проп будет удален в 7.0.
+   */
   disableFocus?: boolean;
 
   /** Переводит кнопку в состояние валидации "Ошибка".
@@ -222,15 +230,15 @@ export class Button<C extends ButtonLinkAllowedValues = typeof BUTTON_DEFAULT_CO
       this.focus();
     }
     warning(
-      this.props.use !== 'link',
+      this.props._noWarningForDeprecatedUse || this.props.use !== 'link',
       '[Button]: `use="link"` has been deprecated. Please, use `<Link component="button" />` instead.',
     );
     warning(
-      this.props.use !== 'primary',
+      this.props._noWarningForDeprecatedUse || this.props.use !== 'primary',
       '[Button]: `use="primary"` has been deprecated. Please, use `use="accent"` instead.',
     );
     warning(
-      this.props.use !== 'backless',
+      this.props._noWarningForDeprecatedUse || this.props.use !== 'backless',
       '[Button]: `use="backless"` has been deprecated. Please, use `use="outline"` instead.',
     );
     if (!this.props._noWarningForUseDefault) {
@@ -309,6 +317,7 @@ export class Button<C extends ButtonLinkAllowedValues = typeof BUTTON_DEFAULT_CO
       _noPadding,
       _noRightPadding,
       _noWarningForUseDefault,
+      _noWarningForDeprecatedUse,
       visuallyFocused,
       align,
       disableFocus,
@@ -326,7 +335,8 @@ export class Button<C extends ButtonLinkAllowedValues = typeof BUTTON_DEFAULT_CO
       'aria-disabled': ariaDisabled,
     } = this.getProps();
 
-    const sizeClass = this.getSizeClassName();
+    const hasChildren = typeof children === 'number' || Boolean(children);
+    const sizeClass = this.getSizeClassName(hasChildren);
 
     const isFocused = this.state.focusedByTab || visuallyFocused;
     const isLink = use === 'link';
@@ -415,13 +425,12 @@ export class Button<C extends ButtonLinkAllowedValues = typeof BUTTON_DEFAULT_CO
       theme: this.theme,
       use,
       size: this.size,
-      hasChildren: !!children,
+      hasChildren,
+      hasBothIcons: !!icon && !!rightIcon,
       loading: loading || false,
     };
     const leftIconNode = icon && <ButtonIcon {...iconProps} position="left" icon={icon} />;
-    const rightIconNode = rightIcon && (
-      <ButtonIcon {...iconProps} hasBothIcons={!!icon && !!rightIcon} position="right" icon={rightIcon} />
-    );
+    const rightIconNode = rightIcon && <ButtonIcon {...iconProps} position="right" icon={rightIcon} />;
 
     // Force disable all props and features, that cannot be use with Link
     if (isLink) {
@@ -444,6 +453,7 @@ export class Button<C extends ButtonLinkAllowedValues = typeof BUTTON_DEFAULT_CO
 
     const hasLoadingNode = loading && !icon && !rightIcon;
     const loadingNode = hasLoadingNode && <LoadingButtonIcon size={this.size} />;
+    const hasTextPadding = hasChildren && !isLink && isThemeGTE(this.theme, '6.8');
 
     let captionNode = (
       <div
@@ -456,6 +466,12 @@ export class Button<C extends ButtonLinkAllowedValues = typeof BUTTON_DEFAULT_CO
         {leftIconNode}
         <span
           className={this.cx(globalClasses.text, {
+            [this.styles.textSpacingSmall6_6(this.theme)]: hasTextPadding && this.size === 'small',
+            [this.styles.textSpacingMedium6_6(this.theme)]: hasTextPadding && this.size === 'medium',
+            [this.styles.textSpacingLarge6_6(this.theme)]: hasTextPadding && this.size === 'large',
+            [this.styles.textNoLeftPadding6_6()]: hasTextPadding && !leftIconNode && (narrow || _noPadding),
+            [this.styles.textNoRightPadding6_6()]:
+              hasTextPadding && !rightIconNode && (narrow || _noPadding || _noRightPadding),
             [this.styles.visibilityHidden()]: hasLoadingNode,
           })}
         >
@@ -498,13 +514,7 @@ export class Button<C extends ButtonLinkAllowedValues = typeof BUTTON_DEFAULT_CO
   };
 
   private renderIcon2022(icon: React.ReactElement | undefined) {
-    if (icon?.props && isKonturIcon(icon)) {
-      const iconProps = icon.props as IconProps;
-      const sizes = getButtonIconSizes(this.theme);
-      return React.cloneElement(icon, { size: iconProps.size ?? sizes[this.size] } as IconProps);
-    }
-
-    return icon;
+    return getSizedButtonIcon(icon, this.size, this.theme);
   }
 
   private getUseStyle(use: ButtonUse) {
@@ -551,37 +561,61 @@ export class Button<C extends ButtonLinkAllowedValues = typeof BUTTON_DEFAULT_CO
     return { style, styleActive };
   }
 
-  private getSizeClassName() {
-    const { icon, rightIcon, children } = this.getProps();
+  private getSizeClassName(hasChildren: boolean) {
+    const { icon, rightIcon, use } = this.getProps();
+    const isIconOnlyWithoutText = (!!icon || !!rightIcon) && !hasChildren;
+    const themeGTE6_6 = isThemeGTE(this.theme, '6.8');
+    const hasTextPadding = hasChildren && use !== 'link' && themeGTE6_6;
 
     switch (this.size) {
       case 'large': {
         const commonClasses = {
           [this.styles.sizeLargeWithIcon(this.theme)]: !!icon,
+          [this.styles.sizeLargeWithIcon6_6(this.theme)]: !!icon && themeGTE6_6,
           [this.styles.sizeLargeWithRightIcon(this.theme)]: !!rightIcon,
-          [this.styles.sizeLargeWithIconWithoutText(this.theme)]: (!!icon || !!rightIcon) && !children,
+          [this.styles.sizeLargeWithRightIcon6_6(this.theme)]: !!rightIcon && themeGTE6_6,
+          [this.styles.sizeLargeWithIconOnly6_6(this.theme)]: isIconOnlyWithoutText && themeGTE6_6,
+          [this.styles.sizeLargeWithIconWithoutText(this.theme)]: isIconOnlyWithoutText && !themeGTE6_6,
         };
 
-        return this.cx(this.styles.sizeLarge(this.theme), commonClasses);
+        return this.cx(
+          this.styles.sizeLarge(this.theme),
+          hasTextPadding && this.styles.sizeLargeWithText6_6(this.theme),
+          commonClasses,
+        );
       }
       case 'medium': {
         const commonClasses = {
           [this.styles.sizeMediumWithIcon(this.theme)]: !!icon,
+          [this.styles.sizeMediumWithIcon6_6(this.theme)]: !!icon && themeGTE6_6,
           [this.styles.sizeMediumWithRightIcon(this.theme)]: !!rightIcon,
-          [this.styles.sizeMediumWithIconWithoutText(this.theme)]: (!!icon || !!rightIcon) && !children,
+          [this.styles.sizeMediumWithRightIcon6_6(this.theme)]: !!rightIcon && themeGTE6_6,
+          [this.styles.sizeMediumWithIconOnly6_6(this.theme)]: isIconOnlyWithoutText && themeGTE6_6,
+          [this.styles.sizeMediumWithIconWithoutText(this.theme)]: isIconOnlyWithoutText && !themeGTE6_6,
         };
 
-        return this.cx(this.styles.sizeMedium(this.theme), commonClasses);
+        return this.cx(
+          this.styles.sizeMedium(this.theme),
+          hasTextPadding && this.styles.sizeMediumWithText6_6(this.theme),
+          commonClasses,
+        );
       }
       case 'small':
       default: {
         const commonClasses = {
           [this.styles.sizeSmallWithIcon(this.theme)]: !!icon,
+          [this.styles.sizeSmallWithIcon6_6(this.theme)]: !!icon && themeGTE6_6,
           [this.styles.sizeSmallWithRightIcon(this.theme)]: !!rightIcon,
-          [this.styles.sizeSmallWithIconWithoutText(this.theme)]: (!!icon || !!rightIcon) && !children,
+          [this.styles.sizeSmallWithRightIcon6_6(this.theme)]: !!rightIcon && themeGTE6_6,
+          [this.styles.sizeSmallWithIconOnly6_6(this.theme)]: isIconOnlyWithoutText && themeGTE6_6,
+          [this.styles.sizeSmallWithIconWithoutText(this.theme)]: isIconOnlyWithoutText && !themeGTE6_6,
         };
 
-        return this.cx(this.styles.sizeSmall(this.theme), commonClasses);
+        return this.cx(
+          this.styles.sizeSmall(this.theme),
+          hasTextPadding && this.styles.sizeSmallWithText6_6(this.theme),
+          commonClasses,
+        );
       }
     }
   }

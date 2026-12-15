@@ -16,6 +16,12 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
     `;
   },
 
+  icon6_6() {
+    return css`
+      margin: 0;
+    `;
+  },
+
   iconSmall(t: Theme) {
     return css`
       width: ${t.btnIconSizeSmall};
@@ -41,6 +47,12 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
   },
 
   iconMediumLeft(t: Theme) {
+    return css`
+      margin-right: ${t.btnIconGapMediumLeft};
+    `;
+  },
+
+  iconMediumLeft6_6(t: Theme) {
     return css`
       margin-right: ${t.btnIconGapMediumLeft};
     `;

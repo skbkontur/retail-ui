@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useEmotion, useStyles } from '../../lib/renderEnvironment/index.js';
 import type { Theme } from '../../lib/theming/Theme.js';
+import { isThemeGTE } from '../../lib/theming/ThemeHelpers.js';
 import type { SizeProp } from '../../lib/types/props.js';
 import { isKonturIcon } from '../../lib/utils.js';
 import type { ButtonInnerProps } from './Button.js';
@@ -45,24 +46,33 @@ export const ButtonIcon: React.FunctionComponent<ButtonIconProps> = ({
   const { cx } = useEmotion();
   const styles = useStyles(getStyles);
   const isLink = use === 'link';
+  const themeGTE6_6 = isThemeGTE(theme, '6.8');
+  const hasTextPadding = themeGTE6_6 && hasChildren && !isLink;
 
   const getSizeIconClassName = () => {
     switch (size) {
       case 'large':
         return [
           styles.iconLarge(theme),
-          position === 'left' ? styles.iconLargeLeft(theme) : styles.iconLargeRight(theme),
+          position === 'left'
+            ? !hasTextPadding && styles.iconLargeLeft(theme)
+            : !hasTextPadding && styles.iconLargeRight(theme),
         ];
       case 'medium':
         return [
           styles.iconMedium(theme),
-          position === 'left' ? styles.iconMediumLeft(theme) : styles.iconMediumRight(theme),
+          position === 'left'
+            ? !hasTextPadding && styles.iconMediumLeft(theme)
+            : !hasTextPadding && styles.iconMediumRight(theme),
+          themeGTE6_6 && !hasTextPadding && position === 'left' && styles.iconMediumLeft6_6(theme),
         ];
       case 'small':
       default:
         return [
           styles.iconSmall(theme),
-          position === 'left' ? styles.iconSmallLeft(theme) : styles.iconSmallRight(theme),
+          position === 'left'
+            ? !hasTextPadding && styles.iconSmallLeft(theme)
+            : !hasTextPadding && styles.iconSmallRight(theme),
         ];
     }
   };
@@ -73,17 +83,23 @@ export const ButtonIcon: React.FunctionComponent<ButtonIconProps> = ({
   };
 
   const _icon = getIcon(icon, size, theme);
+  const hasGapBetweenIcons = themeGTE6_6 && hasBothIcons && position === 'left';
+  const iconNoMargin = !hasChildren && !hasGapBetweenIcons;
 
   return (
     <span
       style={style}
-      className={cx(styles.icon(), getSizeIconClassName(), {
-        [styles.iconNoMargin()]: !hasChildren,
+      className={cx(styles.icon(), themeGTE6_6 && styles.icon6_6(), getSizeIconClassName(), {
+        [styles.iconNoMargin()]: iconNoMargin,
         [styles.iconLeftLink(theme)]: isLink && position === 'left',
         [styles.iconRightLink(theme)]: isLink && position === 'right',
       })}
     >
-      {loading && !hasBothIcons ? <LoadingButtonIcon isCentered={false} size={size} /> : _icon}
+      {loading && !(hasBothIcons && position === 'right') ? (
+        <LoadingButtonIcon isCentered={false} size={size} />
+      ) : (
+        _icon
+      )}
     </span>
   );
 };

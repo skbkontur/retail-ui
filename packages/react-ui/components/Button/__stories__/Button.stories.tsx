@@ -1,11 +1,16 @@
 import { IconArchiveBoxRegular16 } from '@skbkontur/icons/IconArchiveBoxRegular16';
-import { IconCheckALight16 } from '@skbkontur/icons/IconCheckALight16';
-import { IconCheckALight20 } from '@skbkontur/icons/IconCheckALight20';
+import { IconArrowARightRegular16 } from '@skbkontur/icons/IconArrowARightRegular16';
+import { IconArrowARightRegular20 } from '@skbkontur/icons/IconArrowARightRegular20';
+import { IconArrowARightRegular24 } from '@skbkontur/icons/IconArrowARightRegular24';
 import { IconCheckARegular16 } from '@skbkontur/icons/IconCheckARegular16';
+import { IconCheckARegular20 } from '@skbkontur/icons/IconCheckARegular20';
 import { IconCheckARegular24 } from '@skbkontur/icons/IconCheckARegular24';
+import { IconPlusRegular16 } from '@skbkontur/icons/IconPlusRegular16';
+import { IconPlusRegular20 } from '@skbkontur/icons/IconPlusRegular20';
+import { IconPlusRegular24 } from '@skbkontur/icons/IconPlusRegular24';
 import { IconSearchLoupeRegular16 } from '@skbkontur/icons/IconSearchLoupeRegular16';
-import { IconXLight16 } from '@skbkontur/icons/IconXLight16';
-import { IconXLight20 } from '@skbkontur/icons/IconXLight20';
+import { IconXRegular16 } from '@skbkontur/icons/IconXRegular16';
+import { IconXRegular20 } from '@skbkontur/icons/IconXRegular20';
 import { IconXRegular24 } from '@skbkontur/icons/IconXRegular24';
 import type { StoryFn } from '@storybook/react';
 import type { ReactElement } from 'react';
@@ -15,10 +20,11 @@ import { ComponentTable } from '../../../internal/ComponentTable.js';
 import { ThemeContext } from '../../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../../lib/theming/ThemeFactory.js';
 import { DARK_THEME } from '../../../lib/theming/themes/DarkTheme.js';
+import type { SizeProp } from '../../../lib/types/props.js';
 import type { Meta, Story } from '../../../typings/stories.js';
 import { Gapped } from '../../Gapped/index.js';
 import { Button } from '../Button.js';
-import type { ButtonProps } from '../Button.js';
+import type { ButtonProps, ButtonUse } from '../Button.js';
 
 const meta: Meta = {
   title: 'Button',
@@ -337,14 +343,14 @@ export const RightIcon: Story = () => (
   />
 );
 const rightIconDifferentStates: ButtonState[] = [
-  { rightIcon: <IconCheckALight16 /> },
-  { rightIcon: <IconCheckALight16 />, children: 'Button' },
-  { rightIcon: <IconCheckALight16 /> },
-  { rightIcon: <IconCheckALight16 />, loading: true },
-  { rightIcon: <IconCheckALight16 />, children: 'Button' },
-  { rightIcon: <IconCheckALight20 />, children: 'Button', size: 'medium' },
+  { rightIcon: <IconCheckARegular16 /> },
+  { rightIcon: <IconCheckARegular16 />, children: 'Button' },
+  { rightIcon: <IconCheckARegular16 /> },
+  { rightIcon: <IconCheckARegular16 />, loading: true },
+  { rightIcon: <IconCheckARegular16 />, children: 'Button' },
+  { rightIcon: <IconCheckARegular20 />, children: 'Button', size: 'medium' },
   { rightIcon: <IconCheckARegular24 />, children: 'Button', size: 'large' },
-  { rightIcon: <IconCheckALight16 />, children: 'Button', loading: true },
+  { rightIcon: <IconCheckARegular16 />, children: 'Button', loading: true },
 ];
 
 export const BothIcons: Story = () => (
@@ -356,14 +362,14 @@ export const BothIcons: Story = () => (
   />
 );
 const bothIconsDifferentStates: ButtonState[] = [
-  { icon: <IconCheckALight16 />, rightIcon: <IconXLight16 /> },
-  { icon: <IconCheckALight16 />, rightIcon: <IconXLight16 />, children: 'Button' },
-  { icon: <IconCheckALight16 />, rightIcon: <IconXLight16 /> },
-  { icon: <IconCheckALight16 />, rightIcon: <IconXLight16 />, loading: true },
-  { icon: <IconCheckALight16 />, rightIcon: <IconXLight16 />, children: 'Button' },
-  { icon: <IconCheckALight20 />, rightIcon: <IconXLight20 />, children: 'Button', size: 'medium' },
+  { icon: <IconCheckARegular16 />, rightIcon: <IconXRegular16 /> },
+  { icon: <IconCheckARegular16 />, rightIcon: <IconXRegular16 />, children: 'Button' },
+  { icon: <IconCheckARegular16 />, rightIcon: <IconXRegular16 /> },
+  { icon: <IconCheckARegular16 />, rightIcon: <IconXRegular16 />, loading: true },
+  { icon: <IconCheckARegular16 />, rightIcon: <IconXRegular16 />, children: 'Button' },
+  { icon: <IconCheckARegular20 />, rightIcon: <IconXRegular20 />, children: 'Button', size: 'medium' },
   { icon: <IconCheckARegular24 />, rightIcon: <IconXRegular24 />, children: 'Button', size: 'large' },
-  { icon: <IconCheckALight16 />, rightIcon: <IconXLight16 />, children: 'Button', loading: true },
+  { icon: <IconCheckARegular16 />, rightIcon: <IconXRegular16 />, children: 'Button', loading: true },
 ];
 
 export const Disabled: Story = () => (
@@ -702,6 +708,71 @@ export const BtnTextBgHoverActive: Story = () => {
     </ThemeContext.Provider>
   );
 };
+
+const figmaSizes: SizeProp[] = ['small', 'medium', 'large'];
+const figmaUses: ButtonUse[] = ['outline', 'fill', 'text', 'accent', 'danger', 'success', 'pay'];
+const figmaIcons: Record<SizeProp, { left: ReactElement; right: ReactElement }> = {
+  small: { left: <IconPlusRegular16 />, right: <IconArrowARightRegular16 /> },
+  medium: { left: <IconPlusRegular20 />, right: <IconArrowARightRegular20 /> },
+  large: { left: <IconPlusRegular24 />, right: <IconArrowARightRegular24 /> },
+};
+
+const figmaLayouts = [
+  { title: 'Text', left: false, right: false, text: true },
+  { title: 'Left icon and text', left: true, right: false, text: true },
+  { title: 'Text and right icon', left: false, right: true, text: true },
+  { title: 'Both icons and text', left: true, right: true, text: true },
+  { title: 'Left icon only', left: true, right: false, text: false },
+  { title: 'Right icon only', left: false, right: true, text: false },
+];
+
+export const FigmaButtonShowcase: Story = () => (
+  <div style={{ padding: 16 }}>
+    {figmaLayouts.map((layout) => (
+      <section key={layout.title} data-layout={layout.title} style={{ marginBottom: 32 }}>
+        <h3>{layout.title}</h3>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '80px repeat(3, auto)',
+            gap: '12px 24px',
+            alignItems: 'center',
+          }}
+        >
+          <div />
+          {figmaSizes.map((size) => (
+            <div key={size}>{size}</div>
+          ))}
+          {figmaUses.map((use) => (
+            <React.Fragment key={use}>
+              <div>{use}</div>
+              {figmaSizes.map((size) => (
+                <Gapped key={size} gap={8}>
+                  {[{}, { disabled: true }, { loading: true }].map((state, index) => (
+                    <Button
+                      key={index}
+                      data-state={['rest', 'disabled', 'loading'][index]}
+                      use={use}
+                      size={size}
+                      icon={layout.left ? figmaIcons[size].left : undefined}
+                      rightIcon={layout.right ? figmaIcons[size].right : undefined}
+                      aria-label={layout.text ? undefined : 'Добавить'}
+                      {...state}
+                    >
+                      {layout.text ? 'Текст' : undefined}
+                    </Button>
+                  ))}
+                </Gapped>
+              ))}
+            </React.Fragment>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+);
+FigmaButtonShowcase.storyName = 'Figma Button Showcase';
+FigmaButtonShowcase.parameters = { creevey: { skip: true } };
 
 export const ParentFontSize: StoryFn<{
   parentFontSize: number;

@@ -8,6 +8,11 @@ import { buttonActiveMixin, buttonHoverMixin, buttonSizeMixin, buttonUseMixin } 
 
 export { globalClasses };
 
+const getTextSpacing = (leftGap: string, rightGap: string) => `
+  padding-left: ${leftGap};
+  padding-right: ${rightGap};
+`;
+
 export const getStyles = memoizeGetStyles((emotion: Emotion) => {
   const activeStyles = getActiveStyles(emotion);
   return {
@@ -15,6 +20,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       return emotion.css`
         ${resetButton()};
         ${resetText()};
+        font-weight: ${t.btnFontWeight};
 
         transition: background-color ${t.transitionDuration} ${t.transitionTimingFunction}
           ${t.btnBorderColorTransition ? `, ${t.btnBorderColorTransition}` : ''};
@@ -69,9 +75,21 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       `;
     },
 
+    withArrowIconRightSmall6_6(t: Theme) {
+      return emotion.css`
+        padding-right: calc(${t.btnIconSizeSmall} + ${t.btnWithIconPaddingSmall} + ${t.btnWithIconPaddingSmall} - ${t.btnIconGapSmallRight} - ${t.btnBorderWidth});
+      `;
+    },
+
     withArrowIconRightMedium(t: Theme) {
       return emotion.css`
         padding-right: calc(${t.btnIconSizeMedium} + ${t.btnWithIconPaddingMedium} + ${t.btnWithIconPaddingMedium});
+      `;
+    },
+
+    withArrowIconRightMedium6_6(t: Theme) {
+      return emotion.css`
+        padding-right: calc(${t.btnIconSizeMedium} + ${t.btnWithIconPaddingMedium} + ${t.btnWithIconPaddingMedium} - ${t.btnIconGapMediumRight} - ${t.btnBorderWidth});
       `;
     },
 
@@ -81,9 +99,21 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       `;
     },
 
+    withArrowIconRightLarge6_6(t: Theme) {
+      return emotion.css`
+        padding-right: calc(${t.btnIconSizeLarge} + ${t.btnWithIconPaddingLarge} + ${t.btnWithIconPaddingLarge} - ${t.btnIconGapLargeRight} - ${t.btnBorderWidth});
+      `;
+    },
+
     withArrowIconLeftSmall(t: Theme) {
       return emotion.css`
         padding-left: calc(${t.btnIconSizeSmall} + ${t.btnWithIconPaddingSmall} + ${t.btnWithIconPaddingSmall});
+      `;
+    },
+
+    withArrowIconLeftSmall6_6(t: Theme) {
+      return emotion.css`
+        padding-left: calc(${t.btnIconSizeSmall} + ${t.btnWithIconPaddingSmall} + ${t.btnWithIconPaddingSmall} - ${t.btnIconGapSmallLeft} - ${t.btnBorderWidth});
       `;
     },
 
@@ -93,9 +123,21 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       `;
     },
 
+    withArrowIconLeftMedium6_6(t: Theme) {
+      return emotion.css`
+        padding-left: calc(${t.btnIconSizeMedium} + ${t.btnWithIconPaddingMedium} + ${t.btnWithIconPaddingMedium} - ${t.btnIconGapMediumLeft} - ${t.btnBorderWidth});
+      `;
+    },
+
     withArrowIconLeftLarge(t: Theme) {
       return emotion.css`
         padding-left: calc(${t.btnIconSizeLarge} + ${t.btnWithIconPaddingLarge} + ${t.btnWithIconPaddingLarge});
+      `;
+    },
+
+    withArrowIconLeftLarge6_6(t: Theme) {
+      return emotion.css`
+        padding-left: calc(${t.btnIconSizeLarge} + ${t.btnWithIconPaddingLarge} + ${t.btnWithIconPaddingLarge} - ${t.btnIconGapLargeLeft} - ${t.btnBorderWidth});
       `;
     },
 
@@ -187,9 +229,36 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
     `;
     },
 
+    sizeSmallWithText6_6(t: Theme) {
+      return emotion.css`
+        padding-left: calc(${t.btnPaddingXSmall} - ${t.btnIconGapSmallLeft} - ${t.btnBorderWidth});
+        padding-right: calc(${t.btnPaddingXSmall} - ${t.btnIconGapSmallRight} - ${t.btnBorderWidth});
+      `;
+    },
+
+    sizeMediumWithText6_6(t: Theme) {
+      return emotion.css`
+        padding-left: calc(${t.btnPaddingXMedium} - ${t.btnIconGapMediumLeft} - ${t.btnBorderWidth});
+        padding-right: calc(${t.btnPaddingXMedium} - ${t.btnIconGapMediumRight} - ${t.btnBorderWidth});
+      `;
+    },
+
+    sizeLargeWithText6_6(t: Theme) {
+      return emotion.css`
+        padding-left: calc(${t.btnPaddingXLarge} - ${t.btnIconGapLargeLeft} - ${t.btnBorderWidth});
+        padding-right: calc(${t.btnPaddingXLarge} - ${t.btnIconGapLargeRight} - ${t.btnBorderWidth});
+      `;
+    },
+
     sizeSmallWithIcon(t: Theme) {
       return emotion.css`
         padding-left: ${t.btnWithIconPaddingSmall};
+      `;
+    },
+
+    sizeSmallWithIcon6_6(t: Theme) {
+      return emotion.css`
+        padding-left: calc(${t.btnWithIconPaddingSmall} - ${t.btnBorderWidth});
       `;
     },
 
@@ -199,9 +268,21 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       `;
     },
 
+    sizeMediumWithIcon6_6(t: Theme) {
+      return emotion.css`
+        padding-left: calc(${t.btnWithIconPaddingMedium} - ${t.btnBorderWidth});
+      `;
+    },
+
     sizeLargeWithIcon(t: Theme) {
       return emotion.css`
         padding-left: ${t.btnWithIconPaddingLarge};
+      `;
+    },
+
+    sizeLargeWithIcon6_6(t: Theme) {
+      return emotion.css`
+        padding-left: calc(${t.btnWithIconPaddingLarge} - ${t.btnBorderWidth});
       `;
     },
 
@@ -211,9 +292,21 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       `;
     },
 
+    sizeSmallWithRightIcon6_6(t: Theme) {
+      return emotion.css`
+        padding-right: calc(${t.btnWithIconPaddingSmall} - ${t.btnBorderWidth});
+      `;
+    },
+
     sizeMediumWithRightIcon(t: Theme) {
       return emotion.css`
         padding-right: ${t.btnWithIconPaddingMedium};
+      `;
+    },
+
+    sizeMediumWithRightIcon6_6(t: Theme) {
+      return emotion.css`
+        padding-right: calc(${t.btnWithIconPaddingMedium} - ${t.btnBorderWidth});
       `;
     },
 
@@ -223,30 +316,61 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       `;
     },
 
+    sizeLargeWithRightIcon6_6(t: Theme) {
+      return emotion.css`
+        padding-right: calc(${t.btnWithIconPaddingLarge} - ${t.btnBorderWidth});
+      `;
+    },
+
     sizeSmallWithIconWithoutText(t: Theme) {
       return emotion.css`
-      padding-left: ${t.btnWithIconPaddingSmall};
-      padding-right: ${t.btnWithIconPaddingSmall};
-    `;
+        padding-left: ${t.btnWithIconPaddingSmall};
+        padding-right: ${t.btnWithIconPaddingSmall};
+      `;
     },
 
     sizeMediumWithIconWithoutText(t: Theme) {
       return emotion.css`
-      padding-left: ${t.btnWithIconPaddingMedium};
-      padding-right: ${t.btnWithIconPaddingMedium};
-    `;
+        padding-left: ${t.btnWithIconPaddingMedium};
+        padding-right: ${t.btnWithIconPaddingMedium};
+      `;
     },
 
     sizeLargeWithIconWithoutText(t: Theme) {
       return emotion.css`
-      padding-left: ${t.btnWithIconPaddingLarge};
-      padding-right: ${t.btnWithIconPaddingLarge};
-    `;
+        padding-left: ${t.btnWithIconPaddingLarge};
+        padding-right: ${t.btnWithIconPaddingLarge};
+      `;
+    },
+
+    sizeSmallWithIconOnly6_6(t: Theme) {
+      const padding = `calc((${t.btnHeightSmall} - ${t.btnIconSizeSmall}) / 2 - ${t.btnBorderWidth})`;
+      return emotion.css`
+        padding-left: ${padding};
+        padding-right: ${padding};
+      `;
+    },
+
+    sizeMediumWithIconOnly6_6(t: Theme) {
+      const padding = `calc((${t.btnHeightMedium} - ${t.btnIconSizeMedium}) / 2 - ${t.btnBorderWidth})`;
+      return emotion.css`
+        padding-left: ${padding};
+        padding-right: ${padding};
+      `;
+    },
+
+    sizeLargeWithIconOnly6_6(t: Theme) {
+      const padding = `calc((${t.btnHeightLarge} - ${t.btnIconSizeLarge}) / 2 - ${t.btnBorderWidth})`;
+      return emotion.css`
+        padding-left: ${padding};
+        padding-right: ${padding};
+      `;
     },
 
     /** @deprecated */
     link(t: Theme) {
       return emotion.css`
+        font-weight: normal;
         background: none;
         border-radius: ${t.btnLinkBorderRadius};
         border: none;
@@ -362,6 +486,12 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       `;
     },
 
+    arrowIconRootSmall6_6(t: Theme) {
+      return emotion.css`
+        padding: 0 calc(${t.btnWithIconPaddingSmall} - ${t.btnBorderWidth});
+      `;
+    },
+
     arrowIconRootMedium(t: Theme) {
       return emotion.css`
         padding: 0 ${t.btnWithIconPaddingMedium} 0 ${t.btnWithIconPaddingMedium};
@@ -369,10 +499,22 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       `;
     },
 
+    arrowIconRootMedium6_6(t: Theme) {
+      return emotion.css`
+        padding: 0 calc(${t.btnWithIconPaddingMedium} - ${t.btnBorderWidth});
+      `;
+    },
+
     arrowIconRootLarge(t: Theme) {
       return emotion.css`
         padding: 0 ${t.btnWithIconPaddingLarge} 0 ${t.btnWithIconPaddingLarge};
         width: ${t.btnIconSizeLarge};
+      `;
+    },
+
+    arrowIconRootLarge6_6(t: Theme) {
+      return emotion.css`
+        padding: 0 calc(${t.btnWithIconPaddingLarge} - ${t.btnBorderWidth});
       `;
     },
 
@@ -584,6 +726,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       `;
     },
 
+    /** @deprecated Состояние выбранного пункта Switcher. В темах 6.8+ не используется. Будет удалено в 7.0. */
     checked(t: Theme) {
       const checkedStyles = `
       background-image: none;
@@ -614,6 +757,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       `;
     },
 
+    /** @deprecated Состояние выбранного пункта Switcher. В темах 6.8+ не используется. Будет удалено в 7.0. */
     checkedFocused(t: Theme) {
       return emotion.css`
         &:hover:enabled,
@@ -626,6 +770,7 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
       `;
     },
 
+    /** @deprecated Состояние выбранного пункта Switcher. В темах 6.8+ не используется. Будет удалено в 7.0. */
     checkedDisabled(t: Theme) {
       return emotion.css`
         box-shadow: 0 0 0 ${t.btnBorderWidth} ${t.btnCheckedDisabledBorderColor};
@@ -639,6 +784,36 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => {
         svg {
           color: ${t.btnCheckedDisabledColor} !important;
         }
+      `;
+    },
+
+    textSpacingSmall6_6(t: Theme) {
+      return emotion.css`
+        ${getTextSpacing(t.btnIconGapSmallLeft, t.btnIconGapSmallRight)};
+      `;
+    },
+
+    textSpacingMedium6_6(t: Theme) {
+      return emotion.css`
+        ${getTextSpacing(t.btnIconGapMediumLeft, t.btnIconGapMediumRight)};
+      `;
+    },
+
+    textSpacingLarge6_6(t: Theme) {
+      return emotion.css`
+        ${getTextSpacing(t.btnIconGapLargeLeft, t.btnIconGapLargeRight)};
+      `;
+    },
+
+    textNoLeftPadding6_6() {
+      return emotion.css`
+        padding-left: 0;
+      `;
+    },
+
+    textNoRightPadding6_6() {
+      return emotion.css`
+        padding-right: 0;
       `;
     },
 
