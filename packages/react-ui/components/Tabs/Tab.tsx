@@ -6,6 +6,7 @@ import React from 'react';
 import type { CommonProps } from '../../internal/CommonWrapper/index.js';
 import { CommonWrapper } from '../../internal/CommonWrapper/index.js';
 import { getVisualStateDataAttributes } from '../../internal/CommonWrapper/utils/getVisualStateDataAttributes.js';
+import type { IconProps } from '../../internal/icons2022/BaseIcon.js';
 import { ResizeDetector } from '../../internal/ResizeDetector/index.js';
 import { createPropsGetter } from '../../lib/createPropsGetter.js';
 import {
@@ -26,7 +27,8 @@ import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode/index.js';
 import { rootNode } from '../../lib/rootNode/index.js';
 import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
-import { isFunctionalComponent } from '../../lib/utils.js';
+import type { SizeProp } from '../../lib/types/props.js';
+import { isFunctionalComponent, isKonturIcon } from '../../lib/utils.js';
 import type { Nullable } from '../../typings/utility-types.js';
 import { getHorizontalStyles, getStyles, getVerticalStyles, globalClasses } from './Tab.styles.js';
 import { TabsContext, TabsContextDefaultValue } from './TabsContext.js';
@@ -42,6 +44,7 @@ export interface TabIndicators {
 
 export const TabDataTids = {
   root: 'Tab__root',
+  icon: 'Tab__icon',
 } as const;
 
 export interface TabProps<T extends string = string>
@@ -51,6 +54,9 @@ export interface TabProps<T extends string = string>
 
   /** HTML-атрибут `href`. */
   href?: string;
+
+  /** Иконка слева от текста таба. Цвет совпадает с цветом текста. */
+  icon?: React.ReactElement;
 
   /** Уникальный идентификатор таба. По нему компонент `<Tabs />` определяет выбранный таб. */
   id?: T;
@@ -202,6 +208,7 @@ export class Tab<T extends string = string> extends React.Component<TabProps<T>,
       warning,
       success,
       primary,
+      icon,
       'aria-describedby': ariaDescribedby,
       'aria-label': ariaLabel,
     } = this.props;
@@ -238,7 +245,7 @@ export class Tab<T extends string = string> extends React.Component<TabProps<T>,
             [orientationStyles.success(this.theme)]: !!success,
             [orientationStyles.warning(this.theme)]: !!warning,
             [orientationStyles.error(this.theme)]: !!error,
-            [this.styles.active()]: !!isActive,
+            [this.styles.active(this.theme)]: !!isActive && !disabled,
             [orientationStyles.active(this.theme)]: !!isActive,
             [this.styles.disabled(this.theme)]: !!disabled,
             [orientationStyles.disabled()]: !!disabled,
@@ -247,12 +254,25 @@ export class Tab<T extends string = string> extends React.Component<TabProps<T>,
           onClick={this.switchTab}
           onFocus={this.handleFocus}
           onKeyDown={this.handleKeyDown}
+          aria-disabled={disabled || undefined}
           tabIndex={tabIndex}
           ref={isFunctionalComponent(Component) ? null : this.refTabComponent}
           href={href}
           aria-describedby={ariaDescribedby}
           aria-label={ariaLabel}
         >
+          {icon && (
+            <span
+              data-tid={TabDataTids.icon}
+              className={this.cx({
+                [this.styles.iconSmall(this.theme)]: this.context.size === 'small',
+                [this.styles.iconMedium(this.theme)]: this.context.size === 'medium',
+                [this.styles.iconLarge(this.theme)]: this.context.size === 'large',
+              })}
+            >
+              {this.renderIcon(icon)}
+            </span>
+          )}
           <ResizeDetector onResize={this.context.notifyUpdate} useResizeObserver={false}>
             {children}
           </ResizeDetector>
@@ -268,6 +288,20 @@ export class Tab<T extends string = string> extends React.Component<TabProps<T>,
         </Component>
       </CommonWrapper>
     );
+  }
+
+  private renderIcon(icon: React.ReactElement) {
+    if (isKonturIcon(icon)) {
+      const sizes: Record<SizeProp, number> = {
+        small: parseInt(this.theme.tabIconSizeSmall, 10),
+        medium: parseInt(this.theme.tabIconSizeMedium, 10),
+        large: parseInt(this.theme.tabIconSizeLarge, 10),
+      };
+      const iconProps = icon.props as IconProps;
+      return React.cloneElement(icon, { size: iconProps.size ?? sizes[this.context.size] } as IconProps);
+    }
+
+    return icon;
   }
 
   private getId = () => this.props.id || this.getProps().href;

@@ -3,8 +3,9 @@ import type { Emotion } from '@emotion/css/create-instance';
 import { shift } from '../../lib/styles/DimensionFunctions.js';
 import { memoizeGetStyles, prefix } from '../../lib/theming/Emotion.js';
 import type { Theme } from '../../lib/theming/Theme.js';
+import { isThemeGTE } from '../../lib/theming/ThemeHelpers.js';
 import type { SizeProp } from '../../lib/types/props.js';
-import { fontSize, lineHeight, paddingX, paddingY } from './helpers.js';
+import { fontSize, iconGap, iconSize, lineHeight, paddingX, paddingY } from './helpers.js';
 
 export const globalClasses = prefix('tab')({
   focus: 'focus',
@@ -65,15 +66,35 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => ({
       `;
   },
 
+  iconSmall(t: Theme) {
+    return emotion.css`
+        ${tabIcon(t, 'small', emotion)}
+      `;
+  },
+
+  iconMedium(t: Theme) {
+    return emotion.css`
+        ${tabIcon(t, 'medium', emotion)}
+      `;
+  },
+
+  iconLarge(t: Theme) {
+    return emotion.css`
+        ${tabIcon(t, 'large', emotion)}
+      `;
+  },
+
   disabled(t: Theme) {
     return emotion.css`
-      color: color-mix(in srgb, ${t.tabTextColorDefault}, transparent 50%);
+      color: ${t.tabTextColorDisabled};
+      opacity: ${t.tabDisabledOpacity};
       cursor: default;
     `;
   },
 
-  active() {
+  active(t: Theme) {
     return emotion.css`
+        color: ${t.tabTextColorActive};
         cursor: default;
       `;
   },
@@ -185,10 +206,14 @@ function tabRoot(t: Theme, size: SizeProp, { css }: Emotion) {
   return css`
     border-bottom: ${t.tabBorderWidth} solid transparent;
     box-sizing: border-box;
+    align-items: center;
     color: ${t.tabTextColorDefault};
     cursor: pointer;
-    display: inline-block;
+    display: inline-flex;
+    vertical-align: top;
     font-size: ${fontSize(t, size)};
+    font-weight: ${t.tabFontWeight};
+    gap: ${iconGap(t, size)};
     line-height: ${lineHeight(t, size)};
     margin-left: ${paddingX(t, size)};
     margin-right: ${paddingX(t, size)};
@@ -217,11 +242,15 @@ function tabVertical(t: Theme, size: SizeProp, { css }: Emotion) {
   return css`
     border-bottom: none;
     border-left: ${t.tabBorderWidth} solid transparent;
-    display: block;
+    display: flex;
     margin-left: 0;
     margin-right: 0;
     padding-left: ${shift(paddingX(t, size), `-${t.tabBorderWidth}`)};
     padding-right: ${paddingX(t, size)};
+    ${isThemeGTE(t, '6.8') &&
+    css`
+      padding-bottom: ${paddingY(t, size)};
+    `}
 
     &:hover {
       border-bottom: none;
@@ -240,8 +269,23 @@ function tabVertical(t: Theme, size: SizeProp, { css }: Emotion) {
   `;
 }
 
+function tabIcon(t: Theme, size: SizeProp, { css }: Emotion) {
+  return css`
+    display: inline-flex;
+    flex-shrink: 0;
+    height: ${iconSize(t, size)};
+    width: ${iconSize(t, size)};
+
+    & > svg {
+      height: 100%;
+      width: 100%;
+    }
+  `;
+}
+
 function tabFocus(t: Theme, size: SizeProp, { css }: Emotion) {
   return css`
+    border-radius: ${isThemeGTE(t, '6.8') ? paddingX(t, size) : '0'};
     border: ${t.tabOutlineWidth} solid ${t.tabColorFocus};
     bottom: -${t.tabBorderWidth};
     left: -${paddingX(t, size)};

@@ -30,6 +30,7 @@ import { IconSearchLoupeLight20 } from '@skbkontur/icons/IconSearchLoupeLight20'
 import { IconSearchLoupeRegular16 } from '@skbkontur/icons/IconSearchLoupeRegular16';
 import { IconSearchLoupeRegular24 } from '@skbkontur/icons/IconSearchLoupeRegular24';
 import { IconSecurityLockClosedLight20 } from '@skbkontur/icons/IconSecurityLockClosedLight20';
+import { IconSecurityLockClosedRegular24 } from '@skbkontur/icons/IconSecurityLockClosedRegular24';
 import { IconSettingsGearRegular20 } from '@skbkontur/icons/IconSettingsGearRegular20';
 import { IconTechPhoneSmartRegular16 } from '@skbkontur/icons/IconTechPhoneSmartRegular16';
 import { IconTechScreenMonitorLight16 } from '@skbkontur/icons/IconTechScreenMonitorLight16';
@@ -77,7 +78,6 @@ import {
 } from '../components/MaskedInput/__docs__/MaskedInput.examples.js';
 import { getStyles } from '../components/Tabs/Indicator.styles.js';
 import * as ReactUi from '../index.js';
-import { SearchLoupeIcon16Regular } from '../internal/icons2022/SearchLoupeIcon/SearchLoupeIcon16Regular.js';
 import { ShowcaseGroup } from '../internal/ThemePlayground/ShowcaseGroup.js';
 import { ThemeContextPlayground } from '../internal/ThemePlayground/ThemeContextPlayground.js';
 import { emit } from '../lib/LayoutEvents.js';
@@ -243,7 +243,6 @@ addons.setConfig({
       IconUiMenuBars3HRegular16,
       IconPeople3Regular16,
       IconSearchLoupeRegular16,
-      SearchLoupeIcon16Regular,
       IconQuestionCircleLight16,
       IconQuestionCircleRegular16,
       IconQuestionCircleLight20,
@@ -284,6 +283,7 @@ addons.setConfig({
       IconWeatherMoonLight16,
       IconWeatherSunLight16,
       IconSecurityLockClosedLight20,
+      IconSecurityLockClosedRegular24,
       IconSettingsGearRegular20,
       IconDocPlusLight16,
       IconNatureFxLightningALight16,

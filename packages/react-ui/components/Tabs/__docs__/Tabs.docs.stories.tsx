@@ -1,3 +1,4 @@
+import { IconSearchLoupeRegular24 } from '@skbkontur/icons/IconSearchLoupeRegular24';
 import { Tabs } from '@skbkontur/react-ui';
 import React from 'react';
 
@@ -102,3 +103,22 @@ export const CustomizationExample: Story = () => {
   );
 };
 CustomizationExample.storyName = 'Кастомизация: стиль подчёркивания табов в группе';
+
+/**
+ * Проп `divider` добавляет линию-разделитель под горизонтальными табами или слева от вертикальных.
+ */
+export const DividerExample: Story = () => {
+  const [active, setActive] = React.useState('inbox');
+
+  return (
+    <Tabs divider value={active} onValueChange={setActive}>
+      <Tabs.Tab id="inbox" icon={<IconSearchLoupeRegular24 align="none" />}>
+        Входящие
+      </Tabs.Tab>
+      <Tabs.Tab id="sent" icon={<IconSearchLoupeRegular24 align="none" />}>
+        Отправленные
+      </Tabs.Tab>
+    </Tabs>
+  );
+};
+DividerExample.storyName = 'Линия-разделитель';

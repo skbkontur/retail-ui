@@ -74,15 +74,21 @@ import { Tabs } from '@skbkontur/react-ui';
 
 <Story of={TabStories.ExampleDisabled} />
 
+#### Иконка в табе
+
+Проп `icon` добавляет иконку слева от текста таба. Цвет иконки совпадает с цветом текста.
+
+<Story of={TabStories.ExampleIcon} />
+
 #### Визуальные состояния выбранного таба
 
-Пропсы `primary`, `success`, `warning` и `error` задают визуальное состояние выбранного таба.
+Пропсы `primary` и `success` задают визуальное состояние выбранного таба.
 
 <Story of={TabStories.ExampleVisualState} />
 
 #### Кастомизация: цвет активного состояния
 
-Используя переменные `tabColorPrimary`, `tabColorSuccess`, `tabColorWarning` и `tabColorError` можно изменить цвет активного состояния, а библиотека автоматически подберёт цвет подчёркивания при наведении.
+Переменные `tabColorPrimary` и `tabColorSuccess` задают цвет активного таба. Библиотека автоматически подбирает цвет подчёркивания при наведении.
 
 <Story of={TabStories.ExampleCustomization} />
 

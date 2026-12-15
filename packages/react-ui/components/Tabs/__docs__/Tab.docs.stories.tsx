@@ -1,3 +1,6 @@
+import { IconNotificationBellRegular20 } from '@skbkontur/icons/IconNotificationBellRegular20';
+import { IconSecurityLockClosedRegular24 } from '@skbkontur/icons/IconSecurityLockClosedRegular24';
+import { IconSettingsGearRegular20 } from '@skbkontur/icons/IconSettingsGearRegular20';
 import { Button, Gapped, Tab, Tabs, ThemeContext, ThemeFactory } from '@skbkontur/react-ui';
 import React from 'react';
 
@@ -46,14 +49,14 @@ export const ExampleComponentProp: Story = () => {
 ExampleComponentProp.storyName = 'Изменение корневого компонента';
 
 /**
- * Проп `disabled` блокирует таб, делая его недоступным для нажатия.
+ * Проп `disabled` блокирует таб. Чтобы показать замок, передайте его через `icon`.
  */
 export const ExampleDisabled: Story = () => {
-  const [active, setActive] = React.useState('/tab');
+  const [active, setActive] = React.useState('tab');
   return (
     <Tabs value={active} onValueChange={setActive}>
       <Tab id="tab">Tab</Tab>
-      <Tab id="tab2" disabled>
+      <Tab id="tab2" disabled icon={<IconSecurityLockClosedRegular24 align="none" />}>
         Tab
       </Tab>
     </Tabs>
@@ -62,7 +65,7 @@ export const ExampleDisabled: Story = () => {
 ExampleDisabled.storyName = 'Блокировка таба';
 
 /**
- * Пропсы `primary`, `success`, `warning` и `error` задают визуальное состояние выбранного таба.
+ * Пропсы `primary` и `success` задают визуальное состояние выбранного таба.
  */
 export const ExampleVisualState: Story = () => {
   return (
@@ -77,30 +80,18 @@ export const ExampleVisualState: Story = () => {
           Success
         </Tabs.Tab>
       </Tabs>
-      <Tabs value="warning">
-        <Tabs.Tab warning id="warning">
-          Warning
-        </Tabs.Tab>
-      </Tabs>
-      <Tabs value="error">
-        <Tabs.Tab error id="error">
-          Error
-        </Tabs.Tab>
-      </Tabs>
     </Gapped>
   );
 };
 ExampleVisualState.storyName = 'Визуальные состояния выбранного таба';
 
-/** Используя переменные `tabColorPrimary`, `tabColorSuccess`, `tabColorWarning` и `tabColorError` можно изменить цвет активного состояния, а библиотека автоматически подберёт цвет подчёркивания при наведении. */
+/** Переменные `tabColorPrimary` и `tabColorSuccess` задают цвет активного таба. Библиотека автоматически подбирает цвет подчёркивания при наведении. */
 export const ExampleCustomization: Story = () => {
   const getRandomColor = () => '#' + Math.random().toString(16).substr(-6);
   const updateColors = () => {
     return {
       tabColorPrimary: getRandomColor(),
       tabColorSuccess: getRandomColor(),
-      tabColorWarning: getRandomColor(),
-      tabColorError: getRandomColor(),
     };
   };
 
@@ -123,12 +114,6 @@ export const ExampleCustomization: Story = () => {
                 <Tabs.Tab success id="success">
                   Success
                 </Tabs.Tab>
-                <Tabs.Tab warning id="warning">
-                  Warning
-                </Tabs.Tab>
-                <Tabs.Tab error id="error">
-                  Error
-                </Tabs.Tab>
               </Tabs>
             </ThemeContext.Provider>
           )}
@@ -139,3 +124,43 @@ export const ExampleCustomization: Story = () => {
   );
 };
 ExampleCustomization.storyName = 'Кастомизация: цвет активного состояния';
+
+/**
+ * Проп `icon` добавляет иконку слева от текста таба. Цвет иконки совпадает с цветом текста.
+ */
+export const ExampleIcon: Story = () => {
+  const [active, setActive] = React.useState('settings');
+  const theme = React.useContext(ThemeContext);
+
+  return (
+    <Tabs size="medium" divider value={active} onValueChange={setActive}>
+      <Tabs.Tab id="settings" icon={<IconSettingsGearRegular20 align="none" />}>
+        Настройки
+      </Tabs.Tab>
+      <Tabs.Tab id="notifications" icon={<IconNotificationBellRegular20 align="none" />}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          Уведомления
+          <span
+            style={{
+              background: theme.brand,
+              color: 'var(--k-color-text-on-brand-original-heavy, rgba(255,255,255,0.96))',
+              borderRadius: 16,
+              padding: '0 4px',
+              fontSize: 12,
+              lineHeight: '16px',
+              minWidth: 16,
+              boxSizing: 'border-box',
+              textAlign: 'center',
+            }}
+          >
+            5
+          </span>
+        </span>
+      </Tabs.Tab>
+      <Tabs.Tab id="profile" disabled>
+        Профиль
+      </Tabs.Tab>
+    </Tabs>
+  );
+};
+ExampleIcon.storyName = 'Иконка в табе';

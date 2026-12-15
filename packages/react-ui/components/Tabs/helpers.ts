@@ -17,6 +17,14 @@ export function paddingY(t: Theme, size: SizeProp): string {
   return mapSize(size, t.tabPaddingYSmall, t.tabPaddingYMedium, t.tabPaddingYLarge);
 }
 
+export function iconSize(t: Theme, size: SizeProp): string {
+  return mapSize(size, t.tabIconSizeSmall, t.tabIconSizeMedium, t.tabIconSizeLarge);
+}
+
+export function iconGap(t: Theme, size: SizeProp): string {
+  return mapSize(size, t.tabIconGapSmall, t.tabIconGapMedium, t.tabIconGapLarge);
+}
+
 function mapSize<T>(size: SizeProp, small: T, medium: T, large: T) {
   switch (size) {
     case 'small':

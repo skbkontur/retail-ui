@@ -44,6 +44,10 @@ export interface TabsProps<T extends ValueBaseType = string> extends CommonProps
    * @default false */
   vertical?: boolean;
 
+  /** Добавляет линию-разделитель под горизонтальными табами или слева от вертикальных.
+   * @default false */
+  divider?: boolean;
+
   /** Ширина компонента. */
   width?: number | string;
 
@@ -54,6 +58,7 @@ export interface TabsProps<T extends ValueBaseType = string> extends CommonProps
 export const TabsDataTids = {
   root: 'Tabs__root',
   indicatorRoot: 'Indicator__root',
+  divider: 'Tabs__divider',
 } as const;
 
 type DefaultProps = Required<Pick<TabsProps, 'vertical' | 'size'>>;
@@ -98,7 +103,7 @@ export class Tabs<T extends string = string> extends React.Component<TabsProps<T
   private setRootNode!: TSetRootNode;
 
   public render(): JSX.Element {
-    const { value, width, children, indicatorClassName, 'aria-describedby': ariaDescribedby } = this.props;
+    const { value, width, children, indicatorClassName, divider, 'aria-describedby': ariaDescribedby } = this.props;
     const { vertical, size } = this.getProps();
     this.styles = getStyles(this.emotion);
 
@@ -132,6 +137,15 @@ export class Tabs<T extends string = string> extends React.Component<TabsProps<T
                     switchTab: this.switchTab,
                   }}
                 >
+                  {divider && (
+                    <div
+                      data-tid={TabsDataTids.divider}
+                      className={this.cx({
+                        [this.styles.dividerHorizontal(this.theme)]: !vertical,
+                        [this.styles.dividerVertical(this.theme)]: vertical,
+                      })}
+                    />
+                  )}
                   {children}
                   <Indicator
                     className={indicatorClassName}

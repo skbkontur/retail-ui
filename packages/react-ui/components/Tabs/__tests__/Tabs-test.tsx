@@ -40,6 +40,24 @@ describe('Tabs', () => {
     expect(screen.getByTestId(TabsDataTids.root)).toBeInTheDocument();
   });
 
+  it('should render divider when divider prop is set', () => {
+    render(
+      <Tabs value="fuji" divider>
+        <Tabs.Tab id="fuji">Fuji</Tabs.Tab>
+      </Tabs>,
+    );
+    expect(screen.getByTestId(TabsDataTids.divider)).toBeInTheDocument();
+  });
+
+  it('should not render divider by default', () => {
+    render(
+      <Tabs value="fuji">
+        <Tabs.Tab id="fuji">Fuji</Tabs.Tab>
+      </Tabs>,
+    );
+    expect(screen.queryByTestId(TabsDataTids.divider)).not.toBeInTheDocument();
+  });
+
   it('should call onValueChange when switch tabs', async () => {
     const onValueChange = vi.fn();
     render(

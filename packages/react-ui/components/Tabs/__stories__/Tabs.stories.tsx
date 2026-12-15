@@ -1,3 +1,4 @@
+import { IconSearchLoupeRegular24 } from '@skbkontur/icons/IconSearchLoupeRegular24';
 import { linkTo } from '@storybook/addon-links';
 import React, { useState } from 'react';
 
@@ -516,6 +517,42 @@ WithInternalTabSizeChange.storyName = 'with internal tab size change';
 
 export const WithDisabledTab: Story = () => <DisabledTab />;
 WithDisabledTab.storyName = 'with disabled tab';
+
+export const WithIconAndDivider: Story = () => {
+  const [value, setValue] = useState(Mountain.fuji);
+  return (
+    <Tabs value={value} onValueChange={setValue} divider>
+      <Tab id={Mountain.fuji} icon={<IconSearchLoupeRegular24 align="none" />}>
+        {Mountain.fuji}
+      </Tab>
+      <Tab id={Mountain.tahat} icon={<IconSearchLoupeRegular24 align="none" />}>
+        {Mountain.tahat}
+      </Tab>
+      <Tab id={Mountain.alps} icon={<IconSearchLoupeRegular24 align="none" />}>
+        {Mountain.alps}
+      </Tab>
+    </Tabs>
+  );
+};
+WithIconAndDivider.storyName = 'with icon and divider';
+
+export const VerticalWithIconAndDivider: Story = () => {
+  const [value, setValue] = useState(Mountain.fuji);
+  return (
+    <Tabs value={value} onValueChange={setValue} vertical divider>
+      <Tab id={Mountain.fuji} icon={<IconSearchLoupeRegular24 align="none" />}>
+        {Mountain.fuji}
+      </Tab>
+      <Tab id={Mountain.tahat} icon={<IconSearchLoupeRegular24 align="none" />}>
+        {Mountain.tahat}
+      </Tab>
+      <Tab id={Mountain.alps} icon={<IconSearchLoupeRegular24 align="none" />}>
+        {Mountain.alps}
+      </Tab>
+    </Tabs>
+  );
+};
+VerticalWithIconAndDivider.storyName = 'vertical with icon and divider';
 
 export const TabsInModalStory = () => <TabsInModal />;
 TabsInModalStory.storyName = 'tabs in modal';

@@ -62,7 +62,7 @@ const tabsSimpleTests = () => {
     await context.matchImage(await context.takeScreenshot(), 'reset focus after click');
   });
 };
-const tabsTests = () => {
+const tabsTests = ({ disabledTab = false } = {}) => {
   test('plain', async (context) => {
     await context.matchImage(await context.takeScreenshot(), 'plain');
   });
@@ -76,14 +76,14 @@ const tabsTests = () => {
 
   test('clicked', async (context) => {
     const page = context.webdriver;
-    await page.locator(tid('Tab__root')).nth(1).click();
+    await page.locator(tid('Tab__root')).nth(1).click({ force: disabledTab });
     await page.waitForTimeout(500);
     await context.matchImage(await context.takeScreenshot(), 'clicked');
   });
 
   test('mouseLeave', async (context) => {
     const page = context.webdriver;
-    await page.locator(tid('Tab__root')).nth(1).click();
+    await page.locator(tid('Tab__root')).nth(1).click({ force: disabledTab });
     await page.locator('body').hover();
     await page.waitForTimeout(500);
     await context.matchImage(await context.takeScreenshot(), 'mouseLeave');
@@ -91,16 +91,16 @@ const tabsTests = () => {
 
   test('focused', async (context) => {
     const page = context.webdriver;
-    await page.locator(tid('Tab__root')).nth(1).click();
+    await page.locator(tid('Tab__root')).nth(1).click({ force: disabledTab });
     await page.locator('body').hover();
-    await page.locator(tid('Tab__root')).nth(1).click();
+    await page.locator(tid('Tab__root')).nth(1).click({ force: disabledTab });
     await page.waitForTimeout(500);
     await context.matchImage(await context.takeScreenshot(), 'focused');
   });
 
   test('tabPress', async (context) => {
     const page = context.webdriver;
-    await page.locator(tid('Tab__root')).nth(1).click();
+    await page.locator(tid('Tab__root')).nth(1).click({ force: disabledTab });
     await page.waitForTimeout(500);
     await page.keyboard.press('Tab');
     await page.waitForTimeout(500);
@@ -109,7 +109,7 @@ const tabsTests = () => {
 
   test('enterPress', async (context) => {
     const page = context.webdriver;
-    await page.locator(tid('Tab__root')).nth(1).click();
+    await page.locator(tid('Tab__root')).nth(1).click({ force: disabledTab });
     await page.waitForTimeout(500);
     await page.keyboard.press('Tab');
     await page.waitForTimeout(500);
@@ -152,7 +152,8 @@ kind('Tabs', () => {
   });
 
   story('WithDisabledTab', () => {
-    tabsTests();
+    // Playwright waits for aria-disabled tabs to become enabled before clicking.
+    tabsTests({ disabledTab: true });
   });
   story('Simple', ({ setStoryParameters }) => {
     setStoryParameters({

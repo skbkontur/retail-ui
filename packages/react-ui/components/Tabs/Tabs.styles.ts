@@ -29,10 +29,35 @@ export const getStyles = memoizeGetStyles((emotion: Emotion) => ({
         margin: 0;
       `;
   },
+
+  dividerHorizontal(t: Theme) {
+    return emotion.css`
+        background-color: ${t.tabDividerColor};
+        border-radius: ${t.tabIndicatorBorderRadius};
+        bottom: 0;
+        height: ${t.tabBorderWidth};
+        left: var(--tabs-padding-x);
+        position: absolute;
+        right: var(--tabs-padding-x);
+      `;
+  },
+
+  dividerVertical(t: Theme) {
+    return emotion.css`
+        background-color: ${t.tabDividerColor};
+        border-radius: ${t.tabIndicatorBorderRadius};
+        bottom: 0;
+        left: 0;
+        position: absolute;
+        top: 0;
+        width: ${t.tabBorderWidth};
+      `;
+  },
 }));
 
 function tabsRoot(t: Theme, size: SizeProp, { css }: Emotion) {
   return css`
+    --tabs-padding-x: ${paddingX(t, size)};
     display: inline-block;
     margin: 0 -${paddingX(t, size)};
     padding: 0;

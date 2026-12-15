@@ -14,6 +14,44 @@ describe('Tab', () => {
     expect(() => render(<TabGeneric />)).not.toThrow();
   });
 
+  it('should render icon before the text', () => {
+    render(
+      <Tabs value="fuji">
+        <Tabs.Tab id="fuji" icon={<span data-tid="my-icon" />}>
+          Fuji
+        </Tabs.Tab>
+      </Tabs>,
+    );
+
+    expect(screen.getByTestId(TabDataTids.icon)).toContainElement(screen.getByTestId('my-icon'));
+  });
+
+  it('only renders explicitly supplied icons on disabled tabs', () => {
+    render(
+      <Tabs value="fuji">
+        <Tabs.Tab id="fuji">Fuji</Tabs.Tab>
+        <Tabs.Tab id="tahat" disabled>
+          Tahat
+        </Tabs.Tab>
+        <Tabs.Tab id="alps" disabled icon={<span data-tid="custom-icon" />}>
+          Alps
+        </Tabs.Tab>
+      </Tabs>,
+    );
+
+    expect(screen.getByTestId(TabDataTids.icon)).toContainElement(screen.getByTestId('custom-icon'));
+  });
+
+  it('should not render icon wrapper without icon', () => {
+    render(
+      <Tabs value="fuji">
+        <Tabs.Tab id="fuji">Fuji</Tabs.Tab>
+      </Tabs>,
+    );
+
+    expect(screen.queryByTestId(TabDataTids.icon)).not.toBeInTheDocument();
+  });
+
   it('should handle OnClick event', async () => {
     const onClick = vi.fn();
     render(
