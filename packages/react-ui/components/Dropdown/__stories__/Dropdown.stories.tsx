@@ -1,5 +1,8 @@
 import { IconChildBabyRegular16 } from '@skbkontur/icons/IconChildBabyRegular16';
+import { IconPlusLight16 } from '@skbkontur/icons/IconPlusLight16';
+import { IconPlusLight20 } from '@skbkontur/icons/IconPlusLight20';
 import { IconPlusRegular16 } from '@skbkontur/icons/IconPlusRegular16';
+import { IconPlusRegular24 } from '@skbkontur/icons/IconPlusRegular24';
 import React, { type JSX } from 'react';
 
 import { ThemeContext } from '../../../lib/theming/ThemeContext.js';
@@ -29,6 +32,34 @@ export const SimpleDropdown: Story = () => (
   <Dropdown caption="Items">
     <MenuItem>Menu item</MenuItem>
   </Dropdown>
+);
+
+const buttonSpacingIcons = {
+  small: <IconPlusLight16 />,
+  medium: <IconPlusLight20 />,
+  large: <IconPlusRegular24 />,
+};
+
+export const ButtonSpacing: Story = () => (
+  <div
+    style={{
+      display: 'grid',
+      gridTemplateColumns: 'repeat(5, max-content)',
+      gap: 16,
+      alignItems: 'center',
+      justifyItems: 'start',
+    }}
+  >
+    {(['small', 'medium', 'large'] as const).map((size) => (
+      <React.Fragment key={size}>
+        <Dropdown size={size} caption="Текст" icon={buttonSpacingIcons[size]} />
+        <Dropdown size={size} caption="Текст" />
+        <Dropdown size={size} caption="" icon={buttonSpacingIcons[size]} />
+        <Dropdown size={size} caption="Длинный текст кнопки" width={160} icon={buttonSpacingIcons[size]} />
+        <Dropdown size={size} caption="Длинный текст кнопки" icon={buttonSpacingIcons[size]} />
+      </React.Fragment>
+    ))}
+  </div>
 );
 
 export const WithFixedWidth: Story = () => (

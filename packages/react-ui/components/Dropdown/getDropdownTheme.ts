@@ -1,5 +1,6 @@
 import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeFactory } from '../../lib/theming/ThemeFactory.js';
+import { isThemeGTE } from '../../lib/theming/ThemeHelpers.js';
 
 export const getDropdownTheme = (theme: Theme): Theme => {
   return ThemeFactory.create(
@@ -36,6 +37,16 @@ export const getDropdownTheme = (theme: Theme): Theme => {
       selectBgDisabled: theme.dropdownBgDisabled,
       selectBorderColorDisabled: theme.dropdownBorderColorDisabled,
       selectTextColorDisabled: theme.dropdownTextColorDisabled,
+
+      // shortcut: preserve Dropdown padding until IF-2608_update-chevron-paddings is merged.
+      ...(isThemeGTE(theme, '6.8') && {
+        selectPaddingXSmall: `calc(${theme.dropdownPaddingXSmall} + ${theme.dropdownBorderWidth})`,
+        selectPaddingXMedium: `calc(${theme.dropdownPaddingXMedium} + ${theme.dropdownBorderWidth})`,
+        selectPaddingXLarge: `calc(${theme.dropdownPaddingXLarge} + ${theme.dropdownBorderWidth})`,
+        btnPaddingXSmall: `calc(${theme.btnPaddingXSmall} + ${theme.dropdownBorderWidth})`,
+        btnPaddingXMedium: `calc(${theme.btnPaddingXMedium} + ${theme.dropdownBorderWidth})`,
+        btnPaddingXLarge: `calc(${theme.btnPaddingXLarge} + ${theme.dropdownBorderWidth})`,
+      }),
     },
     theme,
   );
