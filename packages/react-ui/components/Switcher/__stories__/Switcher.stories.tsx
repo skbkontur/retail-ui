@@ -1,8 +1,11 @@
+import { IconCheckARegular16 } from '@skbkontur/icons/IconCheckARegular16';
 import React from 'react';
 
 import type { CommonProps } from '../../../internal/CommonWrapper/types.js';
+import type { Theme } from '../../../lib/theming/Theme.js';
 import { ThemeContext } from '../../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../../lib/theming/ThemeFactory.js';
+import { LIGHT_THEME_6_5, LIGHT_THEME_6_8 } from '../../../lib/theming/themes/LightTheme.js';
 import type { SizeProp } from '../../../lib/types/props.js';
 import type { Story } from '../../../typings/stories.js';
 import { Button } from '../../Button/index.js';
@@ -53,6 +56,11 @@ export const Errored: Story = () => {
 };
 Errored.storyName = 'errored';
 
+export const WithWarning: Story = () => {
+  return <Component warning items={['One', 'Two', 'Three']} />;
+};
+WithWarning.storyName = 'With Warning';
+
 export const Disabled: Story = () => {
   return (
     <Gapped vertical>
@@ -64,13 +72,34 @@ export const Disabled: Story = () => {
 };
 Disabled.storyName = 'disabled';
 
+export const WithDisabledItem: Story = () => {
+  return <Switcher items={['One', { label: 'Two', value: 'Two', buttonProps: { disabled: true } }, 'Three']} />;
+};
+WithDisabledItem.storyName = 'with disabled item';
+
+export const SizesAndLayouts: Story = () => {
+  const items: SwitcherItems[] = [
+    { label: 'Text', value: 'text' },
+    { label: 'Icon and text', value: 'icon-text', buttonProps: { icon: <IconCheckARegular16 /> } },
+    { label: '', value: 'icon', 'aria-label': 'Icon only', buttonProps: { icon: <IconCheckARegular16 /> } },
+  ];
+
+  return (
+    <Gapped vertical>
+      <Component size="small" value="text" items={items} />
+      <Component size="medium" value="icon-text" items={items} />
+      <Component size="large" value="icon" items={items} />
+    </Gapped>
+  );
+};
+SizesAndLayouts.storyName = 'sizes and item layouts';
+
 const items: SwitcherItems[] = [
   {
     label: 'One',
     value: '111',
     buttonProps: {
       'data-tid': '1-1-1',
-      use: 'primary',
     },
   },
   {
@@ -86,7 +115,6 @@ const items: SwitcherItems[] = [
     value: '333',
     buttonProps: {
       'data-tid': '3-3-3',
-      use: 'danger',
     },
   },
   {
@@ -242,12 +270,12 @@ export const WithCustomWidth: Story = () => {
         </div>
       </LabelledSwitcherExample>
 
-      <LabelledSwitcherExample label="width=20px">
-        <Switcher items={items} width={'20px'} />
+      <LabelledSwitcherExample label="width=150px">
+        <Switcher items={items} width={'150px'} />
       </LabelledSwitcherExample>
 
-      <LabelledSwitcherExample label="width=20px + caption">
-        <Switcher caption="Этой надписи будет плохо" items={items} width={'20px'} />
+      <LabelledSwitcherExample label="width=150px + caption">
+        <Switcher caption="Этой надписи будет плохо" items={items} width={'150px'} />
       </LabelledSwitcherExample>
 
       <LabelledSwitcherExample label="width=800px + buttonProps:{width}">
@@ -270,3 +298,118 @@ export const WithCustomWidthAndRenderItem: Story = () => {
   );
 };
 WithCustomWidthAndRenderItem.storyName = 'with custom width and renderItem';
+
+export const WithOverflow: Story = () => {
+  return (
+    <Component items={['День', 'Месяц', 'Год', 'Пятилетка', 'Десятилетие', 'Столетие']} value="День" width="320px" />
+  );
+};
+WithOverflow.storyName = 'with overflow';
+
+export const ScrollbarLayouts: Story = () => {
+  const [containerWidth, setContainerWidth] = React.useState(400);
+  const layouts: Array<{ name: string; props: Partial<SwitcherProps> }> = [
+    { name: 'natural', props: {} },
+    { name: 'narrow', props: { width: 180 } },
+    { name: 'wide', props: { width: 700 } },
+    { name: 'percentage', props: { width: '50%' } },
+    { name: 'caption', props: { width: 240, caption: 'Caption' } },
+    { name: 'error', props: { width: 180, error: true } },
+    { name: 'warning', props: { width: 180, warning: true } },
+    { name: 'disabled', props: { width: 180, disabled: true } },
+  ];
+
+  return (
+    <>
+      <label>
+        Container width
+        <input
+          type="range"
+          min={150}
+          max={800}
+          value={containerWidth}
+          onChange={(event) => setContainerWidth(Number(event.target.value))}
+        />
+      </label>
+      <Gapped vertical gap={16}>
+        {(['small', 'medium', 'large'] as const).map((size) => (
+          <Gapped key={size} vertical gap={8}>
+            {layouts.map(({ name, props }) => (
+              <div key={name} data-tid={`SwitcherScrollbarCase_${size}_${name}`} style={{ width: containerWidth }}>
+                <div>{`${size}: ${name}`}</div>
+                <Component
+                  caption=""
+                  size={size}
+                  items={['Day', 'Month', 'Year', 'Five years', 'Decade', 'Century']}
+                  value="Day"
+                  {...props}
+                />
+              </div>
+            ))}
+          </Gapped>
+        ))}
+      </Gapped>
+    </>
+  );
+};
+ScrollbarLayouts.storyName = 'scrollbar layouts';
+
+const overflowItems: SwitcherItems[] = ['День', 'Месяц', 'Год', 'Пятилетка', 'Десятилетие', 'Столетие'];
+
+interface ThemedSwitcherProps {
+  theme: Theme;
+  width?: React.CSSProperties['width'];
+}
+
+function ThemedSwitcher({ theme, width }: ThemedSwitcherProps): React.ReactElement {
+  const [value, setValue] = React.useState('День');
+
+  return (
+    <ThemeContext.Provider value={theme}>
+      <Switcher items={overflowItems} value={value} onValueChange={setValue} width={width} />
+    </ThemeContext.Provider>
+  );
+}
+
+export const CompareThemesAndContainerWidth: Story = () => {
+  const containers = [
+    { label: 'контейнер шире контента — 700px', width: 700 },
+    { label: 'контейнер уже контента — 280px', width: 280 },
+  ];
+  const themes = [
+    { label: 'тема 6.5 — старый свитчер', theme: LIGHT_THEME_6_5 },
+    { label: 'тема 6.8 — новый свитчер', theme: LIGHT_THEME_6_8 },
+  ];
+  const widths = [
+    { label: 'без width', width: undefined },
+    { label: 'width="100%"', width: '100%' as const },
+  ];
+
+  return (
+    <Gapped vertical gap={32}>
+      {containers.map(({ label: containerLabel, width: containerWidth }) => (
+        <div key={containerLabel}>
+          <div style={{ marginBottom: 12, fontWeight: 'bold' }}>{containerLabel}</div>
+          <Gapped vertical gap={16}>
+            {widths.map(({ label: widthLabel, width }) =>
+              themes.map(({ label: themeLabel, theme }) => (
+                <div key={`${widthLabel}-${themeLabel}`}>
+                  <div style={{ marginBottom: 4, color: '#858585' }}>
+                    {themeLabel}, {widthLabel}
+                  </div>
+                  <div style={{ width: containerWidth, padding: 8, outline: '1px dashed #ff8c00' }}>
+                    <ThemedSwitcher theme={theme} width={width} />
+                  </div>
+                </div>
+              )),
+            )}
+          </Gapped>
+        </div>
+      ))}
+    </Gapped>
+  );
+};
+CompareThemesAndContainerWidth.storyName = 'compare themes and container width';
+CompareThemesAndContainerWidth.parameters = {
+  creevey: { skip: true },
+};

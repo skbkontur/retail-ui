@@ -292,6 +292,12 @@ export class ScrollContainer extends React.Component<ScrollContainerProps, Scrol
       : this.inner.offsetHeight < this.inner.scrollHeight;
   }
 
+  /** Обновляет размеры и положение полос прокрутки после изменения содержимого или контейнера. */
+  public reflow = (): void => {
+    this.scrollY?.reflow();
+    this.scrollX?.reflow();
+  };
+
   private renderScrollbar = (axis: ScrollAxis) => {
     const { offsetY, offsetX, invert, disableAnimations } = this.getProps();
     const isAxisX = axis === 'x';
@@ -377,8 +383,7 @@ export class ScrollContainer extends React.Component<ScrollContainerProps, Scrol
   };
 
   private handleNativeScroll = (event: React.UIEvent<HTMLDivElement>) => {
-    this.scrollY?.reflow();
-    this.scrollX?.reflow();
+    this.reflow();
 
     this.props.onScroll?.(event);
     if (this.getProps().preventWindowScroll) {

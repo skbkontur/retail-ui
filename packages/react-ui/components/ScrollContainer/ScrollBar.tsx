@@ -103,6 +103,7 @@ export class ScrollBar extends React.Component<ScrollBarProps, ScrollBarState> {
     const { customScrollPos, customScrollSize } = scrollSizeParametersNames[this.props.axis];
 
     const classNames = this.cx(props.className, this.styles.scrollBar(this.theme), this.scrollBarStyles, {
+      [globalClasses.scrollbarDragging]: state.scrollingByMouseDrag,
       [this.styles.scrollBarInvert(this.theme)]: props.invert,
       [this.styles.visibleScrollBar()]: props.isVisible,
     });

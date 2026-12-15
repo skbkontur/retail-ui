@@ -74,6 +74,22 @@ export const ExampleDisabled: Story = () => {
 };
 ExampleDisabled.storyName = 'Состояние блокировки';
 
+/** Проп `warning` переводит свитчер в состояние предупреждения. */
+export const ExampleWarning: Story = () => {
+  const [value, setValue] = React.useState('');
+
+  return (
+    <Switcher
+      caption="Выбери вариант"
+      items={['Первый', 'Второй', 'Третий']}
+      value={value}
+      onValueChange={setValue}
+      warning
+    />
+  );
+};
+ExampleWarning.storyName = 'Состояние предупреждения';
+
 /** Проп `error` переводит свитчер в состояние ошибки. */
 export const ExampleError: Story = () => {
   const [value, setValue] = React.useState('');
@@ -123,8 +139,9 @@ ExampleWithItemsAsObjects.storyName = 'items в виде объектов';
 
 /** Пример с `items` с полем `buttonProps`, который позволяет кастомизировать кнопку. */
 export const ExampleWithCustomButtonProps: Story = () => {
-  const [value, setValue] = React.useState('system');
-  const items: SwitcherItems[] = [
+  const [iconValue, setIconValue] = React.useState('system');
+  const [iconTextValue, setIconTextValue] = React.useState('system');
+  const iconItems: SwitcherItems[] = [
     {
       label: '',
       value: 'light',
@@ -147,8 +164,36 @@ export const ExampleWithCustomButtonProps: Story = () => {
       },
     },
   ];
+  const iconTextItems: SwitcherItems[] = [
+    {
+      label: 'Светлая',
+      value: 'light',
+      buttonProps: {
+        icon: <IconWeatherSunLight16 />,
+      },
+    },
+    {
+      label: 'Системная',
+      value: 'system',
+      buttonProps: {
+        icon: <IconTechScreenMonitorLight16 />,
+      },
+    },
+    {
+      label: 'Тёмная',
+      value: 'dark',
+      buttonProps: {
+        icon: <IconWeatherMoonLight16 />,
+      },
+    },
+  ];
 
-  return <Switcher items={items} value={value} onValueChange={setValue} />;
+  return (
+    <Gapped vertical gap={16}>
+      <Switcher items={iconItems} value={iconValue} onValueChange={setIconValue} />
+      <Switcher items={iconTextItems} value={iconTextValue} onValueChange={setIconTextValue} />
+    </Gapped>
+  );
 };
 ExampleWithCustomButtonProps.storyName = 'Кастомизация кнопки';
 

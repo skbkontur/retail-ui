@@ -17,6 +17,7 @@ export default meta;
 export const ExampleValidation: Story = () => {
   const refContainer = React.useRef<ValidationContainer>(null);
   const [value, setValue] = React.useState<string>('');
+  const [resetKey, setResetKey] = React.useState(0);
 
   const validateValue = (): Nullable<ValidationInfo> => {
     if (!value) {
@@ -28,11 +29,19 @@ export const ExampleValidation: Story = () => {
   return (
     <div style={{ padding: 20 }}>
       <ValidationContainer ref={refContainer}>
-        <ValidationWrapper validationInfo={value === '' ? validateValue() : undefined}>
+        <ValidationWrapper key={resetKey} validationInfo={validateValue()}>
           <Switcher value={value} items={['Первый', 'Второй']} onValueChange={setValue} />
         </ValidationWrapper>
         <div style={{ padding: '20px 0' }}>
-          <Button onClick={() => refContainer.current?.validate()}>Проверить</Button>
+          <Button onClick={() => refContainer.current?.validate()}>Проверить</Button>{' '}
+          <Button
+            onClick={() => {
+              setValue('');
+              setResetKey((key) => key + 1);
+            }}
+          >
+            Сбросить
+          </Button>
         </div>
       </ValidationContainer>
     </div>

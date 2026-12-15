@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using Kontur.Selone.Properties;
 
@@ -13,7 +13,12 @@ namespace SKBKontur.SeleniumTesting.Controls
         public IProp<bool> IsDisabled => ReactProperty<bool>("disabled");
         public IProp<string> Value => ReactProperty<string>("value");
 
-        public IEnumerable<Button> Buttons => this.FindList().Of<Button>("Button").By("Group");
+        public IEnumerable<Button> Buttons =>
+            this.FindList()
+                .Of<Button>(
+                    "[data-tid='Group__root'] > div, " +
+                    "[data-tid='Switcher__items'] > div")
+                .By("::local");
 
         public void SelectItemByName(string name)
         {

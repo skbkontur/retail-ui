@@ -6,6 +6,7 @@ import type { Theme } from '../../lib/theming/Theme.js';
 export const globalClasses = prefix('scroll-container')({
   scrollbarX: 'scrollbar-x',
   scrollbarY: 'scrollbar-y',
+  scrollbarDragging: 'scrollbar-dragging',
   scrollbarContainerX: 'scrollbar-container-x',
   scrollbarContainerY: 'scrollbar-container-y',
   inner: 'inner',
