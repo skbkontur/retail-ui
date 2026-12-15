@@ -32,7 +32,7 @@
     "modify-babel-preset": "^3.2.1",
     "react-router": "^6.23.1",
     "script-loader": "^0.7.2",
-    "semver": "^7.6.2",
+    "semver": "^7.8.6",
     "shelljs": "^0.8.5",
     "style-loader": "^4.0.0",
     "styled-components": "^6.1.11",
