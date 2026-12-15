@@ -32,8 +32,19 @@ export const TokenView = forwardRef((props: TokenViewProps, ref: React.Ref<Commo
         return styles.tokenSmall(theme);
     }
   };
+  const getRemoveIconClassName = (size: TokenSize) => {
+    switch (size) {
+      case 'large':
+        return styles.removeIconLarge(theme);
+      case 'medium':
+        return styles.removeIconMedium(theme);
+      case 'small':
+      default:
+        return styles.removeIconSmall(theme);
+    }
+  };
   const closeButtonNode = hideCloseButton ? null : (
-    <span className={cx(styles.removeIcon(theme), globalClasses.removeIcon)}>{closeButton}</span>
+    <span className={cx(getRemoveIconClassName(size), globalClasses.removeIcon)}>{closeButton}</span>
   );
 
   return (

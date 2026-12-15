@@ -13,6 +13,7 @@ import type { TGetRootNode, TSetRootNode } from '../../lib/rootNode/index.js';
 import { rootNode } from '../../lib/rootNode/index.js';
 import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
+import { isThemeGTE } from '../../lib/theming/ThemeHelpers.js';
 import type { SizeProp } from '../../lib/types/props.js';
 import { emptyHandler } from '../../lib/utils.js';
 import type { TokenLocale } from './locale/index.js';
@@ -110,6 +111,7 @@ export class Token extends React.Component<TokenProps> {
     const icon = (
       <CloseButtonIcon
         side={16}
+        style={isThemeGTE(theme, '6.8') ? { width: '100%', height: '100%' } : undefined}
         color="inherit"
         colorHover="inherit"
         aria-label={removeButtonAriaLabel}
@@ -129,7 +131,11 @@ export class Token extends React.Component<TokenProps> {
     const textholder = <span className={this.styles.text()}>{children}</span>;
 
     const closeButton = (
-      <span onClick={this.onRemoveClick} data-tid={TokenDataTids.removeIcon}>
+      <span
+        className={this.styles.removeButton(theme)}
+        onClick={this.onRemoveClick}
+        data-tid={TokenDataTids.removeIcon}
+      >
         {icon}
       </span>
     );

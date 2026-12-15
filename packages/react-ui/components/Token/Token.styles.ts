@@ -9,12 +9,44 @@ export const globalClasses = prefix('token')({
   removeIcon: 'remove-icon',
 });
 
+const removeIconStyle = (
+  css: Emotion['css'],
+  t: Theme,
+  gap: string,
+  paddingX: string,
+  paddingY: string,
+  lineHeight: string,
+) => css`
+  height: ${t.tokenRemoveIconSize};
+  width: ${t.tokenRemoveIconSize};
+  flex-shrink: 0;
+  padding: ${t.tokenRemoveIconPaddingY} ${t.tokenRemoveIconPaddingX};
+  box-sizing: ${t.tokenRemoveIconBoxSizing};
+  margin-left: ${gap};
+  transition: none;
+  fill: currentColor;
+  opacity: 0.5;
+  line-height: 0;
+  display: inline-block;
+
+  ${isThemeGTE(t, '6.8') &&
+  css`
+    align-self: flex-start;
+    width: calc(${t.tokenRemoveIconSize} + ${gap} + ${paddingX});
+    height: calc(${lineHeight} + 2 * ${paddingY});
+    margin: calc(-1 * ${paddingY}) calc(-1 * ${paddingX}) calc(-1 * ${paddingY}) 0;
+  `}
+
+  &:hover {
+    opacity: 1;
+  }
+`;
+
 export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
   token(t: Theme) {
     return css`
       display: inline-flex;
       align-items: ${isThemeGTE(t, '6.7') ? 'baseline' : 'center'};
-      border-radius: ${t.tokenBorderRadius};
       border: solid ${t.tokenBorderWidth} transparent;
       min-width: 0;
       word-break: break-all;
@@ -32,9 +64,11 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
 
   tokenSmall(t: Theme) {
     return css`
+      border-radius: ${t.tokenBorderRadiusSmall};
       ${tokenSizeMixin(
         t.tokenPaddingYSmall,
         t.tokenPaddingXSmall,
+        t.tokenPaddingLeftSmall,
         t.tokenLineHeightSmall,
         t.tokenFontSizeSmall,
         t.tokenMarginYSmall,
@@ -45,9 +79,11 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
 
   tokenMedium(t: Theme) {
     return css`
+      border-radius: ${t.tokenBorderRadiusMedium};
       ${tokenSizeMixin(
         t.tokenPaddingYMedium,
         t.tokenPaddingXMedium,
+        t.tokenPaddingLeftMedium,
         t.tokenLineHeightMedium,
         t.tokenFontSizeMedium,
         t.tokenMarginYMedium,
@@ -58,9 +94,11 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
 
   tokenLarge(t: Theme) {
     return css`
+      border-radius: ${t.tokenBorderRadiusLarge};
       ${tokenSizeMixin(
         t.tokenPaddingYLarge,
         t.tokenPaddingXLarge,
+        t.tokenPaddingLeftLarge,
         t.tokenLineHeightLarge,
         t.tokenFontSizeLarge,
         t.tokenMarginYLarge,
@@ -104,14 +142,14 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
   tokenError(t: Theme) {
     return css`
       border: solid ${t.tokenBorderWidth} ${t.tokenBorderColorError};
-      box-shadow: 0 0 0 ${t.tokenOutlineWidth} ${t.tokenBorderColorError};
+      box-shadow: 0 0 0 ${t.tokenValidationOutlineWidth} ${t.tokenBorderColorError};
     `;
   },
 
   tokenWarning(t: Theme) {
     return css`
       border: solid ${t.tokenBorderWidth} ${t.tokenBorderColorWarning};
-      box-shadow: 0 0 0 ${t.tokenOutlineWidth} ${t.tokenBorderColorWarning};
+      box-shadow: 0 0 0 ${t.tokenValidationOutlineWidth} ${t.tokenBorderColorWarning};
     `;
   },
 
@@ -121,7 +159,7 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
       cursor: text;
       color: ${t.tokenTextColorDisabled};
       pointer-events: none;
-      border: solid 1px ${t.tokenBorderColorDisabled};
+      border: solid ${t.tokenBorderWidth} ${t.tokenBorderColorDisabled};
 
       .${globalClasses.removeIcon} {
         visibility: hidden;
@@ -135,39 +173,54 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
     `;
   },
 
-  removeIcon(t: Theme) {
+  removeIconSmall(t: Theme) {
+    return removeIconStyle(
+      css,
+      t,
+      t.tokenRemoveIconGapSmall,
+      t.tokenPaddingXSmall,
+      t.tokenPaddingYSmall,
+      t.tokenLineHeightSmall,
+    );
+  },
+
+  removeIconMedium(t: Theme) {
+    return removeIconStyle(
+      css,
+      t,
+      t.tokenRemoveIconGapMedium,
+      t.tokenPaddingXMedium,
+      t.tokenPaddingYMedium,
+      t.tokenLineHeightMedium,
+    );
+  },
+
+  removeIconLarge(t: Theme) {
+    return removeIconStyle(
+      css,
+      t,
+      t.tokenRemoveIconGapLarge,
+      t.tokenPaddingXLarge,
+      t.tokenPaddingYLarge,
+      t.tokenLineHeightLarge,
+    );
+  },
+
+  removeButton(t: Theme) {
+    if (isThemeGTE(t, '6.8')) {
+      return css`
+        display: block;
+        height: 100%;
+      `;
+    }
+
     return css`
-      height: ${t.tokenRemoveIconSize};
-      width: ${t.tokenRemoveIconSize};
-      flex-shrink: 0;
-      padding: ${t.tokenRemoveIconPaddingY} ${t.tokenRemoveIconPaddingX};
-      box-sizing: ${t.tokenRemoveIconBoxSizing};
-      margin-left: ${t.tokenRemoveIconGap};
-      transition: none;
-      fill: currentColor;
-      opacity: 0.5;
-      ${isThemeGTE(t, '6.7')
-        ? css`
-            display: inline-flex;
-            align-items: center;
-            line-height: inherit;
-
-            // An invisible character gives the icon container the same baseline as the token text.
-            &::before {
-              content: '\\200b';
-            }
-
-            & > span {
-              line-height: 0;
-            }
-          `
-        : css`
-            display: inline-block;
-            line-height: 0;
-          `};
-
-      &:hover {
-        opacity: 1;
+      display: inline-block;
+      position: relative;
+      &::before {
+        content: '';
+        position: absolute;
+        inset: -4px;
       }
     `;
   },

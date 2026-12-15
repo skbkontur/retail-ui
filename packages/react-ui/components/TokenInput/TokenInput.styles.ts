@@ -25,16 +25,19 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
   },
   labelSmall(t: Theme) {
     return css`
+      border-radius: ${t.tokenInputBorderRadiusSmall};
       ${labelSizeMixin(t.tokenInputPaddingYSmall, t.tokenInputPaddingXSmall)}
     `;
   },
   labelMedium(t: Theme) {
     return css`
+      border-radius: ${t.tokenInputBorderRadiusMedium};
       ${labelSizeMixin(t.tokenInputPaddingYMedium, t.tokenInputPaddingXMedium)}
     `;
   },
   labelLarge(t: Theme) {
     return css`
+      border-radius: ${t.tokenInputBorderRadiusLarge};
       ${labelSizeMixin(t.tokenInputPaddingYLarge, t.tokenInputPaddingXLarge)}
     `;
   },

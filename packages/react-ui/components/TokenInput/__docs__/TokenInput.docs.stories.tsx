@@ -342,6 +342,7 @@ export const ExampleType: Story = () => {
     <Gapped vertical>
       <Gapped>
         <TokenInput
+          width={280}
           placeholder="Введите значение"
           type={TokenInputType.Combined}
           getItems={getItems}
@@ -352,6 +353,7 @@ export const ExampleType: Story = () => {
       </Gapped>
       <Gapped>
         <TokenInput
+          width={280}
           placeholder="Введите значение"
           type={TokenInputType.WithReference}
           getItems={getItems}
@@ -362,6 +364,7 @@ export const ExampleType: Story = () => {
       </Gapped>
       <Gapped>
         <TokenInput
+          width={280}
           placeholder="Введите значение через запятую"
           type={TokenInputType.WithoutReference}
           getItems={getItems}
@@ -478,49 +481,56 @@ export const ExampleError: Story = () => {
 ExampleError.storyName = 'Состояние ошибки';
 
 /** Проп `renderToken` задаёт функцию, которая отображает токен и даёт возможность кастомизировать внешний вид и поведение токена.
- * В примере цвет токена зависит от значения и задаётся переменными темы `tokenBg`, `tokenBgHover`, `tokenBgActive` и `tokenColorActive`. */
+ * В примере цвет токена зависит от значения и задаётся переменными темы `tokenBg`, `tokenBgHover`, `tokenBgPressed`, `tokenBgActive` и `tokenColorActive`. */
 export const ExampleRenderToken: Story = () => {
   const items = ['Красный', 'Оранжевый', 'Жёлтый', 'Зелёный', 'Голубой', 'Синий', 'Фиолетовый'];
   const tokenThemes: Record<string, ThemeIn> = {
     Красный: {
       tokenBg: colors.customizableFaintRed,
       tokenBgHover: colors.customizablePaleRed,
+      tokenBgPressed: colors.customizableSoftRed,
       tokenBgActive: colors.customizableBoldRed,
       tokenColorActive: colors.textConstHeavyWhite,
     },
     Оранжевый: {
       tokenBg: colors.customizableFaintOrange,
       tokenBgHover: colors.customizablePaleOrange,
+      tokenBgPressed: colors.customizableSoftOrange,
       tokenBgActive: colors.customizableBoldOrange,
       tokenColorActive: colors.textConstHeavyWhite,
     },
     Жёлтый: {
       tokenBg: colors.customizableFaintYellow,
       tokenBgHover: colors.customizablePaleYellow,
+      tokenBgPressed: colors.customizableSoftYellow,
       tokenBgActive: colors.customizableBoldYellow,
       tokenColorActive: colors.textConstHeavyWhite,
     },
     Зелёный: {
       tokenBg: colors.customizableFaintGreen,
       tokenBgHover: colors.customizablePaleGreen,
+      tokenBgPressed: colors.customizableSoftGreen,
       tokenBgActive: colors.customizableBoldGreen,
       tokenColorActive: colors.textConstHeavyWhite,
     },
     Голубой: {
       tokenBg: colors.customizableFaintBlue,
       tokenBgHover: colors.customizablePaleBlue,
+      tokenBgPressed: colors.customizableSoftBlue,
       tokenBgActive: colors.customizableBoldBlue,
       tokenColorActive: colors.textConstHeavyWhite,
     },
     Синий: {
       tokenBg: colors.customizableFaintBlueDeep,
       tokenBgHover: colors.customizablePaleBlueDeep,
+      tokenBgPressed: colors.customizableSoftBlueDeep,
       tokenBgActive: colors.customizableBoldBlueDeep,
       tokenColorActive: colors.textConstHeavyWhite,
     },
     Фиолетовый: {
       tokenBg: colors.customizableFaintViolet,
       tokenBgHover: colors.customizablePaleViolet,
+      tokenBgPressed: colors.customizableSoftViolet,
       tokenBgActive: colors.customizableBoldViolet,
       tokenColorActive: colors.textConstHeavyWhite,
     },

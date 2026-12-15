@@ -9,6 +9,8 @@ import { Popup } from '../../internal/Popup/index.js';
 import { getFullReactUIFlagsContext } from '../../lib/featureFlagsContext/FeatureFlagsHelpers.js';
 import type { ReactUIFeatureFlags } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
 import { ReactUIFeatureFlagsContext } from '../../lib/featureFlagsContext/ReactUIFeatureFlagsContext.js';
+import { SizeControlContext } from '../../lib/size/SizeControlContext.js';
+import { getMenuProgressiveRadius } from '../../lib/theming/getMenuProgressiveRadius.js';
 import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
 import { ThemeFactory } from '../../lib/theming/ThemeFactory.js';
@@ -77,11 +79,14 @@ export class TokenInputMenu<T = string> extends React.Component<TokenInputMenuPr
                     value={ThemeFactory.create(
                       {
                         popupBackground: this.theme.tokenInputMenuPopupBg,
+                        ...getMenuProgressiveRadius(theme, this.props.size ?? 'small'),
                       },
                       theme,
                     )}
                   >
-                    {this.renderMain()}
+                    <SizeControlContext.Provider value={{ size: this.props.size ?? 'small' }}>
+                      {this.renderMain()}
+                    </SizeControlContext.Provider>
                   </ThemeContext.Provider>
                 );
               }}
