@@ -1,6 +1,6 @@
 {
   "name": "@skbkontur/react-ui",
-  "version": "6.7.0",
+  "version": "6.7.1",
   "description": "UI Components",
   "homepage": "https://tech.skbkontur.ru/kontur-ui",
   "bugs": {
@@ -58,7 +58,7 @@
   "dependencies": {
     "@babel/runtime": "^7.24.6",
     "@emotion/css": "^11.11.2",
-    "@skbkontur/colors": "^4.0.0",
+    "@skbkontur/colors": "^4.0.1",
     "@skbkontur/colors-v2": "npm:@skbkontur/colors@2.1.11",
     "@skbkontur/colors-v3": "npm:@skbkontur/colors@3.0.0",
     "@skbkontur/react-imask": "^7.6.5",

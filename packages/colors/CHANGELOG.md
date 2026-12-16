@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.0.1](https://git.skbkontur.ru/ui/kontur-ui/compare/@skbkontur/colors@4.0.0...@skbkontur/colors@4.0.1) (2026-12-16)
+
+**Note:** Version bump only for package @skbkontur/colors
+
+
+
+
+
 # [4.0.0](https://github.com/skbkontur/retail-ui/compare/@skbkontur/colors@3.0.0...@skbkontur/colors@4.0.0) (2026-11-26)
 
 Only semantic token values are updated. Their names and structure stay the same, so no code changes are needed when upgrading from 3.0 to 4.0.

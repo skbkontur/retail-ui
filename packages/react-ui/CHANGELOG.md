@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.7.1](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.7.0...@skbkontur/react-ui@6.7.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **Input,Textarea:** select all on autoFocus ([e804af5](https://github.com/skbkontur/retail-ui/commit/e804af52d66c0076ebd26d802f352fa531c4ec36))
+
+
+
+
+
 # [6.7.0](https://git.skbkontur.ru/ui/kontur-ui/-/compare/@skbkontur/react-ui@6.6.2...@skbkontur/react-ui@6.7.0) (2026-12-10)
 
 **New feature flags** — `enableDropdownsA11y`, `modalAndSidePageReturnFocusOnClose`, `tabsFocusOnlyActiveTab`, and `textareaAutoresizePlaceholder`.
