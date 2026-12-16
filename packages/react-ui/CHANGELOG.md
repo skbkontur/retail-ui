@@ -23,7 +23,7 @@ If you use `LIGHT_THEME` or `DARK_THEME`, you get the new design when you update
 ### Deprecations
 
 * **Switcher:** in theme 6.8 and later, Switcher ignores all `buttonProps.use` values and shows a warning in development ([74fec8a](https://git.skbkontur.ru/ui/kontur-ui/-/commit/74fec8a4fed7f80d08f8d4cd9789d007b85b1a4f))
-* **Select:** in all themes, `use` now defaults to `outline` and all values except `outline` and `text` are deprecated but still work ([6c1eb83](https://git.skbkontur.ru/ui/kontur-ui/-/commit/6c1eb834650d50eaaeb10b31942499c628bedaa1))
+* **Select:** in all themes, `use` values other than `outline` (the new default) and `text` are deprecated and still work with a warning in development ([6c1eb83](https://git.skbkontur.ru/ui/kontur-ui/-/commit/6c1eb834650d50eaaeb10b31942499c628bedaa1))
 
 ### Features
 
