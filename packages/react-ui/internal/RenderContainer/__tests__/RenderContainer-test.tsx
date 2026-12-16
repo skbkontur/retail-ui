@@ -7,7 +7,7 @@ import { RenderInnerContainer } from '../RenderInnerContainer.js';
 describe('<RenderContainer />', () => {
   it('should follow theme changes on body without rerendering the portal', () => {
     const { body } = document;
-    const previousTheme = body.getAttribute('data-k-theme');
+
     try {
       body.setAttribute('data-k-theme', 'light');
       render(
@@ -22,11 +22,7 @@ describe('<RenderContainer />', () => {
       body.setAttribute('data-k-theme', 'dark');
       expect(content.closest('[data-k-theme]')).toHaveAttribute('data-k-theme', 'dark');
     } finally {
-      if (previousTheme === null) {
-        body.removeAttribute('data-k-theme');
-      } else {
-        body.setAttribute('data-k-theme', previousTheme);
-      }
+      body.removeAttribute('data-k-theme');
     }
   });
 });

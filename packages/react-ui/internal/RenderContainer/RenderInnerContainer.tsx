@@ -62,7 +62,8 @@ export class RenderInnerContainer extends React.Component<RenderInnerContainerPr
       KONTUR_COLORS_ATTRIBUTES.map((x) => `[${x}]`).join(','),
     );
 
-    // Копия атрибутов перекроет смену темы на общем предке без ререндера портала.
+    // При переходе с локальной темы на общую удаляем скопированные атрибуты.
+    // Иначе они продолжат перекрывать CSS-переменные общего предка.
     if (domContainer && source?.contains(domContainer)) {
       KONTUR_COLORS_ATTRIBUTES.forEach((attribute) => domContainer.removeAttribute(attribute));
       return;
