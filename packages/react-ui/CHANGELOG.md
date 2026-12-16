@@ -3,6 +3,37 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.8.0](https://git.skbkontur.ru/ui/kontur-ui/-/compare/@skbkontur/react-ui@6.7.1...@skbkontur/react-ui@6.8.0) (2026-12-17)
+
+In version 6.8, the main changes in the light and dark themes are new text and icon styles, spacing and rounded corners
+
+If you use `LIGHT_THEME` or `DARK_THEME`, you get the new design when you update the package
+
+### Design updates
+
+* **Rounded corners:** update `border-radius` for Button, Dropdown, Select, Switcher, Checkbox, FileUploader, FileUploaderFile, Input, Textarea, FxInput, CurrencyInput, MaskedInput, PasswordInput, DateInput, DatePicker, DateRangePicker, TimePicker, Autocomplete, ComboBox, TokenInput, Token, Menu, MenuItem, Popup, DropdownMenu, Kebab, TooltipMenu, Toast and SingleToast ([bdae4f5](https://git.skbkontur.ru/ui/kontur-ui/-/commit/bdae4f53fa76efeb7c122193970ed7afab5d3cdc))
+* **Switcher:** add the `warning` and `showScrollBar` props, separators, animated switching and horizontal scrolling ([74fec8a](https://git.skbkontur.ru/ui/kontur-ui/-/commit/74fec8a4fed7f80d08f8d4cd9789d007b85b1a4f))
+* **Button:** make text and icons thicker, adjust icon and arrow spacing and fix the width of square buttons ([f4e539c](https://git.skbkontur.ru/ui/kontur-ui/-/commit/f4e539cf055379d7c57b6ebe4eca7f75d71f62a1))
+* **Toast, SingleToast:** add the `icon` option to `push`, update text size and spacing and make the close icon larger ([03ce49a](https://git.skbkontur.ru/ui/kontur-ui/-/commit/03ce49a2f0a6dedc97e0794338554ecae5687003))
+* **TokenInput:** remove the default token border, make error and warning outlines thicker and increase the click area of the remove button ([efeb195](https://git.skbkontur.ru/ui/kontur-ui/-/commit/efeb1953e9f8495ac7bf878b759a15df78fe40ce))
+* **Tabs:** add the `icon` prop to `Tab` and the `divider` prop to `Tabs` and make tab labels bold ([51f36b0](https://git.skbkontur.ru/ui/kontur-ui/-/commit/51f36b0341699ebdfd173db87d53b1d32a078f79))
+* **Dropdown:** adjust arrow spacing and match the hover and pressed states of Select ([beecb28](https://git.skbkontur.ru/ui/kontur-ui/-/commit/beecb28dff4e6b5e1e0918713b0afa28edde875e))
+* **Select:** update the styles of `outline` and `text` and the error and warning outlines ([6c1eb83](https://git.skbkontur.ru/ui/kontur-ui/-/commit/6c1eb834650d50eaaeb10b31942499c628bedaa1))
+
+### Deprecations
+
+* **Switcher:** in theme 6.8 and later, Switcher ignores all `buttonProps.use` values and shows a warning in development ([74fec8a](https://git.skbkontur.ru/ui/kontur-ui/-/commit/74fec8a4fed7f80d08f8d4cd9789d007b85b1a4f))
+* **Select:** in all themes, `use` now defaults to `outline` and all values except `outline` and `text` are deprecated but still work ([6c1eb83](https://git.skbkontur.ru/ui/kontur-ui/-/commit/6c1eb834650d50eaaeb10b31942499c628bedaa1))
+
+### Features
+
+* **ComboBox:** add the `menuWidth` prop to set the menu width separately from the field width on desktop ([37ad0c4](https://git.skbkontur.ru/ui/kontur-ui/-/commit/37ad0c4e69c317778a2f431ab0bad01d223b0c25))
+
+### Bug Fixes
+
+* **Autocomplete:** starting with theme 6.8, the menu cannot be narrower than the field even if `menuWidth` is smaller ([bf49737](https://git.skbkontur.ru/ui/kontur-ui/-/commit/bf49737044a4d2651af42e0abe6c3396c97d71f1))
+* **RenderContainer:** update colors in open popups when the theme, brand or accent color changes ([8fbb7b5](https://git.skbkontur.ru/ui/kontur-ui/-/commit/8fbb7b54f4e07efc254ec56547c6437d18117cf6))
+
 ## [6.7.1](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.7.0...@skbkontur/react-ui@6.7.1) (2026-12-16)
 
 

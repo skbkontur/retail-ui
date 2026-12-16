@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.3.0](https://git.skbkontur.ru/ui/kontur-ui/-/compare/react-ui-testing@4.2.1...react-ui-testing@4.3.0) (2026-12-17)
+
+### Features
+
+* **Switcher:** updated the Selenium `Buttons` selector for theme 6.8 and kept support for older themes ([74fec8a](https://git.skbkontur.ru/ui/kontur-ui/-/commit/74fec8a4fed7f80d08f8d4cd9789d007b85b1a4f))
+
 ## [4.2.1](/compare/react-ui-testing@4.2.0...react-ui-testing@4.2.1) (2026-10-13)
 
 **Note:** Version bump only for package react-ui-testing
