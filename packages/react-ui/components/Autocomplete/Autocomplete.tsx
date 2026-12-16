@@ -85,7 +85,7 @@ export interface AutocompleteProps
         menuMaxHeight?: number | string;
 
         /** Ширина выпадающего списка. На ширину поля не влияет.
-         * Начиная с темы 6.5 список не уже поля: если задать меньшую ширину, сработает минимум по ширине поля.
+         * Начиная с темы 6.8 список не уже поля: если задать меньшую ширину, сработает минимум по ширине поля.
          * В мобильном режиме не ограничивает попап. */
         menuWidth?: number | string;
 
@@ -329,13 +329,13 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
     const items = this.state.items;
     const { menuPos, menuAlign, menuMaxHeight, hasShadow, menuWidth, preventWindowScroll, disablePortal } =
       this.getProps();
-    const themeGTE6_5 = isThemeGTE(this.theme, '6.5');
+    const themeGTE6_8 = isThemeGTE(this.theme, '6.8');
     const menuProps = {
       ref: this.refMenu,
       maxHeight: menuMaxHeight,
       hasShadow: false,
       hasMargin: false,
-      width: themeGTE6_5 ? undefined : this.getMenuWidth(),
+      width: themeGTE6_8 ? undefined : this.getMenuWidth(),
       preventWindowScroll,
       ...(this.featureFlags.enableDropdownsA11y ? { role: 'listbox' } : {}),
       onHighlight: this.handleHighlight,
@@ -354,7 +354,7 @@ export class Autocomplete extends React.Component<AutocompleteProps, Autocomplet
         anchorElement={this.getAnchor()}
         disablePortal={disablePortal}
         width={menuWidth}
-        minWidth={themeGTE6_5 || menuWidth === undefined ? '100%' : undefined}
+        minWidth={themeGTE6_8 || menuWidth === undefined ? '100%' : undefined}
         positions={getMenuPositions(menuPos, menuAlign)}
         margin={parseInt(this.theme.menuOffsetY) - 1}
       >

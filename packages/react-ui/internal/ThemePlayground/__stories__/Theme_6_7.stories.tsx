@@ -2,14 +2,14 @@ import React from 'react';
 
 import { Autocomplete } from '../../../components/Autocomplete/Autocomplete.js';
 import { ThemeContext } from '../../../lib/theming/ThemeContext.js';
-import { LIGHT_THEME_6_4 } from '../../../lib/theming/themes/LightTheme.js';
+import { LIGHT_THEME_6_7 } from '../../../lib/theming/themes/LightTheme.js';
 import type { Story, Meta } from '../../../typings/stories.js';
 
 const meta: Meta = {
-  title: 'ThemeVersions/6_4',
+  title: 'ThemeVersions/6_7',
   decorators: [
     (Story) => (
-      <ThemeContext.Provider value={LIGHT_THEME_6_4}>
+      <ThemeContext.Provider value={LIGHT_THEME_6_7}>
         <Story />
       </ThemeContext.Provider>
     ),
@@ -18,7 +18,7 @@ const meta: Meta = {
 
 export default meta;
 
-export const AutocompleteMenuWidth6_4: Story = () => {
+export const AutocompleteMenuWidth6_7: Story = () => {
   const [value, setValue] = React.useState('');
 
   return (
@@ -31,4 +31,4 @@ export const AutocompleteMenuWidth6_4: Story = () => {
     />
   );
 };
-AutocompleteMenuWidth6_4.storyName = 'Autocomplete menuWidth 6.4';
+AutocompleteMenuWidth6_7.storyName = 'Autocomplete menuWidth 6.7';

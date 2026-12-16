@@ -2,8 +2,8 @@ import { story, kind, test } from 'creevey';
 import 'creevey/playwright';
 import { waitForPopup } from '../../../components/__creevey__/helpers.mjs';
 
-kind('ThemeVersions/6_4', () => {
-  story('AutocompleteMenuWidth6_4', ({ setStoryParameters }) => {
+kind('ThemeVersions/6_7', () => {
+  story('AutocompleteMenuWidth6_7', ({ setStoryParameters }) => {
     setStoryParameters({
       captureElement: null,
       skip: {
