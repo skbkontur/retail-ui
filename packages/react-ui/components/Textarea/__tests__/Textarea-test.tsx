@@ -50,6 +50,16 @@ describe('Textarea', () => {
     expect((document.activeElement as HTMLTextAreaElement).selectionEnd).toBe(value.length);
   });
 
+  it('selectAllOnFocus prop works with autoFocus', () => {
+    const value = 'Prop works';
+    render(<Textarea value={value} autoFocus selectAllOnFocus />);
+    const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+
+    expect(textarea).toHaveFocus();
+    expect(textarea.selectionStart).toBe(0);
+    expect(textarea.selectionEnd).toBe(value.length);
+  });
+
   it('focus method works', () => {
     const textareaRef = React.createRef<Textarea>();
     render(<Textarea ref={textareaRef} />);

@@ -264,6 +264,16 @@ describe('<Input />', () => {
     });
   });
 
+  it('selectAllOnFocus prop works with autoFocus', () => {
+    const value = 'Prop works';
+    render(<Input value={value} autoFocus selectAllOnFocus />);
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+
+    expect(input).toHaveFocus();
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(value.length);
+  });
+
   it('type can be changed from allowed for selection to forbidden for selection', async () => {
     const value = 'value';
     const updatedType = 'date';

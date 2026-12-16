@@ -302,6 +302,10 @@ export class Input extends React.Component<InputProps, InputState> {
    * @param {number} end
    */
   public setSelectionRange(start: number, end: number): void {
+    this.setSelectionRangeOn(this.input, start, end);
+  }
+
+  private setSelectionRangeOn = (input: HTMLInputElement | null, start: number, end: number): void => {
     // https://github.com/facebook/react/issues/7769
     // https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/setSelectionRange
     if (!selectionAllowedTypes.includes(this.getProps().type)) {
@@ -310,17 +314,17 @@ export class Input extends React.Component<InputProps, InputState> {
       return;
     }
 
-    if (!this.input) {
+    if (!input) {
       warning(false, 'Cannot call "setSelectionRange" on unmounted Input');
       return;
     }
 
-    if (this.globalObject.document?.activeElement !== this.input) {
-      this.focus();
+    if (this.globalObject.document?.activeElement !== input) {
+      input.focus();
     }
 
-    this.input?.setSelectionRange(start, end);
-  }
+    input.setSelectionRange(start, end);
+  };
 
   public render(): JSX.Element {
     this.styles = getStyles(this.emotion);
@@ -357,10 +361,14 @@ export class Input extends React.Component<InputProps, InputState> {
     return (this.selectAllId = this.globalObject.requestAnimationFrame?.(this._selectAll) ?? null);
   };
 
-  private _selectAll = (): void => {
-    if (this.input) {
-      this.setSelectionRange(0, this.input.value.length);
+  private selectAllOn = (input: HTMLInputElement | null): void => {
+    if (input) {
+      this.setSelectionRangeOn(input, 0, input.value.length);
     }
+  };
+
+  private _selectAll = (): void => {
+    this.selectAllOn(this.input);
   };
 
   private cancelDelayedSelectAll = (): void => {
@@ -587,7 +595,8 @@ export class Input extends React.Component<InputProps, InputState> {
     });
 
     if (this.props.selectAllOnFocus) {
-      this.input && this.selectAll();
+      // Во время autoFocus событие focus наступает раньше, чем вызывается ref, поэтому берём элемент из события.
+      this.selectAllOn(event.currentTarget);
     }
 
     if (this.props.onFocus) {

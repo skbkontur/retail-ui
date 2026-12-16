@@ -322,9 +322,19 @@ export class Textarea extends React.Component<TextareaProps, TextareaState> {
    * @public
    */
   public selectAll = (): void => {
-    if (this.node) {
-      this.setSelectionRange(0, this.node.value.length);
+    this._selectAll(this.node);
+  };
+
+  private _selectAll = (node?: HTMLTextAreaElement | null): void => {
+    if (!node) {
+      return;
     }
+
+    if (this.globalObject.document?.activeElement !== node) {
+      node.focus();
+    }
+
+    node.setSelectionRange(0, node.value.length);
   };
 
   private cancelDelayedSelectAll = (): void => {
@@ -603,7 +613,8 @@ export class Textarea extends React.Component<TextareaProps, TextareaState> {
 
     if (this.props.selectAllOnFocus) {
       // https://github.com/facebook/react/issues/7769
-      this.node && this.selectAll();
+      // Во время autoFocus событие focus наступает раньше, чем вызывается ref, поэтому берём элемент из события.
+      this._selectAll(event.currentTarget);
     }
 
     if (this.props.onFocus) {
