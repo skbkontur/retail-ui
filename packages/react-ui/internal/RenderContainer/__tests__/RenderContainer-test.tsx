@@ -1,7 +1,35 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 
+import { RenderContainer } from '../RenderContainer.js';
 import { RenderInnerContainer } from '../RenderInnerContainer.js';
+
+describe('<RenderContainer />', () => {
+  it('should follow theme changes on body without rerendering the portal', () => {
+    const { body } = document;
+    const previousTheme = body.getAttribute('data-k-theme');
+    try {
+      body.setAttribute('data-k-theme', 'light');
+      render(
+        <RenderContainer>
+          <div data-tid="content" />
+        </RenderContainer>,
+      );
+
+      const content = screen.getByTestId('content');
+      expect(content.closest('[data-k-theme]')).toBe(body);
+
+      body.setAttribute('data-k-theme', 'dark');
+      expect(content.closest('[data-k-theme]')).toHaveAttribute('data-k-theme', 'dark');
+    } finally {
+      if (previousTheme === null) {
+        body.removeAttribute('data-k-theme');
+      } else {
+        body.setAttribute('data-k-theme', previousTheme);
+      }
+    }
+  });
+});
 
 describe('<RenderInnerContainer />', () => {
   const rootId = 'test-root-id';
