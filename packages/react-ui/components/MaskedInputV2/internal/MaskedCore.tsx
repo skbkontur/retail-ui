@@ -99,6 +99,7 @@ export const MaskedCore = forwardRefAndName(
 
     const {
       pendingCursorRef,
+      pendingCursorRevision,
       selectionRange,
       syncSelection,
       handleChange,
@@ -186,7 +187,15 @@ export const MaskedCore = forwardRefAndName(
       syncOverlayScroll();
       // typedValue в deps обязателен: после controlled-update React сбрасывает selection,
       // а typedLength при shift-перезаписи в полной маске может не измениться (1212 → 1251).
-    }, [applySelectionIntent, focused, maskState.typedValue, selectionIntent, syncOverlayScroll, syncSelection]);
+    }, [
+      applySelectionIntent,
+      focused,
+      maskState.typedValue,
+      pendingCursorRevision,
+      selectionIntent,
+      syncOverlayScroll,
+      syncSelection,
+    ]);
 
     // Браузер может применить свою Tab-selection после focus-хендлеров.
     // Один отменяемый retry после события оставляет последнее намерение победителем.

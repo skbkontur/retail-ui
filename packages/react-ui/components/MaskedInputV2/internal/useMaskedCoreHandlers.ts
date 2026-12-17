@@ -84,6 +84,7 @@ export function useMaskedCoreHandlers(props: MaskedCoreHandlerProps) {
   const ignoreChangeFromPasteRef = useRef(false);
   const lastSelectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
   const [selectionRange, setSelectionRange] = useState({ start: 0, end: 0 });
+  const [pendingCursorRevision, setPendingCursorRevision] = useState(0);
 
   const syncSelection = useCallback((el: HTMLInputElement) => {
     const start = el.selectionStart ?? 0;
@@ -170,6 +171,12 @@ export function useMaskedCoreHandlers(props: MaskedCoreHandlerProps) {
     }
 
     onRawChange(result.newRaw, 'input', result.cursorPos);
+
+    // При overwrite символ может заменить такой же — raw и typedValue не меняются,
+    // поэтому перерисовки для восстановления каретки из pendingCursorRef нет.
+    if (result.newRaw === currentRaw) {
+      setPendingCursorRevision((revision) => revision + 1);
+    }
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -414,6 +421,7 @@ export function useMaskedCoreHandlers(props: MaskedCoreHandlerProps) {
 
   return {
     pendingCursorRef,
+    pendingCursorRevision,
     selectionRange,
     syncSelection,
     handleChange,

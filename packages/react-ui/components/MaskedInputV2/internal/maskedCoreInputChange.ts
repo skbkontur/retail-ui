@@ -66,7 +66,12 @@ export function applyMaskedInputChange(params: MaskedInputChangeParams): MaskedI
 
   // Литерал вроде ведущей `7` в `7 999` может поглотить кейстрек без изменения raw.
   // Тогда пробуем вставить тот же символ в ближайший input-слот справа.
-  if (newRaw === currentRaw && details.inserted.length === 1 && details.removed.length === 0) {
+  if (
+    newRaw === currentRaw &&
+    !spliceResult.rawInserted &&
+    details.inserted.length === 1 &&
+    details.removed.length === 0
+  ) {
     imask.state = savedState;
     const inputPos = imask.nearestInputPos(details.startChangePos, DIRECTION.RIGHT);
     if (inputPos !== details.startChangePos) {
@@ -86,6 +91,6 @@ export function applyMaskedInputChange(params: MaskedInputChangeParams): MaskedI
   return {
     newRaw,
     cursorPos: newCursorPos,
-    rejected: newRaw === currentRaw,
+    rejected: newRaw === currentRaw && !spliceResult.rawInserted,
   };
 }

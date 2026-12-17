@@ -93,6 +93,37 @@ describe('MaskedInputV2 — input', () => {
     });
   });
 
+  describe('overwrite from imaskProps', () => {
+    it('accepts the same character and keeps caret next to the overwritten slot', async () => {
+      const onUnexpectedInput = vi.fn();
+      const Comp = () => {
+        const [value, setValue] = useState('12:00-20:00');
+        return (
+          <MaskedInputV2
+            mask="99:99-99:99"
+            alwaysShowMask
+            value={value}
+            onValueChange={setValue}
+            onUnexpectedInput={onUnexpectedInput}
+            imaskProps={{ overwrite: true }}
+          />
+        );
+      };
+      render(<Comp />);
+      const input = screen.getByRole<HTMLInputElement>('textbox');
+
+      await userEvent.click(input);
+      input.setSelectionRange(1, 1);
+      fireEvent.select(input);
+      await userEvent.type(input, '2', { skipClick: true, initialSelectionStart: 1, initialSelectionEnd: 1 });
+
+      expect(input).toHaveValue('12:00-20:00');
+      expect(onUnexpectedInput).not.toHaveBeenCalled();
+      expect(input.selectionStart).toBe(3);
+      expect(input.selectionEnd).toBe(3);
+    });
+  });
+
   describe('fixed symbols on typing', () => {
     it.each<[string, string, string]>([
       ['9-9-9-9', '123', '1-2-3-'],
