@@ -3,10 +3,9 @@ import { DocsContext } from '@storybook/addon-docs';
 import React, { useContext } from 'react';
 import type { ReactNode } from 'react';
 
-import { ComboBox } from '../../components/ComboBox/index.js';
-import { Gapped } from '../../components/Gapped/index.js';
 import { Link } from '../../components/Link/index.js';
 import { SidePage } from '../../components/SidePage/index.js';
+import { Switcher } from '../../components/Switcher/index.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
 import * as ColorFunctions from '../../lib/styles/ColorFunctions.js';
 import type { Theme, ThemeIn } from '../../lib/theming/Theme.js';
@@ -23,7 +22,7 @@ import { ThemeEditor } from './ThemeEditor.js';
 
 interface PlaygroundState {
   editorOpened: boolean;
-  editingThemeItem?: EditingThemeItem;
+  editingThemeType: ThemeType;
   themes: Themes;
   themesErrors: ThemesErrors;
   currentTheme: Theme;
@@ -37,10 +36,6 @@ interface ThemesErrors {
   lightTheme: ThemeErrorsType;
   darkTheme: ThemeErrorsType;
 }
-interface EditingThemeItem {
-  value: ThemeType;
-  label: string;
-}
 interface PlaygroundProps {
   children?: ReactNode;
 }
@@ -52,22 +47,14 @@ interface PlaygroundWrapperProps {
 
 export type ThemeErrorsType = Writeable<{ [key in keyof Theme]?: boolean }>;
 
-const getEditingThemeType = (editingThemeItem: PlaygroundState['editingThemeItem']) => {
-  if (editingThemeItem) {
-    return editingThemeItem.value;
-  }
-
-  return 'lightTheme';
-};
-
 @withRenderEnvironment
 class ThemeContextPlaygroundInternal extends React.Component<
   PlaygroundProps & PlaygroundWrapperProps,
   PlaygroundState
 > {
   private readonly editableThemesItems = [
-    { value: ThemeType.LightTheme, label: 'Светлая тема' },
-    { value: ThemeType.DarkTheme, label: 'Тёмная тема' },
+    { value: ThemeType.LightTheme, label: 'Светлая' },
+    { value: ThemeType.DarkTheme, label: 'Тёмная' },
   ];
 
   constructor(props: PlaygroundProps & PlaygroundWrapperProps) {
@@ -76,6 +63,7 @@ class ThemeContextPlaygroundInternal extends React.Component<
       currentTheme: LIGHT_THEME,
       currentThemeType: ThemeType.LightTheme,
       editorOpened: false,
+      editingThemeType: ThemeType.LightTheme,
       themes: {
         lightTheme: LIGHT_THEME,
         darkTheme: DARK_THEME,
@@ -115,24 +103,19 @@ class ThemeContextPlaygroundInternal extends React.Component<
   }
 
   private renderSidePage = () => {
-    const { currentTheme, themesErrors, editingThemeItem, themes } = this.state;
-
-    const editingThemeType = getEditingThemeType(editingThemeItem);
+    const { currentTheme, themesErrors, editingThemeType, themes } = this.state;
     const themeErrors = themesErrors[editingThemeType];
 
     return (
       <SidePage disableAnimations ignoreBackgroundClick width={600} onClose={this.handleClose}>
         <SidePage.Header>
-          <div className={this.styles.editorHeaderWrapper(currentTheme)}>
-            <Gapped wrap verticalAlign="middle">
-              <span>Тема для редактирования:</span>
-              <ComboBox
-                getItems={this.getEditableThemesItems}
-                value={editingThemeItem}
-                onValueChange={this.handleEditingThemeSwitch}
-              />
-            </Gapped>
-          </div>
+          <Switcher
+            caption="Тема для редактирования"
+            size="small"
+            items={this.editableThemesItems}
+            value={editingThemeType}
+            onValueChange={this.handleEditingThemeSwitch}
+          />
           <div style={{ fontSize: 14, marginTop: 8 }}>
             <Link onClick={this.handleGetTheme}>Вывести тему в консоль</Link>
           </div>
@@ -167,7 +150,7 @@ class ThemeContextPlaygroundInternal extends React.Component<
   private handleOpen = () => {
     this.setState((state) => ({
       editorOpened: true,
-      editingThemeItem: this.editableThemesItems.find((i) => i.value === state.currentThemeType),
+      editingThemeType: state.currentThemeType,
     }));
   };
 
@@ -186,8 +169,7 @@ class ThemeContextPlaygroundInternal extends React.Component<
   };
 
   private handleThemeVariableChange = (variable: keyof Theme, value: string) => {
-    const { editingThemeItem, currentTheme, themes, themesErrors } = this.state;
-    const editingThemeType = getEditingThemeType(editingThemeItem);
+    const { editingThemeType, currentTheme, themes, themesErrors } = this.state;
 
     const theme = themes[editingThemeType];
     const currentValue = theme[variable] as string;
@@ -213,12 +195,8 @@ class ThemeContextPlaygroundInternal extends React.Component<
     this.setState(stateUpdate);
   };
 
-  private getEditableThemesItems = (query: string) => {
-    return Promise.resolve(this.editableThemesItems.filter((i) => i.label.toLowerCase().includes(query.toLowerCase())));
-  };
-
-  private handleEditingThemeSwitch = (item: EditingThemeItem) => {
-    this.setState({ editingThemeItem: item });
+  private handleEditingThemeSwitch = (value: string) => {
+    this.setState({ editingThemeType: value as ThemeType });
   };
 
   private changeThemeVariable = (theme: Theme, variableName: keyof Theme, variableValue: string): Theme => {

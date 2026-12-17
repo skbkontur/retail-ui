@@ -5,10 +5,12 @@ import { memoizeGetStyles } from '../../lib/theming/Emotion.js';
 import type { Theme } from '../../lib/theming/Theme.js';
 
 export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
-  playground() {
+  playground(t: Theme) {
     return css`
+      isolation: isolate;
       margin: 0 -24px;
-      padding: 0 24px;
+      padding: 12px 24px 24px;
+      background-color: ${t.bgDefault};
       border-radius: 8px;
     `;
   },
@@ -33,6 +35,7 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
       display: flex;
       flex-direction: column;
       gap: 20px;
+      padding-top: 20px;
     `;
   },
 
@@ -133,18 +136,14 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
 
   tabsWrapper(t: Theme) {
     return css`
-      position: relative;
-      color: ${t.textColorDefault};
-
-      &::after {
-        content: '';
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        height: 1px;
-        width: 100%;
-        z-index: -1;
-      }
+      position: sticky;
+      top: var(--docs-toolbar-height, 0px);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      column-gap: 24px;
+      background-color: ${t.bgDefault};
+      border-bottom: 1px solid ${colors.lineNeutralFaint};
     `;
   },
 
@@ -154,28 +153,6 @@ export const getStyles = memoizeGetStyles(({ css }: Emotion) => ({
     `;
   },
 
-  stickyTabsWrapper(t: Theme) {
-    return css`
-      &:after {
-        box-shadow: 0 2px 10px 0px ${t.textColorDefault};
-      }
-    `;
-  },
-  tabsInnerWrapper(t: Theme) {
-    return css`
-      color: ${t.textColorDefault};
-    `;
-  },
-  playgroundWrapper() {
-    return css`
-      background: ${colors.surfaceBase};
-    `;
-  },
-  editorHeaderWrapper(t: Theme) {
-    return css`
-      color: ${t.textColorDefault};
-    `;
-  },
   editorGroupHeader(t: Theme) {
     return css`
       color: ${t.textColorDefault};

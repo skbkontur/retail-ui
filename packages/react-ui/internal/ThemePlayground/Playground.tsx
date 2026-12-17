@@ -18,14 +18,13 @@ import type { LinkProps } from '../../components/Link/index.js';
 import { Loader } from '../../components/Loader/index.js';
 import { MaskedInput, MaskedInputMasks } from '../../components/MaskedInput/index.js';
 import { Spinner } from '../../components/Spinner/index.js';
-import { Sticky } from '../../components/Sticky/index.js';
 import { Tabs } from '../../components/Tabs/index.js';
 import { Textarea } from '../../components/Textarea/index.js';
 import { Tooltip } from '../../components/Tooltip/index.js';
-import { isTestEnv } from '../../lib/currentEnvironment.js';
 import { withRenderEnvironment } from '../../lib/renderEnvironment/index.js';
 import type { Theme } from '../../lib/theming/Theme.js';
 import { ThemeContext } from '../../lib/theming/ThemeContext.js';
+import { ZIndex } from '../ZIndex/index.js';
 import { DatePickerPlayground, DateRangePickerPlayground } from './AnotherInputsPlayground.js';
 import { AutocompletePlayground } from './AutocompletePlayground.js';
 import { CheckboxPlayground } from './CheckboxPlayground.js';
@@ -49,8 +48,6 @@ import { ToastPlayground } from './ToastPlayground.js';
 import { TogglePlayground } from './TogglePlayground.js';
 import { TokenInputPlayground } from './TokenInputPlayground.js';
 
-const useSticky = !isTestEnv;
-
 export interface PlaygroundProps {
   currentThemeType: ThemeType;
   onThemeChange: (value: string) => void;
@@ -60,10 +57,8 @@ export interface PlaygroundProps {
 @withRenderEnvironment
 export class Playground extends React.Component<PlaygroundProps> {
   private emotion!: Emotion;
-  private cx!: Emotion['cx'];
   private styles!: ReturnType<typeof getStyles>;
   private theme!: Theme;
-  private stopEl = React.createRef<HTMLDivElement>();
 
   public render() {
     this.styles = getStyles(this.emotion);
@@ -78,11 +73,10 @@ export class Playground extends React.Component<PlaygroundProps> {
     );
   }
   private renderMain() {
-    const wrapperClassName = this.cx(this.styles.playground(), this.styles.playgroundWrapper());
     return (
-      <div className={wrapperClassName}>
+      <div className={this.styles.playground(this.theme)}>
+        {this.renderTabs()}
         <div className={this.styles.stack()}>
-          {this.renderTabsGroup()}
           {this.renderSizesGroup()}
           {this.renderLinksGroup()}
           {this.renderButtonsGroup()}
@@ -104,9 +98,6 @@ export class Playground extends React.Component<PlaygroundProps> {
           {this.renderCheckboxGroup()}
           {this.renderRadioGroup()}
           {this.renderToggleGroup()}
-        </div>
-        {this.renderStickyStopElement()}
-        <div className={this.styles.stack()}>
           {this.renderHintsGroup()}
           {this.renderTooltip()}
           {this.renderToastGroup()}
@@ -119,51 +110,25 @@ export class Playground extends React.Component<PlaygroundProps> {
     );
   }
 
-  private renderTabsGroup = () => {
-    return useSticky ? (
-      <Sticky side={'top'} getStop={this.getStickyStop}>
-        {this.renderTabs()}
-      </Sticky>
-    ) : (
-      this.renderTabs()
-    );
-  };
-
   private renderTabs() {
-    const { onThemeChange, onEditLinkClick } = this.props;
-    const tabsOuterWrapperStyle = { background: this.theme.bgDefault, marginTop: 36 };
-    const tabsOuterWrapperClass = this.cx({
-      [this.styles.tabsWrapper(this.theme)]: true,
-      [this.styles.stickyTabsWrapper(this.theme)]: useSticky,
-    });
+    const { currentThemeType, onThemeChange, onEditLinkClick } = this.props;
 
     return (
-      <div style={tabsOuterWrapperStyle} className={tabsOuterWrapperClass}>
-        <Gapped gap={40}>
-          <Tabs value={this.getCurrentTab()} onValueChange={onThemeChange} vertical={false}>
-            <div className={this.styles.tabsInnerWrapper(this.theme)}>
-              <Tabs.Tab id={ThemeType.LightTheme} data-tab-id={ThemeType.LightTheme}>
-                Светлая тема
-              </Tabs.Tab>
-              <Tabs.Tab id={ThemeType.DarkTheme} data-tab-id={ThemeType.DarkTheme}>
-                Тёмная тема
-              </Tabs.Tab>
-            </div>
-          </Tabs>
-          <Link onClick={onEditLinkClick}>Настроить тему</Link>
-        </Gapped>
-      </div>
+      <ZIndex priority="Sticky" className={this.styles.tabsWrapper(this.theme)}>
+        <Tabs value={currentThemeType} onValueChange={onThemeChange} size="medium">
+          <Tabs.Tab id={ThemeType.LightTheme} data-tab-id={ThemeType.LightTheme}>
+            Светлая тема
+          </Tabs.Tab>
+          <Tabs.Tab id={ThemeType.DarkTheme} data-tab-id={ThemeType.DarkTheme}>
+            Тёмная тема
+          </Tabs.Tab>
+        </Tabs>
+        <Button size="small" use="link" onClick={onEditLinkClick}>
+          Настроить тему
+        </Button>
+      </ZIndex>
     );
   }
-
-  private getCurrentTab = () => {
-    switch (this.props.currentThemeType) {
-      case ThemeType.DarkTheme:
-        return ThemeType.DarkTheme;
-      default:
-        return ThemeType.LightTheme;
-    }
-  };
 
   private renderSizesGroup = () => {
     return (
@@ -448,10 +413,4 @@ export class Playground extends React.Component<PlaygroundProps> {
       </ComponentsGroup>
     );
   };
-
-  private renderStickyStopElement = () => {
-    return <div ref={this.stopEl} style={{ height: 30 }} />;
-  };
-
-  private getStickyStop = () => this.stopEl.current;
 }

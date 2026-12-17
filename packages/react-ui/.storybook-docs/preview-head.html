@@ -198,6 +198,18 @@
     width: var(--content-width) !important;
   }
 
+  .sbdocs-content:has(> #themeplayground) {
+    width: 100% !important;
+  }
+
+  html:has(#themeplayground) {
+    scrollbar-gutter: stable;
+  }
+
+  #storybook-docs:has(#themeplayground) {
+    --docs-toolbar-height: 36px;
+  }
+
   div:has(> .toc-wrapper) {
     scrollbar-width: none;
   }

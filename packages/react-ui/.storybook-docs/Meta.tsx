@@ -64,7 +64,7 @@ const allFeatureFlags = Object.keys(reactUIFeatureFlagsDefault);
 
 const getStyles = ({ css }: Emotion) => ({
   menuWrap: css`
-    height: 32px;
+    height: var(--docs-toolbar-height, 32px);
   `,
   menu: css`
     position: fixed;
@@ -78,6 +78,11 @@ const getStyles = ({ css }: Emotion) => ({
     background: white;
     border-bottom: 1px solid #e0e6ea;
     z-index: 3;
+
+    #storybook-docs:has(#themeplayground) & {
+      height: var(--docs-toolbar-height);
+      box-sizing: border-box;
+    }
   `,
   menuSelect: css`
     display: flex;
