@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.8.1](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.8.0...@skbkontur/react-ui@6.8.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **MaskedInput:** handle overwrite with same character ([9dcd64c](https://github.com/skbkontur/retail-ui/commit/9dcd64cbcc783e3c604a59f9fa545a265093dbb9))
+
+
+
+
+
 # [6.8.0](https://git.skbkontur.ru/ui/kontur-ui/-/compare/@skbkontur/react-ui@6.7.1...@skbkontur/react-ui@6.8.0) (2026-12-17)
 
 Version 6.8 changes text, icons, spacing and rounded corners in both light and dark themes
