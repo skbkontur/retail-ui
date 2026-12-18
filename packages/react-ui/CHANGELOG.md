@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.8.2](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.8.1...@skbkontur/react-ui@6.8.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* move @skbkontur/icons to devDependencies ([6853c03](https://github.com/skbkontur/retail-ui/commit/6853c03e39116044590e2d74a6961bc947578c3b))
+
+
+
+
+
 ## [6.8.1](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.8.0...@skbkontur/react-ui@6.8.1) (2026-12-17)
 
 
