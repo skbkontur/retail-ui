@@ -30,7 +30,7 @@
     "less": "4.2.0",
     "less-loader": "12.2.0",
     "modify-babel-preset": "^3.2.1",
-    "react-router": "^6.23.1",
+    "react-router": "^7.18.5",
     "script-loader": "^0.7.2",
     "semver": "^7.6.2",
     "shelljs": "^0.8.5",
