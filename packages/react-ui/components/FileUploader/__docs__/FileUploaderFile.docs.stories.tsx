@@ -37,7 +37,7 @@ export const ExampleShowFilenameHint: Story = () => {
   return (
     <FileUploader
       initialFiles={initialFiles}
-      renderFile={(props) => <FileUploaderFile {...props} showFilenameHint={false} />}
+      renderFile={(props) => <FileUploaderFile {...props} showFilenameHint />}
     />
   );
 };
