@@ -18,7 +18,7 @@ injectGlobal`
 
   pre,
   code {
-    font-family: Consolas, monospace;
+    font-family: 'DejaVu Sans Mono', monospace;
   }
 `;
 

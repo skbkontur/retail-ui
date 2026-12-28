@@ -440,13 +440,15 @@ export const SourceModes: Story = () => {
     <Gapped vertical gap={16}>
       <Gapped gap={8}>
         <TimePicker width={100} source={times} value={timeFromStrings} onValueChange={setTimeFromStrings} />
-        <span style={{ fontFamily: 'monospace' }}>
+        <span style={{ fontFamily: 'DejaVu Sans Mono, monospace' }}>
           {timeFromStrings === '' ? '—' : JSON.stringify(timeFromStrings)}
         </span>
       </Gapped>
       <Gapped gap={8}>
         <TimePicker width={100} source={items} value={timeFromItems} onValueChange={setTimeFromItems} />
-        <span style={{ fontFamily: 'monospace' }}>{timeFromItems === '' ? '—' : JSON.stringify(timeFromItems)}</span>
+        <span style={{ fontFamily: 'DejaVu Sans Mono, monospace' }}>
+          {timeFromItems === '' ? '—' : JSON.stringify(timeFromItems)}
+        </span>
       </Gapped>
     </Gapped>
   );
@@ -483,7 +485,7 @@ export const SourceShapes: Story = () => {
   const [fromItemFunction, setFromItemFunction] = React.useState('');
 
   const renderResult = (time: string) => (
-    <span style={{ fontFamily: 'monospace' }}>{time === '' ? '—' : JSON.stringify(time)}</span>
+    <span style={{ fontFamily: 'DejaVu Sans Mono, monospace' }}>{time === '' ? '—' : JSON.stringify(time)}</span>
   );
 
   return (
@@ -916,7 +918,7 @@ export const UsageItemValue: Story = () => {
     <Gapped vertical gap={16}>
       <TimePicker source={slots} value={time} onValueChange={setTime} />
       <span>{selectedSlot ? `Специалист: ${selectedSlot.specialist}` : 'Специалист не выбран'}</span>
-      <span style={{ fontFamily: 'monospace' }}>{renderRequestBody()}</span>
+      <span style={{ fontFamily: 'DejaVu Sans Mono, monospace' }}>{renderRequestBody()}</span>
     </Gapped>
   );
 };
