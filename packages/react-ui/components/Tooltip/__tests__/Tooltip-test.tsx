@@ -9,6 +9,7 @@ import { defaultLangCode } from '../../../lib/locale/constants.js';
 import { LIGHT_THEME } from '../../../lib/theming/themes/LightTheme.js';
 import { clickOutside, delay } from '../../../lib/utils.js';
 import { Button } from '../../Button/index.js';
+import { createMobileLayoutMock } from '../../TimePicker/__tests__/mobileLayoutMock.js';
 import { TooltipLocaleHelper } from '../locale/index.js';
 import { Tooltip, TooltipDataTids } from '../Tooltip.js';
 import type { TooltipProps } from '../Tooltip.js';
@@ -673,6 +674,60 @@ describe('Tooltip', () => {
       await waitFor(() => {
         expect(screen.queryByTestId(TooltipDataTids.content)).not.toBeInTheDocument();
       });
+    });
+  });
+
+  describe('allowedPositions', () => {
+    let mobileLayout: ReturnType<typeof createMobileLayoutMock>;
+
+    beforeEach(() => {
+      mobileLayout = createMobileLayoutMock(true);
+      mobileLayout.install();
+    });
+
+    afterEach(() => {
+      mobileLayout.restore();
+    });
+
+    it('falls back to mobile positions when custom allowedPositions has no available positions', () => {
+      render(
+        <Tooltip
+          trigger="opened"
+          allowedPositions={['left middle', 'right middle']}
+          pos="left"
+          render={() => <div>Content</div>}
+        >
+          <button type="button">Anchor</button>
+        </Tooltip>,
+      );
+
+      expect(screen.getByTestId(TooltipDataTids.content)).toBeInTheDocument();
+      expect(screen.getByTestId(TooltipDataTids.root).className).toMatch(/popup-position-(top|bottom)-/);
+    });
+
+    it('keeps custom allowedPositions on desktop and falls back to mobile positions after layout change', async () => {
+      mobileLayout.setMobileLayout(false);
+
+      render(
+        <Tooltip
+          trigger="opened"
+          allowedPositions={['left middle', 'right middle']}
+          pos="left"
+          render={() => <div>Content</div>}
+        >
+          <button type="button">Anchor</button>
+        </Tooltip>,
+      );
+
+      expect(screen.getByTestId(TooltipDataTids.content)).toBeInTheDocument();
+      expect(screen.getByTestId(TooltipDataTids.root)).toHaveClass('popup-position-left-middle');
+
+      mobileLayout.setMobileLayout(true);
+
+      await waitFor(() => {
+        expect(screen.getByTestId(TooltipDataTids.root).className).toMatch(/popup-position-(top|bottom)-/);
+      });
+      expect(screen.getByTestId(TooltipDataTids.content)).toBeInTheDocument();
     });
   });
 

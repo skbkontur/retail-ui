@@ -74,7 +74,8 @@ export interface TooltipProps
   /** Приоритетное расположение тултипа относительно элемента. */
   pos?: ShortPopupPositionsType | PopupPositionsType;
 
-  /** Список позиций, которые может занимать тултип. В списке обязательно должна быть позиция из пропа `pos`. */
+  /** Список позиций, которые может занимать тултип. В списке обязательно должна быть позиция из пропа `pos`.
+   * На мобильной раскладке доступны только позиции `top` и `bottom`. Если в списке их нет, используются стандартные. */
   allowedPositions?: PopupPositionsType[];
 
   /** Триггер открытия тултипа. */
@@ -520,10 +521,9 @@ export class Tooltip extends React.PureComponent<TooltipProps, TooltipState> imp
 
   private getPositions = (): PopupPositionsType[] => {
     const validPositions = this.isMobileLayout ? MobilePositions : DefaultPositions;
+    const allowedPositions = this.props.allowedPositions?.filter((item) => validPositions.includes(item));
 
-    return this.props.allowedPositions
-      ? this.props.allowedPositions.filter((item) => validPositions.includes(item))
-      : validPositions;
+    return allowedPositions?.length ? allowedPositions : validPositions;
   };
 
   private refContent = (node: HTMLElement | null) => {
