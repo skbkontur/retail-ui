@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.8.3](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.8.2...@skbkontur/react-ui@6.8.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **Tooltip:** fallback to mobile positions for custom allowedPositions ([3d84c1c](https://github.com/skbkontur/retail-ui/commit/3d84c1c3a0db9e9c0af8051a20e3194712034f62))
+
+
+
+
+
 ## [6.8.2](https://github.com/skbkontur/retail-ui/compare/@skbkontur/react-ui@6.8.1...@skbkontur/react-ui@6.8.2) (2026-12-18)
 
 
